@@ -992,14 +992,13 @@ struct HelixPanelCard<Content: View>: View {
                         Spacer()
                     }
                     .padding(.horizontal, 16).padding(.top, 58)
-                    if !showsNavBar {
-                        Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
-                    }
+                    Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
                     NavigationStack {
                         if showsNavBar {
                             content
-                                .navigationBarTitleDisplayMode(.large)
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbar(removing: .title)
                                 .toolbarBackground(.hidden, for: .navigationBar)
                                 .background(Self.panelColor)
                         } else {

@@ -71,10 +71,10 @@ struct LCSettingsView: View {
                         sharedModel.panel = .health
                     } label: {
                         HStack {
-                            Label("Setup and health", systemImage: "stethoscope")
-                            Spacer()
+                            Label("Setup and health", systemImage: "stethoscope").lineLimit(1).fixedSize()
+                            Spacer(minLength: 8)
                             Circle().fill(health.checks.isEmpty ? .gray : health.overall.color).frame(width: 9, height: 9)
-                            Text(health.summary).foregroundStyle(.secondary).font(.subheadline)
+                            Text(health.summary).foregroundStyle(.secondary).font(.footnote).lineLimit(1).minimumScaleFactor(0.8)
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
