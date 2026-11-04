@@ -55,13 +55,14 @@ struct LCTabView: View {
         .background(Helix.ink.ignoresSafeArea())
         .overlay {
             if let panel = sharedModel.panel {
-                HelixPanelCard(title: panel.title, back: "Settings", onClose: { sharedModel.panel = nil }) {
+                HelixPanelCard(title: panel.title, back: "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
                     switch panel {
                     case .storage: LCStorageManagementView()
                     case .data: LCDataManagementView()
                     case .legal: HelixLegalView()
                     case .diagnose: LCJITLessDiagnoseView()
                     case .multitask: LCMultitaskSettingView()
+                    case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
                     }
                 }
                 .id(panel.id)

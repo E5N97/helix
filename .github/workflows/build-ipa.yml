@@ -29,6 +29,7 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
           submodules: recursive
+          fetch-depth: 0   # the build number is the commit count and the version comes from tags
 
       # The release script comes from main, so an older tag can be (re)released too.
       - uses: actions/checkout@v4

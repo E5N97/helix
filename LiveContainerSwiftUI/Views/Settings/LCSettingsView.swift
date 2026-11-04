@@ -66,9 +66,13 @@ struct LCSettingsView: View {
                 .listRowBackground(Helix.panel)
                 Section {
                     Button {
-                        showTweaks = true
+                        sharedModel.panel = .tweaks
                     } label: {
-                        Label("Tweaks", systemImage: "wrench.and.screwdriver")
+                        HStack {
+                            Label("Tweaks", systemImage: "wrench.and.screwdriver")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
                     }
                 } footer: {
                     Text("Add-on libraries that get injected into your apps.")
@@ -205,7 +209,7 @@ Toggle(isOn: $dontSignApp) {
                     HStack {
                         Text("Helix")
                         Spacer()
-                        Text("Version 1.1").foregroundStyle(.secondary)
+                        Text(HelixBuild.display).foregroundStyle(.secondary)
                     }
                     Button {
                         UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!)
@@ -372,7 +376,6 @@ Toggle(isOn: $dontSignApp) {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .scrollContentBackground(.hidden)
-        .sheet(isPresented: $showTweaks) { LCTweaksView() }
         .onAppear() {
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .settings, let link = sharedModel.deepLink else { return }

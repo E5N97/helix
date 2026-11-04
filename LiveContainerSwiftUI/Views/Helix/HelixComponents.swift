@@ -34,6 +34,13 @@ extension Text {
     }
 }
 
+enum HelixSafe {
+    /// The window's safe-area inset on the trailing side: non-zero in landscape next to the notch.
+    static var trailing: CGFloat {
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first(where: \.isKeyWindow)?.safeAreaInsets.right ?? 0
+    }
+}
+
 struct HelixPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -487,6 +494,7 @@ struct HelixSlideCard: View {
                 Color.black.opacity(shown ? 0.55 : 0).ignoresSafeArea()
                     .onTapGesture { close() }
                 panel
+                    .padding(.trailing, HelixSafe.trailing)
                     .frame(width: width)
                     .frame(maxHeight: .infinity)
                     .background(Self.panelColor)
@@ -507,7 +515,7 @@ struct HelixSlideCard: View {
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .ignoresSafeArea(edges: .vertical)
+        .ignoresSafeArea(edges: [.vertical, .trailing])
         .onAppear {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true }
             if startInSettings { showSettings = true }
@@ -528,7 +536,9 @@ struct HelixSlideCard: View {
                         .blur(radius: 34).saturation(1.25).opacity(0.55)
                 }
                 .clipped()
+                .padding(.trailing, -HelixSafe.trailing)   // the art runs to the screen edge, the text stays inside
             LinearGradient(colors: [.black.opacity(0.35), .clear, Self.panelColor], startPoint: .top, endPoint: .bottom)
+                .padding(.trailing, -HelixSafe.trailing)
             Image(uiImage: app.helixIcon)
                 .resizable().scaledToFit()
                 .frame(width: 112, height: 112)
@@ -869,6 +879,8 @@ struct HelixSlideCard: View {
 struct HelixPanelCard<Content: View>: View {
     let title: String
     let back: String
+    /// Pages whose toolbar matters (Tweaks: import and add) keep the navigation bar and its title.
+    var showsNavBar = false
     let onClose: () -> Void
     @ViewBuilder let content: Content
 
@@ -896,16 +908,26 @@ struct HelixPanelCard<Content: View>: View {
                         Spacer()
                     }
                     .padding(.horizontal, 16).padding(.top, 58)
-                    Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
+                    if !showsNavBar {
+                        Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
+                    }
                     NavigationStack {
-                        content
-                            .toolbar(.hidden, for: .navigationBar)
-                            .background(Self.panelColor)
+                        if showsNavBar {
+                            content
+                                .navigationBarTitleDisplayMode(.large)
+                                .toolbarBackground(.hidden, for: .navigationBar)
+                                .background(Self.panelColor)
+                        } else {
+                            content
+                                .toolbar(.hidden, for: .navigationBar)
+                                .background(Self.panelColor)
+                        }
                     }
                     .scrollContentBackground(.hidden)
                     .tint(Helix.cream)
                 }
+                .padding(.trailing, HelixSafe.trailing)
                 .frame(width: width)
                 .frame(maxHeight: .infinity)
                 .background(Self.panelColor)
@@ -923,7 +945,7 @@ struct HelixPanelCard<Content: View>: View {
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .ignoresSafeArea(edges: .vertical)
+        .ignoresSafeArea(edges: [.vertical, .trailing])
         .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true } }
     }
 

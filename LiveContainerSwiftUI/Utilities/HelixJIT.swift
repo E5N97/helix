@@ -236,3 +236,13 @@ struct HelixJITCard: View {
 
     private var name0: String { session.appName ?? "the app" }
 }
+
+
+/// What build this is, read from the app itself (the build script fills these in from git).
+enum HelixBuild {
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
+    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?" }
+    /// e.g. "Release (main/52ce51e)"
+    static var source: String? { Bundle.main.infoDictionary?["LCVersionInfo"] as? String }
+    static var display: String { "Version \(version) (\(build))" }
+}
