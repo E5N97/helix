@@ -67,13 +67,13 @@
 	</array>
 	<key>GCSupportsControllerUserInteraction</key>
 	<true/>
+	<key>GCSupportsGameMode</key>
+	<true/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.games</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sidestore</string>
-		<string>helix</string>
-		<string>helix</string>
 		<string>helix</string>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

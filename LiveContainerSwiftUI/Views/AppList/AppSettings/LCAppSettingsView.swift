@@ -48,21 +48,6 @@ struct LCAppSettingsView: View {
     var body: some View {
         Form {
             Section {
-                HStack {
-                    Text("lc.appSettings.bundleId".loc)
-                    Spacer()
-                    Text(appInfo.relativeBundlePath)
-                        .foregroundColor(.gray)
-                        .multilineTextAlignment(.trailing)
-                        .textSelection(.enabled)
-                }
-                HStack {
-                    Text("lc.appSettings.remark".loc)
-                    Spacer()
-                    TextField("lc.appSettings.remarkPlaceholder".loc, text: $model.uiRemark)
-                        .foregroundColor(.gray)
-                        .multilineTextAlignment(.trailing)
-                }
                 if !model.uiIsShared {
                     Menu {
                         Picker(selection: $model.uiTweakFolder , label: Text("")) {
@@ -124,18 +109,6 @@ struct LCAppSettingsView: View {
                         Task{ await createFolder() }
                     } label: {
                         Text("lc.appSettings.newDataFolder".loc)
-                    }
-                    Button {
-                        choosingStorage = true
-                    } label: {
-                        Text("lc.appSettings.selectExternalStorage".loc)
-                    }
-                    if(!model.uiIsShared) {
-                        Button {
-                            selectUnusedContainerSheetShow = true
-                        } label: {
-                            Text("lc.container.selectUnused".loc)
-                        }
                     }
                 }
                 
@@ -202,14 +175,6 @@ struct LCAppSettingsView: View {
                     }
                 }
                 if model.uiIs32bit {
-                    Picker(selection: $model.uiSelected32BitEmulator) {
-                        ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
-                            Text("lc.common.default".loc).tag("")
-                            Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
-                        }
-                    } label: {
-                        Text("lc.appSettings.selected32BitEmulator".loc)
-                    }
                 }
             } footer: {
 
@@ -310,95 +275,28 @@ struct LCAppSettingsView: View {
 .listRowBackground(Helix.panel)
             
             Section {
-                Toggle(isOn: $model.uiFixFilePickerNew) {
-                    Text("lc.appSettings.fixFilePickerNew".loc)
-                }
-                Toggle(isOn: $model.uiFixLocalNotification) {
-                    Text("lc.appSettings.fixLocalNotification".loc)
-                }
-                Toggle(isOn: $model.uiUseLCBundleId) {
-                    Text("lc.appSettings.useLCBundleId".loc)
-                }
-            } header: {
-                Text("lc.appSettings.fixes".loc).helixHeader()
-        } footer: {
-                Text("lc.appSettings.useLCBundleIdDesc".loc)
-            }
-.listRowBackground(Helix.panel)
-            
-            if SharedModel.isPhone {
-                Section {
-                    Picker(selection: $model.uiOrientationLock) {
-                        Text("lc.common.disabled".loc).tag(LCOrientationLock.Disabled)
-                        Text("lc.apppSettings.orientationLock.landscape".loc).tag(LCOrientationLock.Landscape)
-                        Text("lc.apppSettings.orientationLock.portrait".loc).tag(LCOrientationLock.Portrait)
-                    } label: {
-                        Text("lc.apppSettings.orientationLock".loc)
+                DisclosureGroup("Advanced") {
+                    Toggle("Fix file picker", isOn: $model.uiFixFilePickerNew)
+                    Toggle("Fix local notifications", isOn: $model.uiFixLocalNotification)
+                    Toggle("Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
+                    Toggle("Hide Helix from the app", isOn: $model.uiHideLiveContainer)
+                    Toggle("Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
+                        .disabled(model.uiTweakLoaderInjectFailed)
+                    if model.uiDontInjectTweakLoader {
+                        Toggle("Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
                     }
+                    Toggle("Classic mode", isOn: $model.uiClassicMode)
+                    Toggle("Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
+                    Toggle("Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
+                    Button("Force re-sign") {
+                        Task { await forceResign() }
+                    }
+                    .disabled(model.isAppRunning)
                 }
-.listRowBackground(Helix.panel)
+                .tint(Helix.cream)
             }
-            
-            Section {
-                Toggle(isOn: $model.uiHideLiveContainer) {
-                    Text("lc.appSettings.hideLiveContainer".loc)
-                }
+            .listRowBackground(Helix.panel)
 
-                Toggle(isOn: $model.uiDontInjectTweakLoader) {
-                    Text("lc.appSettings.dontInjectTweakLoader".loc)
-                }.disabled(model.uiTweakLoaderInjectFailed)
-                
-                if model.uiDontInjectTweakLoader {
-                    Toggle(isOn: $model.uiDontLoadTweakLoader) {
-                        Text("lc.appSettings.dontLoadTweakLoader".loc)
-                    }
-                }
-                
-            } footer: {
-                Text("lc.appSettings.hideLiveContainerDesc".loc)
-            }
-.listRowBackground(Helix.panel)
-            
-            if #available(iOS 16.0, *) {
-                Section {
-                    Toggle(isOn: $model.uiClassicMode) {
-                        Text("lc.appSettings.classicMode".loc)
-                    }
-                } footer: {
-                    Text("lc.appSettings.classicModeDesc".loc)
-                }
-.listRowBackground(Helix.panel)
-            }
-            
-            Section {
-                Toggle(isOn: $model.uiSpoofSDKVersion) {
-                    Text("lc.appSettings.spoofSDKVersion".loc)
-                }
-            } footer: {
-                Text("lc.appSettings.fspoofSDKVersionDesc".loc)
-            }
-.listRowBackground(Helix.panel)
-
-            
-            Section {
-                Toggle(isOn: $model.uiDoSymlinkInbox) {
-                    Text("lc.appSettings.fixFilePicker".loc)
-                }
-            } footer: {
-                Text("lc.appSettings.fixFilePickerDesc".loc)
-            }
-.listRowBackground(Helix.panel)
-            
-            Section {
-                Button("lc.appSettings.forceSign".loc) {
-                    Task { await forceResign() }
-                }
-                .disabled(model.isAppRunning)
-            } footer: {
-                Text("lc.appSettings.forceSignDesc".loc)
-            }
-.listRowBackground(Helix.panel)
-            
             Section {
                 HStack {
                     Text("lc.appList.sort.lastLaunched".loc)

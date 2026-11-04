@@ -378,6 +378,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         .onAppear {
             if !didAppear { onAppear() }
         }
+        .onReceive(HelixInput.shared.events) { handleKey($0) }
         .task(id: filteredApps.map(\.helixId)) {
             // Keep a real selection so the first tap on the highlighted tile opens its card.
             let ids = filteredApps.map(\.helixId)
@@ -551,6 +552,25 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .foregroundStyle(Helix.cream)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Controller input, only while the Library is in front.
+    private func handleKey(_ key: HelixKey) {
+        guard sharedModel.selectedTab == .library, sheetView == nil, !choosingIPA else { return }
+        if detailApp != nil {
+            if key == .back { detailApp = nil; detailStartsInSettings = false }
+            return
+        }
+        let apps = filteredApps
+        guard !apps.isEmpty else { return }
+        let i = apps.firstIndex { $0.helixId == selectedID } ?? 0
+        switch key {
+        case .left, .up: withAnimation(.snappy) { selectedID = apps[max(i - 1, 0)].helixId }
+        case .right, .down: withAnimation(.snappy) { selectedID = apps[min(i + 1, apps.count - 1)].helixId }
+        case .select: launchApp(apps[i])
+        case .details: detailApp = apps[i]
+        case .back: break
+        }
     }
 
     private func openDataFolder(_ app: LCAppModel) {

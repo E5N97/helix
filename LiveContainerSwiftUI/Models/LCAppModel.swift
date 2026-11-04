@@ -17,6 +17,12 @@ class LCAppModel: ObservableObject, Hashable {
         set { objectWillChange.send(); HelixJITScript.store(newValue, for: appInfo.relativeBundlePath ?? "") }
     }
     var jitScriptParam: String? { jitScript.param(custom: jitLaunchScriptJs) }
+
+    /// Keeps the screen on while this app runs (handy for games played with a controller).
+    var keepAwake: Bool {
+        get { UserDefaults.standard.bool(forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
+    }
     
     @Published var appInfo : LCAppInfo
     
@@ -221,6 +227,8 @@ class LCAppModel: ObservableObject, Hashable {
         if isAppRunning {
             return
         }
+        let awake = keepAwake
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
         
         if uiContainers.isEmpty {
             let newName = NSUUID().uuidString

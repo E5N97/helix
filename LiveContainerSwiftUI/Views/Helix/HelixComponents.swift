@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum Helix {
     static let cream = Color(red: 1.0, green: 0.94, blue: 0.84)
@@ -303,6 +304,7 @@ struct HelixShelfView<Menu: View>: View {
                 Text("\(apps.count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
             }
             .padding(.horizontal, 18)
+            ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(apps, id: \.helixId) { app in
@@ -316,10 +318,17 @@ struct HelixShelfView<Menu: View>: View {
                             }
                         }
                         .contextMenu { menu(app) }
+                        .id(app.helixId)
                     }
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 3)
+            }
+            .onChange(of: selectedID) { _, id in
+                if let id, apps.contains(where: { $0.helixId == id }) {
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
+                }
+            }
             }
         }
     }
@@ -412,6 +421,9 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             }
             .animation(.easeInOut(duration: 0.35), value: current?.helixId)
             .onChange(of: position) { _, id in if let id { selectedID = id } }
+            .onChange(of: selectedID) { _, id in
+                if let id, id != position { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = id } }
+            }
             .onAppear { position = selectedID ?? apps.first?.helixId }
         }
     }
@@ -445,6 +457,9 @@ struct HelixSlideCard: View {
     @State private var drag: CGFloat = 0
     @State private var shown = false
     @State private var showSettings = false
+    @State private var importing = false
+    @State private var pendingRestore: URL?
+    @State private var notice: String?
 
     private static let panelColor = Color(red: 0.085, green: 0.08, blue: 0.075)
 
@@ -603,6 +618,8 @@ struct HelixSlideCard: View {
                 VStack(spacing: 0) {
                     toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
                         .disabled(app.uiIs32bit)
+                    Divider().overlay(.white.opacity(0.08))
+                    toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
                     if SharedModel.isPhone {
                         Divider().overlay(.white.opacity(0.08))
                         HStack {
@@ -651,6 +668,10 @@ struct HelixSlideCard: View {
                 VStack(spacing: 0) {
                     actionRow("folder", "Open data folder", action: onFolder)
                     Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.and.arrow.up", "Back up data") { backUp() }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.and.arrow.down", "Restore data…") { importing = true }
+                    Divider().overlay(.white.opacity(0.08))
                     actionRow("link", "Copy launch link", action: onCopyLink)
                     if let onUninstall {
                         Divider().overlay(.white.opacity(0.08))
@@ -666,6 +687,33 @@ struct HelixSlideCard: View {
             }
             .padding(.bottom, 40)
         }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
+            if case .success(let url) = result { pendingRestore = url }
+        }
+        .alert("Replace this app's data?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
+            Button("Restore", role: .destructive) { restore() }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: {
+            Text("Its current saves and settings will be overwritten by the backup.")
+        }
+        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    private var dataContainer: LCContainer? { app.uiSelectedContainer ?? app.uiContainers.first }
+
+    private func backUp() {
+        guard let container = dataContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        do { HelixBackup.share(try HelixBackup.backup(container: container, appName: app.helixName)) }
+        catch { notice = error.localizedDescription }
+    }
+
+    private func restore() {
+        guard let url = pendingRestore, let container = dataContainer else { pendingRestore = nil; return }
+        pendingRestore = nil
+        do { try HelixBackup.restore(zip: url, into: container); notice = "Data restored." }
+        catch { notice = error.localizedDescription }
     }
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {

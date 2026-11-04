@@ -133,91 +133,39 @@ struct LCSettingsView: View {
                 }
 .listRowBackground(Helix.panel)
                 
-                Section {
-                    Picker(selection: $selected32BitEmulator) {
-                        ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
-                            Text("lc.common.none".loc).tag("")
-                            Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
-                        }
-                    } label: {
-                        Text("lc.settings.selected32BitEmulator".loc)
-                    }
-                }
-.listRowBackground(Helix.panel)
                 
-                Section{
-                    Toggle(isOn: $dynamicColors) {
-                        Text("lc.settings.dynamicColors".loc)
-                    }
-                    if #available(iOS 18.0, *) {
-                        Toggle(isOn: $darkModeIcon) {
-                            Text("lc.settings.darkModeIcon".loc)
-                        }
-                    }
-                    
-                } header: {
-                    Text("lc.settings.interface".loc).helixHeader()
-        } footer: {
-                    Text("lc.settings.dynamicColors.desc".loc)
-                }
-.listRowBackground(Helix.panel)
-                Section{
-                    Toggle(isOn: $frameShortIcon) {
-                        Text("lc.settings.FrameIcon".loc)
-                    }
-                } header: {
-                    Text("lc.common.miscellaneous".loc).helixHeader()
-        } footer: {
-                    Text("lc.settings.FrameIconDesc".loc)
-                }
-.listRowBackground(Helix.panel)
+                
+                
+                
                 
                 Section {
-                    Toggle(isOn: $silentSwitchApp) {
+                    DisclosureGroup("Advanced") {
+Toggle(isOn: $silentSwitchApp) {
                         Text("lc.settings.silentSwitchApp".loc)
                     }
-                } footer: {
-                    Text("lc.settings.silentSwitchAppDesc".loc)
-                }
-.listRowBackground(Helix.panel)
-                
-                Section {
-                    Toggle(isOn: $silentOpenWebPage) {
+Toggle(isOn: $silentOpenWebPage) {
                         Text("lc.settings.silentOpenWebPage".loc)
                     }
-                } footer: {
-                    Text("lc.settings.silentOpenWebPageDesc".loc)
-                }
-.listRowBackground(Helix.panel)
-                
-                if sharedModel.isHiddenAppUnlocked {
-                    Section {
-                        Toggle(isOn: $strictHiding) {
+Toggle(isOn: $strictHiding) {
                             Text("lc.settings.strictHiding".loc)
                         }
-                    } footer: {
-                        Text("lc.settings.strictHidingDesc".loc)
-                    }
-.listRowBackground(Helix.panel)
-                }
-                
-                Section {
-                    Toggle(isOn: $dontSignApp) {
+Toggle(isOn: $dontSignApp) {
                         Text("lc.settings.dontSign".loc)
                     }
-                } footer: {
-                    Text("lc.settings.dontSignDesc".loc)
-                }
-.listRowBackground(Helix.panel)
-
-                Section {
-                    Button {
-                        clearNotifications()
-                    } label: {
-                        Text("lc.settings.clearNotifications".loc)
                     }
+                    .tint(Helix.cream)
                 }
-.listRowBackground(Helix.panel)
+                .listRowBackground(Helix.panel)
+                
+                
+                
+                if sharedModel.isHiddenAppUnlocked {
+                    
+                }
+                
+                
+
+                
 
                 Section {
                         NavigationLink {
