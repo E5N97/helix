@@ -1,0 +1,55 @@
+name: Build unsigned IPA
+
+# Produces Helix.ipa (unsigned). Install with SideStore / AltStore, which
+# re-sign it with your own Apple ID. Every push to main refreshes the
+# "latest" release, the easiest one-tap download on iPhone.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Pick newest Xcode
+        run: |
+          ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
+          xcodebuild -version
+
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project LiveContainer.xcodeproj -scheme LiveContainer \
+            -archivePath archive -sdk iphoneos -arch arm64 -configuration Release \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R archive.xcarchive/Products/Applications/*.app Payload/
+          zip -qry Helix.ipa Payload -x "._*" -x ".DS_Store"
+          ls -lh Helix.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Helix.ipa
+          path: Helix.ipa
+
+      - name: Publish "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest Helix.ipa \
+            --title "Latest build" \
+            --notes "Unsigned Helix.ipa from commit ${GITHUB_SHA::7}. Install with SideStore or AltStore."

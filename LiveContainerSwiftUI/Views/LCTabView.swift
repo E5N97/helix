@@ -30,6 +30,13 @@ struct LCTabView: View {
                     }
                     .tag(LCTabIdentifier.sources)
             }
+            if #available(iOS 17.0, *) {
+                HelixLibraryView()
+                    .tabItem {
+                        Label("Library", systemImage: "gamecontroller.fill")
+                    }
+                    .tag(LCTabIdentifier.library)
+            }
             LCAppListView()
                 .tabItem {
                     Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
