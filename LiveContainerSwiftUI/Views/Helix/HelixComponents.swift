@@ -47,9 +47,32 @@ enum HelixRecents {
     }
 }
 
+/// LiveContainer's own icon has a border and mask baked in (a pale ring on a dark
+/// page), so Helix generates a plain copy and rounds the corners itself.
+enum HelixIcons {
+    private static var memory: [String: UIImage] = [:]
+
+    static func icon(for info: LCAppInfo) -> UIImage {
+        guard let bundle = info.bundlePath() else { return info.iconIsDarkIcon(false) ?? UIImage() }
+        if let cached = memory[bundle] { return cached }
+        let file = URL(fileURLWithPath: bundle).appendingPathComponent("HelixIcon.png")
+        if let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
+            memory[bundle] = image
+            return image
+        }
+        let generated = UIImage.generateIcon(forBundleURL: URL(fileURLWithPath: bundle), style: .Light, hasBorder: false)
+        if let generated, generated.cgImage != nil {
+            try? generated.pngData()?.write(to: file)
+            memory[bundle] = generated
+            return generated
+        }
+        return info.iconIsDarkIcon(false) ?? UIImage()
+    }
+}
+
 extension LCAppModel {
     var helixId: String { appInfo.bundleIdentifier() ?? appInfo.displayName() }
-    var helixIcon: UIImage { appInfo.iconIsDarkIcon(false) ?? UIImage() }
+    var helixIcon: UIImage { HelixIcons.icon(for: appInfo) }
     var helixName: String { appInfo.displayName() ?? "App" }
 }
 
@@ -243,7 +266,6 @@ struct HelixTile: View {
                                 .padding(8)
                         }
                     }
-                    .shadow(color: isSelected ? Helix.cream.opacity(0.22) : .clear, radius: 12)
                 Text(app.helixName)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
