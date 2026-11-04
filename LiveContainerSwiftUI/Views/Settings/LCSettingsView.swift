@@ -205,7 +205,7 @@ Toggle(isOn: $dontSignApp) {
                     HStack {
                         Text("Helix")
                         Spacer()
-                        Text("Version 1.0").foregroundStyle(.secondary)
+                        Text("Version 1.1").foregroundStyle(.secondary)
                     }
                     Button {
                         UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!)

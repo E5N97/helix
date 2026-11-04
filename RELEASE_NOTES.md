@@ -1,4 +1,37 @@
-## Helix 1.0
+## Helix 1.1
+
+A patch release. **If you installed 1.0, update to this one**: the 1.0 IPA was missing the permissions JIT-less mode
+and multitasking depend on.
+
+### Fixed
+
+- **Multitask mode and the SideStore certificate.** The 1.0 IPA had no entitlements embedded, so Helix had no shared
+  app group: the certificate you imported was stored where only the main app could read it, and the multitask
+  helper reported "JIT-less mode is required" even though the certificate was valid. 1.1 is signed with the
+  project's own ad-hoc signing, which embeds the shared app group, `get-task-allow`, the keychain groups and the
+  helper's entitlements. SideStore keeps them when it re-signs with your Apple ID.
+- **JIT-Less Mode Diagnose** now correctly shows **App Group Accessible: Yes**, and opens as a card in the Helix
+  style.
+
+### Changed
+
+- Release builds keep the project's signing settings instead of turning signing off. The GitHub workflow, the
+  README's build steps and the release IPA all do this now.
+- The workflow builds on version tags and manual runs only.
+- Settings → About shows version 1.1.
+
+### Updating from 1.0
+
+1. Install `Helix.ipa` over the old one in SideStore (**My Apps → +**).
+2. Open **Settings → JIT-Less → Import Certificate from SideStore** and import again: the old copy was saved in the
+   wrong place.
+3. Open **JIT-Less Mode Diagnose**: **App Group Accessible** should say **Yes**.
+
+Your apps and their data stay.
+
+---
+
+### Helix 1.0 (first release)
 
 The first release. An unsigned `Helix.ipa` for **iOS and iPadOS 27 and later**, to install with SideStore. It
 contains no apps or games.
