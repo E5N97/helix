@@ -1,4 +1,33 @@
-## Helix 1.1
+## Helix 1.1.1
+
+A small update to 1.1: a few interface fixes, and the version number in the app is now always correct.
+
+### Changed
+
+- **Tweaks is a card.** Settings → Tweaks slides in over Settings like Storage, Data and the others, and keeps its **+**
+  button for adding and importing tweaks.
+- **About shows the real version and build**, for example "Version 1.1.1 (915)". The version comes from the release
+  tag and the build number counts commits, so it can never be out of date. (It used to be typed in by hand.)
+- **Cards reach the right edge of the screen.** In Cover Flow (landscape) the app card and the other cards now run
+  all the way to the edge, with the header art edge to edge and the text kept clear of the notch.
+
+### Fixed
+
+- The build step that writes the version into the app ran before Xcode created the app's `Info.plist`, so its work
+  was overwritten. It now runs after, and the build line at the bottom of Settings no longer reads "(null)".
+
+### Under the hood
+
+- Releases are built from a version tag by the GitHub workflow, which checks that the entitlements are embedded and
+  that nothing personal is inside before publishing (see `docs/RELEASING.md`).
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**). Your apps, data and certificate stay.
+
+---
+
+### Helix 1.1
 
 A patch release. **If you installed 1.0, update to this one**: the 1.0 IPA was missing the permissions JIT-less mode
 and multitasking depend on.
