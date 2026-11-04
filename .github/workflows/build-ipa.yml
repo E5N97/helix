@@ -4,7 +4,7 @@ name: Build and release IPA
 # checks it contains nothing personal, and publishes the GitHub release with the top section
 # of RELEASE_NOTES.md as its description. "Run workflow" does the same for a tag you name.
 #
-# It runs on GitHub's hosted macOS runners. The newest Xcode on the image is selected below; if the
+# It runs on GitHub's hosted macOS runners (macos-15: the newest image, macos-latest, often has no free machines). The newest Xcode on the image is selected below; if the
 # image doesn't have the iOS 27 SDK yet, the build fails at the archive step with a clear error.
 
 on:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
