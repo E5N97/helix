@@ -30,6 +30,12 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           submodules: recursive
 
+      # The release script comes from main, so an older tag can be (re)released too.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: tools
+
       - name: Xcode
         run: xcodebuild -version
 
@@ -80,4 +86,4 @@ jobs:
       - name: Publish the release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/publish_release.py "$TAG" Helix.ipa RELEASE_NOTES.md
+        run: python3 tools/scripts/publish_release.py "$TAG" Helix.ipa RELEASE_NOTES.md

@@ -13,6 +13,7 @@
 That's all. The tag starts the **Build and release IPA** workflow on the Mac that is registered as this repo's
 runner: it builds the IPA, checks the entitlements are in it and that nothing personal is, and publishes the
 release with the IPA attached. To redo a release, use **Actions → Build and release IPA → Run workflow** and give
-the tag; the release is updated and its IPA replaced.
+the tag; the release is updated and its IPA replaced. (The release script is always taken from `main`, so this
+works for older tags too.)
 
 The runner Mac needs to be on and logged in.
