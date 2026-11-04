@@ -54,6 +54,8 @@ struct LCSettingsView: View {
     }
     
     @State private var showTweaks = false
+    @ObservedObject private var health = HelixHealth.shared
+    @State private var expiryReminders = HelixSigning.remindersOn
     @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
     @AppStorage("helix.autoBackup") private var autoBackup = true
 
@@ -62,6 +64,39 @@ struct LCSettingsView: View {
             Form {
                 Section {
                     HelixStorageSummary()
+                }
+                .listRowBackground(Helix.panel)
+                Section {
+                    Button {
+                        sharedModel.panel = .health
+                    } label: {
+                        HStack {
+                            Label("Setup and health", systemImage: "stethoscope")
+                            Spacer()
+                            Circle().fill(health.checks.isEmpty ? .gray : health.overall.color).frame(width: 9, height: 9)
+                            Text(health.summary).foregroundStyle(.secondary).font(.subheadline)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
+                        sharedModel.panel = .device
+                    } label: {
+                        HStack {
+                            Label("Device and memory", systemImage: "memorychip")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle("Remind me before Helix expires", isOn: $expiryReminders)
+                        .onChange(of: expiryReminders) { _, on in
+                            Task { if await !HelixSigning.setReminders(on) { expiryReminders = false } }
+                        }
+                } footer: {
+                    if let days = HelixSigning.daysLeft {
+                        Text(days > 0 ? "This install of Helix expires in \(days) day\(days == 1 ? "" : "s"). Refresh it in SideStore before then." : "This install of Helix has expired. Refresh it in SideStore.")
+                    } else {
+                        Text("Signing details aren't available for this install.")
+                    }
                 }
                 .listRowBackground(Helix.panel)
                 Section {

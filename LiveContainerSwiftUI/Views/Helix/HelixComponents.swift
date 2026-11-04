@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import PhotosUI
 import UniformTypeIdentifiers
 
 enum Helix {
@@ -71,6 +72,7 @@ enum HelixIcons {
     private static var memory: [String: UIImage] = [:]
 
     static func icon(for info: LCAppInfo) -> UIImage {
+        if let cover = HelixCovers.image(for: HelixCovers.key(info)) { return cover }
         guard let bundle = info.bundlePath() else { return info.iconIsDarkIcon(false) ?? UIImage() }
         if let cached = memory[bundle] { return cached }
         let file = URL(fileURLWithPath: bundle).appendingPathComponent("HelixIcon.png")
@@ -196,6 +198,9 @@ struct HelixBackdrop: View {
 /// crisp icon on top, and the title, status and Play at the bottom.
 struct HelixHero: View {
     @ObservedObject var app: LCAppModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var heroHeight: CGFloat { sizeClass == .regular ? 560 : 470 }
+    private var iconSize: CGFloat { sizeClass == .regular ? 190 : 150 }
     @ObservedObject private var stats = HelixStats.shared
     let onPlay: () -> Void
 
@@ -222,14 +227,14 @@ struct HelixHero: View {
                     .clipped()
                 Image(uiImage: app.helixIcon)
                     .resizable().scaledToFit()
-                    .frame(width: 150, height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 150 * 0.2237, style: .continuous))
+                    .frame(width: iconSize, height: iconSize)
+                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2237, style: .continuous))
                     .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
                     .offset(y: 16)
             }
             .id(app.helixId)
             .transition(.opacity)
-            .frame(height: 470).frame(maxWidth: .infinity)
+            .frame(height: heroHeight).frame(maxWidth: .infinity)
             .clipped()
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
                                          .init(color: .clear, location: 0.98)], startPoint: .top, endPoint: .bottom))
@@ -260,7 +265,7 @@ struct HelixHero: View {
             .id(app.helixId)
             .transition(.opacity.combined(with: .offset(y: 8)))
         }
-        .frame(height: 470)
+        .frame(height: heroHeight)
         .animation(.easeOut(duration: 0.3), value: app.helixId)
         .task(id: app.helixId) { await stats.refresh(app) }
     }
@@ -273,7 +278,8 @@ struct HelixTile: View {
     let isSelected: Bool
     let action: () -> Void
 
-    private let size: CGFloat = 112
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var size: CGFloat { sizeClass == .regular ? 148 : 112 }
 
     var body: some View {
         Button(action: action) {
@@ -483,6 +489,11 @@ struct HelixSlideCard: View {
     @State private var pendingRestore: URL?
     @State private var notice: String?
     @State private var namingProfile = false
+    @State private var showLog = false
+    @State private var coverItem: PhotosPickerItem?
+    @State private var namingCollection = false
+    @State private var collectionName = ""
+    @ObservedObject private var launchLog = HelixLaunchLog.shared
     @State private var profileName = ""
 
     private static let panelColor = Color(red: 0.085, green: 0.08, blue: 0.075)
@@ -719,6 +730,44 @@ struct HelixSlideCard: View {
                     }
                     actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
                     Divider().overlay(.white.opacity(0.08))
+                    actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
+                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
+                              tint: lastFailed ? .orange : .white) { showLog = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    PhotosPicker(selection: $coverItem, matching: .images) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "photo").frame(width: 22)
+                            Text("Change cover art…")
+                            Spacer()
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+                    }
+                    if HelixCovers.has(HelixCovers.key(app.appInfo)) {
+                        Divider().overlay(.white.opacity(0.08))
+                        actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
+                            HelixCovers.remove(HelixCovers.key(app.appInfo))
+                            app.objectWillChange.send()
+                        }
+                    }
+                    Divider().overlay(.white.opacity(0.08))
+                    HStack(spacing: 12) {
+                        Image(systemName: "rectangle.stack").frame(width: 22)
+                        Text("Collection")
+                        Spacer()
+                        Menu {
+                            Button("None") { HelixCollections.set(nil, for: app) }
+                            ForEach(HelixCollections.allNames(), id: \.self) { n in
+                                Button(n) { HelixCollections.set(n, for: app) }
+                            }
+                            Button("New collection…") { collectionName = ""; namingCollection = true }
+                        } label: {
+                            Text(HelixCollections.name(for: app) ?? "None").foregroundStyle(Helix.cream)
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16).frame(minHeight: 52)
+                    Divider().overlay(.white.opacity(0.08))
                     actionRow("folder", "Open data folder", action: onFolder)
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("square.and.arrow.up", "Back up data") { backUp() }
@@ -752,6 +801,37 @@ struct HelixSlideCard: View {
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: {
             Text("Its current saves and settings will be overwritten by the backup.")
+        }
+        .onChange(of: coverItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: HelixCovers.key(app.appInfo)) {
+                    app.objectWillChange.send()
+                    HelixStats.shared.objectWillChange.send()
+                } else { notice = "That picture couldn't be used." }
+                coverItem = nil
+            }
+        }
+        .alert("New collection", isPresented: $namingCollection) {
+            TextField("Name", text: $collectionName)
+            Button("Add") { HelixCollections.set(collectionName, for: app) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(isPresented: $showLog) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Launch log").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                    let entries = launchLog.entries(for: app.appInfo.relativeBundlePath ?? "")
+                    if entries.isEmpty {
+                        Text("Nothing yet. Launches of this app will show up here.").foregroundStyle(.white.opacity(0.6))
+                    } else {
+                        HelixLaunchRows(entries: entries)
+                    }
+                }
+                .padding(22)
+            }
+            .background(Self.panelColor.ignoresSafeArea())
+            .presentationDetents([.medium, .large])
         }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("OK", role: .cancel) {}
@@ -854,6 +934,10 @@ struct HelixSlideCard: View {
         Toggle(isOn: isOn) { Text(title).foregroundStyle(.white) }
             .tint(Helix.cream)
             .padding(.horizontal, 16).frame(minHeight: 52)
+    }
+
+    private var lastFailed: Bool {
+        launchLog.entries(for: app.appInfo.relativeBundlePath ?? "").first.map { !$0.ok } ?? false
     }
 
     private func actionRow(_ icon: String, _ title: String, tint: Color = .white, action: @escaping () -> Void) -> some View {

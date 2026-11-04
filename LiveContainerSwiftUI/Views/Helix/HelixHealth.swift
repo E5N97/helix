@@ -1,0 +1,498 @@
+//
+//  HelixHealth.swift
+//  Helix
+//
+//  Setup health checks (app group, certificate, multitask helper, JIT, signing),
+//  a launch log with plain-English explanations of failures, device and memory
+//  info, and a privacy-safe diagnostics report.
+//
+
+import SwiftUI
+import UserNotifications
+import os
+
+// MARK: - Status, checks, fixes
+
+enum HelixStatus {
+    case ok, warn, fail
+
+    var color: Color {
+        switch self {
+        case .ok: Helix.ready
+        case .warn: .orange
+        case .fail: .red
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .ok: "checkmark.circle.fill"
+        case .warn: "exclamationmark.triangle.fill"
+        case .fail: "xmark.octagon.fill"
+        }
+    }
+}
+
+/// What the "Fix" button does. Most problems can only be fixed in SideStore, so most fixes take you there or explain how.
+enum HelixFix {
+    case importCertificate, getStikDebug
+
+    var title: String {
+        switch self {
+        case .importCertificate: "Go to Settings"
+        case .getStikDebug: "Get StikDebug"
+        }
+    }
+
+    @MainActor func perform() {
+        switch self {
+        case .importCertificate:
+            DataManager.shared.model.panel = nil
+            DataManager.shared.model.selectedTab = .settings
+        case .getStikDebug:
+            UIApplication.shared.open(URL(string: "https://github.com/StikDebug/StikDebug")!)
+        }
+    }
+}
+
+struct HelixCheck: Identifiable {
+    let id: String
+    let title: String
+    var status: HelixStatus
+    var detail: String
+    var fix: HelixFix?
+}
+
+/// A problem explained in plain English, shown as an alert.
+struct HelixIssue: Identifiable {
+    let id = UUID()
+    let title: String
+    let advice: String
+    var fix: HelixFix?
+    var raw = ""
+}
+
+// MARK: - Explaining errors
+
+enum HelixExplain {
+    /// Turns LiveContainer's raw error text into something a person can act on.
+    static func issue(for raw: String) -> HelixIssue {
+        var result = build(raw)
+        result.raw = raw
+        return result
+    }
+
+    private static func build(_ raw: String) -> HelixIssue {
+        let m = raw.lowercased()
+        if m.contains("jitless mode is required") || m.contains("certnotimported") || (m.contains("certificate") && m.contains("not")) {
+            return HelixIssue(title: "JIT-less mode isn't set up",
+                              advice: "Helix needs your SideStore certificate to run apps. Open Settings, then Import Certificate from SideStore.",
+                              fix: .importCertificate)
+        }
+        if m.contains("jit was not enabled") {
+            return HelixIssue(title: "This app needs JIT",
+                              advice: "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and make sure StikDebug is installed.",
+                              fix: .getStikDebug)
+        }
+        if m.contains("liveprocess extension not found") || m.contains("keep extensions") {
+            return HelixIssue(title: "Multitask helper missing",
+                              advice: "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions.")
+        }
+        if m.contains("failed to obtain pid") {
+            return HelixIssue(title: "The multitask window couldn't start",
+                              advice: "The helper didn't answer. Close Helix completely and try again. If it keeps happening, copy diagnostics from Settings, Setup and health.")
+        }
+        if m.contains("app group") || m.contains("lcshareddefaults") {
+            return HelixIssue(title: "Shared app group isn't available",
+                              advice: "Helix needs its entitlements to share data with its helper. Install the official Helix IPA with SideStore, not one built without signing.")
+        }
+        if m.contains("sign") && (m.contains("fail") || m.contains("error")) {
+            return HelixIssue(title: "Signing the app failed",
+                              advice: "Check your certificate in Settings, Setup and health. You can also try the app's Advanced settings, then Force re-sign.")
+        }
+        return HelixIssue(title: "The app couldn't open", advice: raw)
+    }
+}
+
+// MARK: - Launch log
+
+struct HelixLaunchEntry: Codable, Identifiable {
+    var id = UUID()
+    var date: Date
+    var appKey: String
+    var appName: String
+    var mode: String
+    var jit: Bool
+    var ok: Bool
+    var message: String?
+}
+
+@MainActor
+final class HelixLaunchLog: ObservableObject {
+    static let shared = HelixLaunchLog()
+    @Published private(set) var entries: [HelixLaunchEntry] = []
+
+    private let url: URL = {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Helix")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("launch-log.json")
+    }()
+
+    private init() {
+        if let data = try? Data(contentsOf: url), let list = try? JSONDecoder().decode([HelixLaunchEntry].self, from: data) {
+            entries = list
+        }
+    }
+
+    func record(app: LCAppModel, mode: String, ok: Bool, message: String? = nil) {
+        entries.insert(HelixLaunchEntry(date: Date(), appKey: app.appInfo.relativeBundlePath ?? app.helixId, appName: app.helixName,
+                                        mode: mode, jit: app.uiIsJITNeeded, ok: ok, message: message), at: 0)
+        if entries.count > 200 { entries.removeLast(entries.count - 200) }
+        UserDefaults.standard.set(app.helixName, forKey: "helix.lastLaunchedApp")
+        UserDefaults.standard.set(app.appInfo.relativeBundlePath ?? app.helixId, forKey: "helix.lastLaunchedKey")
+        persist()
+    }
+
+    /// An error reported after the app was relaunched (it can't be tied to a call stack, so it goes to the last app).
+    func recordLateError(_ message: String) {
+        let key = UserDefaults.standard.string(forKey: "helix.lastLaunchedKey") ?? ""
+        let name = UserDefaults.standard.string(forKey: "helix.lastLaunchedApp") ?? "An app"
+        // Usually this belongs to the launch that was just recorded: mark that one as failed.
+        if let first = entries.first, first.appKey == key, first.ok, -first.date.timeIntervalSinceNow < 180 {
+            markLastFailed(message)
+            return
+        }
+        entries.insert(HelixLaunchEntry(date: Date(), appKey: key, appName: name, mode: "classic", jit: false, ok: false, message: message), at: 0)
+        persist()
+    }
+
+    func markLastFailed(_ message: String) {
+        guard !entries.isEmpty else { return }
+        entries[0].ok = false
+        entries[0].message = message
+        persist()
+    }
+
+    func entries(for key: String) -> [HelixLaunchEntry] { entries.filter { $0.appKey == key } }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: url, options: .atomic) }
+    }
+}
+
+// MARK: - Signing
+
+enum HelixSigning {
+    /// SideStore puts the provisioning profile in the app; its expiry is when Helix stops opening.
+    static var profile: [String: Any]? {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8)) else { return nil }
+        let xml = Data(data[start.lowerBound..<end.upperBound])
+        return (try? PropertyListSerialization.propertyList(from: xml, options: [], format: nil)) as? [String: Any]
+    }
+
+    static var expiry: Date? { profile?["ExpirationDate"] as? Date }
+
+    static var daysLeft: Int? {
+        guard let expiry else { return nil }
+        return Int(ceil(expiry.timeIntervalSinceNow / 86_400))
+    }
+
+    static let reminderKey = "helix.expiryReminder"
+    static var remindersOn: Bool { UserDefaults.standard.bool(forKey: reminderKey) }
+
+    /// Schedules a reminder a day before, and a few hours before, Helix expires.
+    static func scheduleReminders() async {
+        let center = UNUserNotificationCenter.current()
+        let ids = ["helix.expiry.1d", "helix.expiry.3h"]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        guard remindersOn, let expiry else { return }
+        let plan: [(String, TimeInterval, String)] = [
+            (ids[0], 86_400, "Helix expires tomorrow. Open SideStore and refresh it so your apps keep opening."),
+            (ids[1], 3 * 3_600, "Helix expires in a few hours. Refresh it in SideStore now."),
+        ]
+        for (id, lead, text) in plan {
+            let fire = expiry.addingTimeInterval(-lead)
+            guard fire.timeIntervalSinceNow > 60 else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = "Helix"
+            content.body = text
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fire.timeIntervalSinceNow, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
+    static func setReminders(_ on: Bool) async -> Bool {
+        if on {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            guard granted else { return false }
+        }
+        UserDefaults.standard.set(on, forKey: reminderKey)
+        await scheduleReminders()
+        return true
+    }
+}
+
+// MARK: - Device and memory
+
+enum HelixDevice {
+    static var model: String {
+        var size = 0
+        sysctlbyname("hw.machine", nil, &size, nil, 0)
+        var buf = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.machine", &buf, &size, nil, 0)
+        return String(cString: buf)
+    }
+
+    static var ramBytes: Int64 { Int64(ProcessInfo.processInfo.physicalMemory) }
+
+    /// What this process can still allocate before iOS ends it (Apple's recommended measure).
+    static var availableBytes: Int64 { Int64(os_proc_available_memory()) }
+
+    static var thermal: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: "Normal"
+        case .fair: "Warm"
+        case .serious: "Hot"
+        case .critical: "Very hot"
+        @unknown default: "Unknown"
+        }
+    }
+
+    static var thermalStatus: HelixStatus {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal, .fair: .ok
+        case .serious: .warn
+        default: .fail
+        }
+    }
+
+    static func batteryText() -> String {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let level = UIDevice.current.batteryLevel
+        let pct = level < 0 ? "unknown" : "\(Int(level * 100))%"
+        switch UIDevice.current.batteryState {
+        case .charging: return "\(pct), charging"
+        case .full: return "\(pct), full"
+        default: return pct
+        }
+    }
+
+    static var lowPower: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
+
+    /// nil = not present in this build's signature, true/false = the entitlement's value.
+    static func entitlement(_ key: String) -> Bool? {
+        let task = SecTaskCreateFromSelf(nil)
+        guard let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil) else { return nil }
+        return (value.takeRetainedValue() as? NSNumber)?.boolValue
+    }
+
+    static let memoryEntitlements: [(String, String)] = [
+        ("com.apple.developer.kernel.increased-memory-limit", "Increased memory limit"),
+        ("com.apple.developer.kernel.extended-virtual-addressing", "Extended virtual addressing"),
+        ("com.apple.developer.kernel.increased-debugging-memory-limit", "Increased debugging memory limit"),
+    ]
+
+    static func bytes(_ n: Int64) -> String {
+        let f = ByteCountFormatter()
+        f.countStyle = .memory
+        f.allowsNonnumericFormatting = false
+        return f.string(fromByteCount: n)
+    }
+}
+
+// MARK: - Health
+
+@MainActor
+final class HelixHealth: ObservableObject {
+    static let shared = HelixHealth()
+    @Published private(set) var checks: [HelixCheck] = []
+    @Published private(set) var running = false
+    @Published private(set) var migrationNote: String?
+
+    var overall: HelixStatus {
+        if checks.contains(where: { $0.status == .fail }) { return .fail }
+        if checks.contains(where: { $0.status == .warn }) { return .warn }
+        return .ok
+    }
+
+    /// Short line for the Library banner and Settings row.
+    var summary: String {
+        let fails = checks.filter { $0.status == .fail }.count
+        let warns = checks.filter { $0.status == .warn }.count
+        if checks.isEmpty { return "Checking…" }
+        if fails > 0 { return fails == 1 ? "1 thing needs fixing" : "\(fails) things need fixing" }
+        if warns > 0 { return warns == 1 ? "1 thing to look at" : "\(warns) things to look at" }
+        return "All good"
+    }
+
+    /// If the certificate went into a private store (the shared group wasn't available when it was imported),
+    /// move it to the shared one now that the group works, so the multitask helper can read it.
+    @discardableResult
+    func migrateCertificateIfNeeded() -> Bool {
+        guard LCSharedUtils.appGroupPath() != nil else { return false }
+        let group = LCUtils.appGroupUserDefault
+        guard group.object(forKey: "LCCertificateData") == nil else { return false }
+        let sources: [UserDefaults] = [UserDefaults.standard, UserDefaults(suiteName: "Unknown")].compactMap { $0 }
+        for src in sources where src !== group {
+            if let data = src.data(forKey: "LCCertificateData"), let password = src.string(forKey: "LCCertificatePassword") {
+                group.set(data, forKey: "LCCertificateData")
+                group.set(password, forKey: "LCCertificatePassword")
+                group.set(src.object(forKey: "LCCertificateUpdateDate") ?? Date(), forKey: "LCCertificateUpdateDate")
+                migrationNote = "Moved your certificate to the shared location, so you don't need to import it again."
+                return true
+            }
+        }
+        return false
+    }
+
+    func run() async {
+        guard !running else { return }
+        running = true
+        defer { running = false }
+        migrateCertificateIfNeeded()
+
+        var list: [HelixCheck] = []
+
+        // 1. Shared app group
+        let groupOK = LCSharedUtils.appGroupPath() != nil
+        list.append(HelixCheck(id: "group", title: "Shared app group",
+                               status: groupOK ? .ok : .fail,
+                               detail: groupOK ? "Helix and its multitask helper can share data."
+                                               : "Not available. This Helix was installed without its entitlements, so the certificate and multitasking can't work. Install the official Helix IPA with SideStore.",
+                               fix: nil))
+
+        // 2. Certificate
+        let hasData = LCUtils.certificateData() != nil
+        let hasPassword = LCSharedUtils.certificatePassword() != nil
+        if !hasData || !hasPassword {
+            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+                                   detail: "Not imported yet. JIT-less mode needs it to run apps. Open Settings and choose Import Certificate from SideStore.",
+                                   fix: .importCertificate))
+        } else if let state = await certificateState() {
+            let until = state.expiry.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
+            if state.status != 0 {
+                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+                                       detail: "Imported, but it isn't valid any more (expired or revoked). Import it again from SideStore.",
+                                       fix: .importCertificate))
+            } else if let expiry = state.expiry, expiry.timeIntervalSinceNow < 14 * 86_400 {
+                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
+                                       detail: "Valid until \(until ?? "soon"). Refresh it in SideStore and import it again before then.",
+                                       fix: .importCertificate))
+            } else {
+                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .ok,
+                                       detail: until.map { "Valid until \($0)." } ?? "Valid.", fix: nil))
+            }
+        } else {
+            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
+                                   detail: "Imported, but checking it took too long. Try again.", fix: nil))
+        }
+
+        // 3. Multitask helper
+        let helper: String? = LCUtils.liveProcessBundleIdentifier()
+        list.append(HelixCheck(id: "helper", title: "Multitask helper",
+                               status: helper != nil ? .ok : .warn,
+                               detail: helper != nil ? "Installed. Apps can open in multitask windows."
+                                                     : "Missing, so multitask windows won't open. SideStore removes extensions unless you choose to keep them: reinstall Helix and keep app extensions.",
+                               fix: nil))
+
+        // 4. JIT provider
+        let stik = UIApplication.shared.canOpenURL(URL(string: "stikjit://")!)
+        list.append(HelixCheck(id: "jit", title: "StikDebug (for JIT)",
+                               status: stik ? .ok : .warn,
+                               detail: stik ? "Found. Apps with Launch with JIT can start hands-off."
+                                            : "Not found. You only need it for apps that use JIT, such as emulators.",
+                               fix: stik ? nil : .getStikDebug))
+
+        // 5. Signing expiry
+        if let days = HelixSigning.daysLeft, let expiry = HelixSigning.expiry {
+            let date = DateFormatter.localizedString(from: expiry, dateStyle: .medium, timeStyle: .short)
+            if days <= 0 {
+                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .fail,
+                                       detail: "Expired on \(date). Refresh Helix in SideStore.", fix: nil))
+            } else if days <= 2 {
+                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .warn,
+                                       detail: "Expires \(days == 1 ? "within a day" : "in \(days) days") (\(date)). Refresh it in SideStore.", fix: nil))
+            } else {
+                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .ok,
+                                       detail: "Expires in \(days) days (\(date)).", fix: nil))
+            }
+        }
+
+        checks = list
+        await HelixSigning.scheduleReminders()
+    }
+
+    private func certificateState() async -> (status: Int, expiry: Date?)? {
+        await withCheckedContinuation { (c: CheckedContinuation<(status: Int, expiry: Date?)?, Never>) in
+            var done = false
+            func finish(_ v: (status: Int, expiry: Date?)?) {
+                if !done { done = true; c.resume(returning: v) }
+            }
+            LCUtils.validateCertificate { status, date, _, error in
+                DispatchQueue.main.async {
+                    if error != nil { finish((2, nil)) } else { finish((Int(status), date)) }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { finish(nil) }
+        }
+    }
+
+    /// Checked right before a launch, so a known problem is explained instead of failing inside the app.
+    func preflight(_ app: LCAppModel, multitask: Bool) -> HelixIssue? {
+#if targetEnvironment(simulator)
+        return nil
+#else
+        let trollStore = access("\(Bundle.main.bundlePath)/../_TrollStore", 0) == 0
+        if #available(iOS 26.0, *), !trollStore, LCSharedUtils.certificatePassword() == nil {
+            return HelixExplain.issue(for: "JITLess mode is required")
+        }
+        if multitask {
+            let helper: String? = LCUtils.liveProcessBundleIdentifier()
+            if helper == nil { return HelixExplain.issue(for: "LiveProcess extension not found") }
+        }
+        return nil
+#endif
+    }
+
+    // MARK: Diagnostics
+
+    /// A report safe to paste into an issue: no UDID, no team ID, no Apple ID.
+    func diagnostics() async -> String {
+        if checks.isEmpty { await run() }
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        let source = info["LCVersionInfo"] as? String ?? ""
+        var lines: [String] = []
+        lines.append("Helix \(version) (\(build)) \(source)")
+        lines.append("iOS \(UIDevice.current.systemVersion) · \(HelixDevice.model) · \(HelixDevice.bytes(HelixDevice.ramBytes)) RAM")
+        lines.append("Memory available to Helix now: \(HelixDevice.bytes(HelixDevice.availableBytes)) · thermal: \(HelixDevice.thermal) · low power: \(HelixDevice.lowPower ? "on" : "off")")
+        lines.append("")
+        lines.append("Setup")
+        for c in checks {
+            let mark = c.status == .ok ? "OK  " : (c.status == .warn ? "WARN" : "FAIL")
+            lines.append("  [\(mark)] \(c.title): \(c.detail)")
+        }
+        lines.append("")
+        lines.append("Entitlements")
+        let keys = ["com.apple.security.application-groups", "get-task-allow"] + HelixDevice.memoryEntitlements.map(\.0)
+        for key in keys {
+            let v = HelixDevice.entitlement(key)
+            lines.append("  \(key.replacingOccurrences(of: "com.apple.developer.", with: "").replacingOccurrences(of: "com.apple.security.", with: "")): \(v == nil ? "not present" : "present")")
+        }
+        lines.append("")
+        lines.append("Recent launches")
+        for e in HelixLaunchLog.shared.entries.prefix(8) {
+            let when = DateFormatter.localizedString(from: e.date, dateStyle: .short, timeStyle: .short)
+            lines.append("  \(when) · \(e.appName) · \(e.mode)\(e.jit ? " · JIT" : "") · \(e.ok ? "started" : "FAILED")\(e.message.map { ": " + $0 } ?? "")")
+        }
+        var text = lines.joined(separator: "\n")
+        // Take identifiers out: the team ID appears in bundle IDs after SideStore signs the app.
+        if let team = LCSharedUtils.teamIdentifier(), !team.isEmpty { text = text.replacingOccurrences(of: team, with: "<team>") }
+        return text
+    }
+}

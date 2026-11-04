@@ -55,7 +55,7 @@ struct LCTabView: View {
         .background(Helix.ink.ignoresSafeArea())
         .overlay {
             if let panel = sharedModel.panel {
-                HelixPanelCard(title: panel.title, back: "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
+                HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? "Library" : "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
                     switch panel {
                     case .storage: LCStorageManagementView()
                     case .data: LCDataManagementView()
@@ -63,10 +63,26 @@ struct LCTabView: View {
                     case .diagnose: LCJITLessDiagnoseView()
                     case .multitask: LCMultitaskSettingView()
                     case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
+                    case .health: HelixHealthView()
+                    case .device: HelixDeviceView()
                     }
                 }
                 .id(panel.id)
             }
+        }
+        .alert(sharedModel.pendingIssue?.title ?? "", isPresented: Binding(
+            get: { sharedModel.pendingIssue != nil },
+            set: { if !$0 { sharedModel.pendingIssue = nil } }
+        )) {
+            if let fix = sharedModel.pendingIssue?.fix {
+                Button(fix.title) { fix.perform() }
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(sharedModel.pendingIssue?.advice ?? "")
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await HelixHealth.shared.run() } }
         }
         .overlay { HelixJITCard() }
         .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)
@@ -120,6 +136,12 @@ struct LCTabView: View {
         .task {
             closeDuplicatedWindow()
             checkLastLaunchError()
+            await HelixHealth.shared.run()
+            if !UserDefaults.standard.bool(forKey: "helix.setupShown"), HelixHealth.shared.overall == .fail {
+                // First time something is wrong: open the setup assistant once.
+                UserDefaults.standard.set(true, forKey: "helix.setupShown")
+                sharedModel.panel = .health
+            }
             checkTeamId()
             checkAndSaveBundleId()
             checkGetTaskAllow()
@@ -191,6 +213,13 @@ struct LCTabView: View {
             return
         }
         UserDefaults.standard.removeObject(forKey: "error")
+        HelixLaunchLog.shared.recordLateError(errorStr)
+        let issue = HelixExplain.issue(for: errorStr)
+        if issue.title != "The app couldn't open" {
+            // A problem Helix understands: explain it and offer the fix instead of the raw crash text.
+            sharedModel.pendingIssue = issue
+            return
+        }
         errorInfo = errorStr
         crashReportShow = true
     }

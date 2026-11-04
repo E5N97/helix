@@ -77,6 +77,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var queueIndex = 0
     @State private var homeScreenApp: LCAppModel?
     @ObservedObject private var helixStats = HelixStats.shared
+    @ObservedObject private var health = HelixHealth.shared
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showSearch = false
     @State private var scrolled = false
     
@@ -338,6 +340,21 @@ struct HelixHomeView : View, LCAppModelDelegate {
             .frame(width: g.size.width, height: g.size.height)
         }
         .background(Helix.ink)
+        .background {
+            // Keyboard shortcuts (iPad keyboards, Mac): search, Settings, Library.
+            Group {
+                Button("") { withAnimation(.smooth) { showSearch.toggle() } }.keyboardShortcut("f", modifiers: .command)
+                Button("") { sharedModel.selectedTab = .settings }.keyboardShortcut(",", modifiers: .command)
+                Button("") { sharedModel.selectedTab = .library }.keyboardShortcut("1", modifiers: .command)
+            }
+            .opacity(0).frame(width: 0, height: 0).allowsHitTesting(false)
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            let ipas = urls.filter { ["ipa", "tipa"].contains($0.pathExtension.lowercased()) }
+            guard !ipas.isEmpty else { return false }
+            Task { await installDropped(ipas) }
+            return true
+        }
         .preferredColorScheme(.dark)
         .tint(Helix.cream)
         .onAppear {
@@ -421,6 +438,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                             HelixShelfView(title: "Recent", apps: helixRecent, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
+                        ForEach(HelixCollections.names(in: filteredApps), id: \.self) { name in
+                            HelixShelfView(title: name, apps: filteredApps.filter { HelixCollections.name(for: $0) == name }, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
+                        }
                         if !filteredApps.isEmpty {
                             HelixShelfView(title: "All apps", apps: filteredApps, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
@@ -455,6 +476,25 @@ struct HelixHomeView : View, LCAppModelDelegate {
     private var helixTopBar: some View {
         VStack(spacing: 10) {
             HelixTopBar(tab: $sharedModel.selectedTab) { helixBarActions }
+            if let banner = helixBanner {
+                Button { sharedModel.panel = .health } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: banner.status.icon)
+                        Text(banner.text).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text("Fix").fontWeight(.bold)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.bold))
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(banner.status.color)
+                    .padding(.horizontal, 14).frame(height: 38)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .overlay(Capsule().strokeBorder(banner.status.color.opacity(0.4)))
+                }
+                .buttonStyle(HelixPressStyle())
+                .padding(.horizontal, 18)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             if showSearch {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.6))
@@ -521,6 +561,13 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } label: {
             HelixRoundLabel(icon: "arrow.up.arrow.down")
         }
+    }
+
+    /// The Library banner: shown for something broken, or when Helix is about to expire.
+    private var helixBanner: (status: HelixStatus, text: String)? {
+        if let fail = health.checks.first(where: { $0.status == .fail }) { return (.fail, "\(fail.title) needs attention") }
+        if let sign = health.checks.first(where: { $0.id == "sign" && $0.status == .warn }) { return (.warn, "Helix expires soon: refresh it in SideStore") }
+        return nil
     }
 
     private var helixEmptyState: some View {
@@ -619,14 +666,30 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     return
                 }
             }
+            let multitask = app.shouldLaunchInMultitaskMode
+            let mode = multitask ? "multitask" : "classic"
+            HelixLaunchLog.shared.record(app: app, mode: mode, ok: true)
+            if let issue = HelixHealth.shared.preflight(app, multitask: multitask) {
+                // A known problem: explain it now instead of failing inside the app.
+                HelixLaunchLog.shared.markLastFailed(issue.raw)
+                sharedModel.pendingIssue = issue
+                return
+            }
             do {
                 HelixRecents.mark(app.helixId)
                 HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
                 try await app.runApp()
             } catch {
-                errorInfo = error.localizedDescription
-                errorShow = true
+                let text = error.localizedDescription
+                HelixLaunchLog.shared.markLastFailed(text)
+                let issue = HelixExplain.issue(for: text)
+                if issue.title == "The app couldn't open" {
+                    errorInfo = text
+                    errorShow = true
+                } else {
+                    sharedModel.pendingIssue = issue
+                }
             }
         }
     }
@@ -747,6 +810,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
 
     
+    /// IPAs dropped onto the Library: copied first, because installing removes its source file.
+    func installDropped(_ urls: [URL]) async {
+        var copies: [URL] = []
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let copy = dir.appendingPathComponent(url.lastPathComponent)
+            if (try? FileManager.default.copyItem(at: url, to: copy)) != nil { copies.append(copy) }
+        }
+        if !copies.isEmpty { await startInstallQueue(copies) }
+    }
+
     /// Installs several IPAs one after another, with a running count.
     func startInstallQueue(_ urls: [URL]) async {
         queueTotal = urls.count
