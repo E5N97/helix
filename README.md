@@ -1,211 +1,108 @@
-<div align="center">
-   <img width="217" height="217" src="./screenshots/livecontainer_icon.png" alt="Logo">
-</div>
-   
+# Helix
 
-<div align="center">
-  <h1><b>LiveContainer</b></h1>
-  <p><i>An app launcher that runs iOS apps without actually installing them! </i></p>
-</div>
-<h6 align="center">
+A console-style home for the iOS apps and games you run on your iPhone and iPad. Helix runs other iOS apps inside
+itself, and gives them a library that feels like a games console: big art, shelves, Cover Flow, a controller that
+works, and a card for every app with its storage, play history, launch options and backups.
 
-Crowdin Project: [![Crowdin](https://badges.crowdin.net/livecontainer/localized.svg)](https://crowdin.com/project/livecontainer) &nbsp;| &nbsp; Documentation:[livecontainer.github.io](https://livecontainer.github.io/docs/intro)
+It is built on [**LiveContainer**](https://github.com/LiveContainer/LiveContainer), whose runtime does the hard
+part: running an app inside another app, with its own data. Helix keeps that runtime and replaces the interface and
+the way you set things up, for iOS and iPadOS 27 and later.
 
-# LiveContainer
+**[Download the latest release](https://github.com/EhsanWaheed/helix/releases/latest)** (`Helix.ipa`). The IPA
+contains **no apps and no games**: you install your own.
 
-- LiveContainer is an app launcher (not emulator or hypervisor) that allows you to run iOS apps inside it.
-- Allows you to install unlimited apps (3 app/10 app id free developer account limit does not apply here) with only one app & app id. You can also have multiple versions of an app installed with multiple data containers.
-- (Below iOS 26) When JIT is available, codesign is entirely bypassed, no need to sign your apps before installing. Otherwise, your app will be signed with the same certificate used by LiveContainer.
+An independent project, not affiliated with or endorsed by the LiveContainer team, Apple, or anyone whose apps you
+run in it.
 
-> [!CAUTION]
-> **Important Notice Regarding Third-Party Builds of LiveContainer**
->
-> We have recently noticed the appearance of certain closed-source third-party builds of LiveContainer. Please be aware that all your apps are installed within LiveContainer, which means these third-party builds **have full access to your data, including sensitive information such as keychain items and login credentials**. 
-> 
-> Furthermore, please note that we do not provide any support for issues of these third-party builds.
+<p align="center">
+  <img src="docs/screenshots/library.png" width="30%" alt="The Library: hero, shelves and favourites">
+  <img src="docs/screenshots/card.png" width="30%" alt="An app's card: storage, launch profile, options">
+  <img src="docs/screenshots/settings.png" width="30%" alt="Settings, in the same style">
+</p>
 
+## Features
 
-# Installation
-**LiveContainer comes with a standalone version and a version with built-in SideStore. [Please read the install guide here](https://livecontainer.github.io/docs/installation)**
+- **Console-style Library.** A full-bleed hero that follows the app you select, shelves for Favourites, Running,
+  Recent and All apps, and **Cover Flow** when you turn the phone sideways. Tap an app to select it, tap it again
+  for its card. Search and sort from the top bar.
+- **A card for every app.** Slides in from the right over the dimmed Library. Its size on disk, its data and its
+  cache, how many times you have launched it, when you last played it, and when you installed it, with Play,
+  Add to favourites, Clear cache, and Open data folder.
+- **Launch profiles.** One named preset bundling JIT and its script, keep-screen-awake and orientation. Three come
+  built in (**Standard**, **Game**, **Emulator (JIT)**); save your own from any app's settings and apply it to any
+  other app in one tap.
+- **JIT that gets out of your way.** Turn on **Launch with JIT** for an app and tap Play: Helix opens
+  [StikDebug](https://github.com/StikDebug/StikDebug), and when you are back it starts the app by itself. No
+  waiting screen to babysit, and a clear message if StikDebug is not installed. Pick the script per app:
+  **Universal** (StikDebug's own, the default), **Legacy**, **your own imported `.js` file**, or none.
+- **Controller navigation.** D-pad or left stick moves through the Library; **A** plays, **X** opens the card, **B**
+  goes back. A **Nintendo layout** swaps the buttons to match, and it can be switched off. Set in Settings.
+- **Add to Home Screen.** Put any app or game on your Home Screen as its own icon (Original, Light or Dark), which
+  opens it straight in Helix.
+- **Back up and restore.** Zip an app's data to Files or AirDrop, and restore it later. **Helix backs an app's data
+  up automatically before you install an update over it** (the newest three are kept).
+- **Install several apps at once.** Pick as many IPAs as you like and Helix installs them one after another, with a
+  running count.
+- **Storage at a glance.** The top of Settings shows what your apps use against your free space; tap it for a
+  breakdown of every app.
+- **Settings in the same style.** Storage, Data, the JIT-less check and Multitask open as cards over Settings, not
+  as old-fashioned pages. Settings are pruned to what matters; the rarely used ones sit under **Advanced**.
+- **Built for iOS and iPadOS 27.** The host is marked as a game and allowed to run at 120 Hz, so the apps inside get
+  that too.
+- **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate
+  from SideStore, multitasking windows, tweaks, locked and hidden apps.
 
-If you encounter any issue please [read our FAQ here](https://livecontainer.github.io/docs/faq)
+## What you need
 
-### Standalone 
-<table>
-<tr>
-<td>
-Stable
-</td>
-<td>
-<a href="https://stikstore.app/altdirect/?url=https://github.com/LiveContainer/LiveContainer/releases/download/1.0/apps.json&exclude=livecontainer" target="_blank">
-   <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"/>
-</a>
-</td>
-<td>
-<a href="https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer.ipa" target="_blank">
-   <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200"/>
-</a>
-</td>
-</tr>
-<tr>
-<td>
-Nightly
-</td>
-<td>
-<a href="https://stikstore.app/altdirect/?url=https://github.com/LiveContainer/LiveContainer/releases/download/nightly/apps_nightly.json&exclude=livecontainer" target="_blank">
-   <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"/>
-</a>
-</td>
-<td>
-<a href="https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer.ipa" target="_blank">
-   <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200"/>
-</a>
-</td>
-</tr>
-</table>
+- An iPhone or iPad on **iOS or iPadOS 27 or later**.
+- **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID.
+- **[StikDebug](https://github.com/StikDebug/StikDebug)** if you run apps that need JIT (emulators, mostly).
+- **Your own apps.** Helix runs `.ipa` files you provide.
 
-### LiveContainer+SideStore
-|Stable|Nightly|
-|:-:|:-:|
-|<a href="https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|<a href="https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|
+## Install
 
+1. Download `Helix.ipa` from [Releases](https://github.com/EhsanWaheed/helix/releases/latest) onto your device.
+2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`.
+3. Open Helix, go to **Settings → JIT-Less → Import Certificate from SideStore**. This lets apps run without JIT.
+4. Tap **+** to install your apps (an IPA, several IPAs, or a link), then tap **Play**.
+5. For an app that needs JIT, open its card and switch on **Launch with JIT**.
 
-## Requirements
+Updating: install the new IPA over the old one. Your apps and their data stay.
 
-- iOS/iPadOS 15+
-   + Multitasking requires iOS/iPadOS 16.0+
-- AltStore 2.0+ / SideStore 0.6.0+
+## Controls
 
+| | |
+|---|---|
+| Move through the Library | **D-pad** or **left stick** |
+| Play the selected app | **A** (Cross), or the right button in the Nintendo layout |
+| Open the card | **X** (Square), or the top button in the Nintendo layout |
+| Close the card | **B** (Circle), or the bottom button in the Nintendo layout |
+| App menu | **Long-press** an app (Play, Settings, Favourite) |
+| Layout | Settings → **Controller** |
 
-# Features & Guides
+These controls move around Helix itself. Inside an app, the app handles the controller.
 
-### Installing Apps
-- Open LiveContainer, tap the plus icon in the upper right hand corner and select IPA files to install.
-- Choose the app you want to open in the next launch.
-- You can long-press the app to manage it.
+## Building from source
 
-### [Add Apps to Home Screen](https://livecontainer.github.io/docs/guides/add-to-home-screen)
+Xcode 27 or later, with the iOS 27 SDK.
 
-### [Multiple LiveContainers](https://livecontainer.github.io/docs/guides/multiple-livecontainers)
-Using multiple LiveContainers allows you to run multiples different apps simultaneously, with *almost* seamless data transfer between the LiveContainers.
+```sh
+git clone --recursive https://github.com/EhsanWaheed/helix.git
+cd helix
+xcodebuild archive -project LiveContainer.xcodeproj -scheme LiveContainer \
+  -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release \
+  CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+```
 
-### [Multitasking](https://livecontainer.github.io/docs/guides/multitask)
-You can now launch multiple apps simultaneously in in-app virtual windows. These windows can be resized, scaled, and even displayed using the native Picture-in-Picture (PiP) feature. On iPads, apps can run in native window mode, displaying each app in a separate system window. And if you wish, you can choose to run apps in multitasking mode by default in settings.
+The `.app` ends up in `build/Helix.xcarchive/Products/Applications/`; zip it inside a `Payload` folder to make an
+IPA. The build is unsigned: SideStore signs it with your Apple ID when you install it. GitHub Actions builds the
+release IPA the same way (`.github/workflows/build-ipa.yml`).
 
-To use multitasking, hold its banner and tap **"Multitask"**. You can also make Multitask the default launch mode in settings.
+## Licence and credits
 
->[!Note]
->1. To use multitasking, ensure you select **"Keep App Extensions"** when installing via SideStore/AltStore.  
->2. If you want to enable JIT for multitasked apps, you’ll need a JIT enabler that supports attaching by PID. (StikDebug)
+Helix is free software under the **GNU Affero General Public License v3.0** (see `LICENSE`), with no warranty.
 
-### [JIT Support](https://livecontainer.github.io/docs/guides/jit-support)
-### [Installing external tweaks](https://livecontainer.github.io/docs/guides/tweaks)
-### [Multiple Containers/External Containers](https://livecontainer.github.io/docs/guides/containers-and-external-data)
-### [Hiding Apps](https://livecontainer.github.io/docs/guides/lock-app)
-
-### Fix File Picker & Local Notification
-Some apps may experience issues with their file pickers or not be able to apply for notification permission in LiveContainer. To resolve this, enable "Fix File Picker" & "Fix Local Notifications" accordingly in the app-specific settings.
-
-### "Open In App" Support
-- You can simply share a URL or a file to app simply by using iOS's native share sheet. In share sheet, select LiveContainer, and LiveContainer will ask you which app you'd like to open that URL/file in.
-- What's more, you also can tap the link icon in the top-right corner of the "Apps" tab and input the URL. LiveContainer will detect the appropriate app and ask if you want to launch it.
-
-## Compatibility
-Unfortunately, not all apps work in LiveContainer, so we have a [compatibility list](https://github.com/LiveContainer/LiveContainer/labels/compatibility) to tell if there is apps that have issues. If they aren't on this list, then it's likely going run. However, if it doesn't work, please make an [issue](https://github.com/LiveContainer/LiveContainer/issues/new/choose) about it.
-
-## Building
-Open Xcode, edit `DEVELOPMENT_TEAM[config=Debug]` in `xcconfigs/Global.xcconfig` to your team id and compile.
-
-## Project structure
-### Main executable
-- Core of LiveContainer
-- Contains the logic of setting up guest environment and loading guest app.
-- If no app is selected, it loads LiveContainerSwiftUI.
-
-### LiveContainerSwiftUI
-- SwiftUI rewrite of LiveContainerUI (by @hugeBlack)
-- Language file `Localizable.xcstrings` is in here for multilingual support. To help us translate LiveContainer, please visit [our crowdin project](https://crowdin.com/project/livecontainer)
-
-### MultitaskSupport
-- Contains the implementation of multitasking feature.
-- Based on [FrontBoardAppLauncher](https://github.com/khanhduytran0/FrontBoardAppLauncher)
-
-### SideStore
-- Supporting code for SideStore's app refreshing integration
-
-### TweakLoader
-- A simple tweak injector, which loads CydiaSubstrate and loads tweaks.
-- Injected to every app you install in LiveContainer.
-
-### ZSign
-- The app signer shipped with LiveContainer.
-- Originally made by [zhlynn](https://github.com/zhlynn/zsign).
-- LiveContainer uses [Feather's](https://github.com/khcrysalis/Feather) version of ZSign modified by khcrysalis.
-- Changes are made to meet LiveContainer's needs.
-
-## How does it work?
-
-### Patching guest executable
-- Patch `__PAGEZERO` segment:
-  + Change `vmaddr` to `0xFFFFC000` (`0x100000000 - 0x4000`)
-  + Change `vmsize` to `0x4000`
-- Change `MH_EXECUTE` to `MH_DYLIB`.
-- Inject a load command to load `TweakLoader.dylib`
-
-### Patching `@executable_path`
-- Hook `dyld4::APIs::_NSGetExecutablePath`
-- Call `_NSGetExecutablePath`
-- Replace `config.process.mainExecutablePath`
-  - Calculate address of `config.process.mainExecutablePath` using `dyld4::APIs` instance (passed as first parameter)
-  - Use `builtin_vm_protect` or TPRO unlock to make it writable
-  - Replace the address with one we have control of
-- Put the original `dyld4::APIs::_NSGetExecutablePath` back
-
-> Old Method
->- Call `_NSGetExecutablePath` with an invalid buffer pointer input -> SIGSEGV
->- Do some [magic stuff](https://github.com/khanhduytran0/LiveContainer/blob/5ef1e6a/main.m#L74-L115) to overwrite the contents of executable_path.
-
-### Patching `NSBundle.mainBundle`
-- This property is overwritten with the guest app's bundle.
-
-### Bypassing Library Validation
-- JIT is optional to bypass codesigning. In JIT-less mode, all executables are signed so this does not apply.
-- Derived from [Restoring Dyld Memory Loading](https://blog.xpnsec.com/restoring-dyld-memory-loading)
-
-### dlopening the executable
-- Call `dlopen` with the guest app's executable
-- TweakLoader loads all tweaks in the selected folder
-- Find the entry point
-- Jump to the entry point
-- The guest app's entry point calls `UIApplicationMain` and start up like any other iOS apps.
-
-### Multi-Account support & Keychain Semi-Separation
-[128 keychain access groups](./entitlements.xml) are created and LiveContainer allocates them randomly to each container of the same app. So you can create 128 container with different keychain access groups.
-
-## Limitations
-- Entitlements from the guest app are not applied to the host app. This isn't a big deal since sideloaded apps requires only basic entitlements.
-- App Permissions are globally applied.
-- Guest app containers are not sandboxed. This means one guest app can access other guest apps' data.
-- App extensions aren't supported. they cannot be registered because: LiveContainer is sandboxed, SpringBoard doesn't know what apps are installed in LiveContainer, and they take up App ID.
-- Multitasking can be achieved by using multiple LiveContainer and the multitasking feature. However, while we were able to fix physical keyboard input issue on iPadOS (https://github.com/LiveContainer/LiveContainer/issues/524), iPhone Mirroring uses different checks which still broke it (https://github.com/LiveContainer/LiveContainer/issues/793).
-- Remote push notification will not work
-- Querying custom URL schemes might not work(?)
-
-## TODO
-- Use ChOma instead of custom MachO parser
-
-## License
-[GNU Affero General Public License v3.0](https://github.com/LiveContainer/LiveContainer/blob/main/LICENSE)
-
-## Credits
-- [xpn's blogpost: Restoring Dyld Memory Loading](https://blog.xpnsec.com/restoring-dyld-memory-loading)
-- [LinusHenze's CFastFind](https://github.com/pinauten/PatchfinderUtils/blob/master/Sources/CFastFind/CFastFind.c): [MIT license](https://github.com/pinauten/PatchfinderUtils/blob/master/LICENSE)
-- [litehook](https://github.com/opa334/litehook): [MIT license](https://github.com/opa334/litehook/blob/main/LICENSE)
-- @haxi0 & @m1337v for icon
-- @Vishram1123 for the initial shortcut implementation.
-- @hugeBlack for SwiftUI contribution
-- @Staubgeborener for automatic AltStore/SideStore source updater
-- @fkunn1326 for improved app hiding
-- @slds1 for dynamic color feature
-- @Vishram1123 for iOS 26+ JIT Script Support
-- @StephenDev0 for AltStore source support
+It is a fork of [LiveContainer](https://github.com/LiveContainer/LiveContainer) by khanhduytran0 and contributors,
+also AGPL-3.0, and keeps its history. JIT scripts are StikDebug's
+([StikDebug](https://github.com/StikDebug/StikDebug), AGPL-3.0). The Library design follows the console look of my
+IPTV player, Prism.

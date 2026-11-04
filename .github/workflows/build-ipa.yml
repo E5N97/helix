@@ -1,12 +1,13 @@
 name: Build unsigned IPA
 
-# Produces Helix.ipa (unsigned). Install with SideStore / AltStore, which
-# re-sign it with your own Apple ID. Every push to main refreshes the
-# "latest" release, the easiest one-tap download on iPhone.
+# Builds an unsigned Helix.ipa. Install it with SideStore or AltStore, which re-sign
+# it with your own Apple ID. Push a tag like v1.0.0 and the IPA is attached to a release,
+# with RELEASE_NOTES.md as its description.
 
 on:
   push:
     branches: [ main ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +21,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Pick newest Xcode
+      - name: Pick the newest Xcode
         run: |
           ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
           xcodebuild -version
@@ -45,11 +46,11 @@ jobs:
           name: Helix.ipa
           path: Helix.ipa
 
-      - name: Publish "latest" release
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag -y || true
-          gh release create latest Helix.ipa \
-            --title "Latest build" \
-            --notes "Unsigned Helix.ipa from commit ${GITHUB_SHA::7}. Install with SideStore or AltStore."
+          gh release create "$GITHUB_REF_NAME" Helix.ipa \
+            --title "Helix ${GITHUB_REF_NAME#v}" \
+            --notes-file RELEASE_NOTES.md
