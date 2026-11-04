@@ -148,9 +148,13 @@ struct LCAppSettingsView: View {
                     Text("lc.appSettings.launchWithJit".loc)
                 }
                 .disabled(model.uiIs32bit)
-                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit {
+                if model.uiIsJITNeeded, !model.uiIs32bit {
+                    Picker("StikDebug script", selection: Binding(get: { model.jitScript }, set: { model.jitScript = $0 })) {
+                        ForEach(HelixJITScript.allCases) { Text($0.title).tag($0) }
+                    }
+                    Text(model.jitScript.detail).font(.footnote).foregroundStyle(.secondary)
                     HStack {
-                        Text("lc.appSettings.jit26.script".loc)
+                        Text("Custom script")
                         Spacer()
                         if let base64String = model.jitLaunchScriptJs, !base64String.isEmpty {
                             // Show a generic name since we're not storing the filename

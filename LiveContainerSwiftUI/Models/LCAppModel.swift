@@ -10,6 +10,13 @@ protocol LCAppModelDelegate {
 }
 
 class LCAppModel: ObservableObject, Hashable {
+
+    /// Which StikDebug script this app uses (universal unless changed).
+    var jitScript: HelixJITScript {
+        get { HelixJITScript.stored(for: appInfo.relativeBundlePath ?? "") }
+        set { objectWillChange.send(); HelixJITScript.store(newValue, for: appInfo.relativeBundlePath ?? "") }
+    }
+    var jitScriptParam: String? { jitScript.param(custom: jitLaunchScriptJs) }
     
     @Published var appInfo : LCAppInfo
     
@@ -352,22 +359,14 @@ class LCAppModel: ObservableObject, Hashable {
                             return
                         }
                         Task {
-                            if let scriptData = self.jitLaunchScriptJs, !scriptData.isEmpty {
-                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: scriptData, appName: self.appInfo.displayName())
-                            } else {
-                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: nil, appName: self.appInfo.displayName())
-                            }
+                            await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: self.jitScriptParam, appName: self.appInfo.displayName())
                             continuation.resume()
                         }
                     }
                 }
             } else {
                 // Non-multitask JIT flow remains unchanged
-                if let scriptData = jitLaunchScriptJs, !scriptData.isEmpty {
-                    await delegate?.jitLaunch(withScript: scriptData, appName: self.appInfo.displayName(), classicMode: classicMode)
-                } else {
-                    await delegate?.jitLaunch(appName: self.appInfo.displayName(), classicMode: classicMode)
-                }
+                await delegate?.jitLaunch(withScript: jitScriptParam ?? "", appName: self.appInfo.displayName(), classicMode: classicMode)
             }
         } else if multitask, #available(iOS 16.0, *) {
             try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())

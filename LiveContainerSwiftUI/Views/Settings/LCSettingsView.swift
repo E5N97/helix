@@ -9,29 +9,6 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
-enum JITEnablerType : Int, CaseIterable, Identifiable {
-    var id: Int { rawValue }
-    case SideJITServer = 0
-    case StikJIT = 1
-    case JITStreamerEBLegacy = 2
-    case StikJITLC = 3
-    case SideStore = 4
-    case StosDebug = 5
-    case StosDebugLC = 6
-    
-    var displayName: String {
-        switch self {
-        case .StikJIT: "StikDebug"
-        case .StikJITLC: "StikDebug (Another LiveContainer/Multitask)"
-        case .StosDebug: "StosDebug"
-        case .StosDebugLC: "StosDebug (Another LiveContainer/Multitask)"
-        case .SideStore: "SideStore"
-        case .JITStreamerEBLegacy: "JitStreamer-EB (Relaunch)"
-        case .SideJITServer: "SideJITServer/JITStreamer 2.0"
-        }
-    }
-}
-
 struct LCSettingsView: View {
     @State var errorShow = false
     @State var errorInfo = ""
@@ -54,9 +31,6 @@ struct LCSettingsView: View {
     @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) var dynamicColors = true
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) var darkModeIcon = false
     
-    @AppStorage("LCSideJITServerAddress", store: LCUtils.appGroupUserDefault) var sideJITServerAddress : String = ""
-    @AppStorage("LCDeviceUDID", store: LCUtils.appGroupUserDefault) var deviceUDID: String = ""
-    @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) var JITEnabler: JITEnablerType = .SideJITServer
     
     @State var store : Store = .Unknown
     
@@ -160,34 +134,15 @@ struct LCSettingsView: View {
                 }
                 
                 Section {
-                    if JITEnabler == .SideJITServer || JITEnabler == .JITStreamerEBLegacy {
-                        HStack {
-                            Text("lc.settings.JitAddress".loc)
-                            Spacer()
-                            TextField(JITEnabler == .SideJITServer ? "http://x.x.x.x:8080" : "http://[fd00::]:9172", text: $sideJITServerAddress)
-                                .multilineTextAlignment(.trailing)
-                        }
+                    HStack {
+                        Text("JIT provider")
+                        Spacer()
+                        Text("StikDebug").foregroundStyle(.secondary)
                     }
-                    if JITEnabler == .SideJITServer {
-                        HStack {
-                            Text("lc.settings.JitUDID".loc)
-                            Spacer()
-                            TextField("", text: $deviceUDID)
-                                .multilineTextAlignment(.trailing)
-                        }
-                    }
-                    Picker(selection: $JITEnabler) {
-                        ForEach(JITEnablerType.allCases) { enablerType in
-                            Text(enablerType.displayName).tag(enablerType)
-                        }
-                    } label: {
-                        Text("lc.settings.jitEnabler".loc)
-                    }
-
                 } header: {
                     Text("JIT")
                 } footer: {
-                    Text("lc.settings.JitDesc".loc)
+                    Text("Helix opens StikDebug to enable JIT. Each app can pick its script in the app's settings; Universal is the default.")
                 }
                 
                 Section {
