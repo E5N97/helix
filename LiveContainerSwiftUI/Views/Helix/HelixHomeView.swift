@@ -73,6 +73,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var askDeleteData = false
     @State private var detailApp: LCAppModel?
     @State private var detailStartsInSettings = false
+    @State private var homeScreenApp: LCAppModel?
     @ObservedObject private var helixStats = HelixStats.shared
     @State private var showSearch = false
     @State private var scrolled = false
@@ -318,6 +319,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                         onPlay: { launchApp(app) },
                         onFolder: { openDataFolder(app) },
                         onCopyLink: { copyLaunchLink(app) },
+                        onHomeScreen: { homeScreenApp = app },
                         onUninstall: app.uiIsShared ? nil : { uninstallTarget = app },
                         onClose: { detailApp = nil; detailStartsInSettings = false },
                         startInSettings: detailStartsInSettings
@@ -354,6 +356,18 @@ struct HelixHomeView : View, LCAppModelDelegate {
             Button("Cancel", role: .cancel) { uninstallTarget = nil }
         } message: {
             Text("The app is removed from Helix. You can keep or delete its saved data next.")
+        }
+        .alert("Add \(homeScreenApp?.helixName ?? "app") to your Home Screen", isPresented: Binding(
+            get: { homeScreenApp != nil },
+            set: { if !$0 { homeScreenApp = nil } }
+        )) {
+            Button("Continue") {
+                if let app = homeScreenApp { Task { await addToHomeScreen(app) } }
+                homeScreenApp = nil
+            }
+            Button("Cancel", role: .cancel) { homeScreenApp = nil }
+        } message: {
+            Text("Safari will download a small profile. Open Settings, then General, then VPN & Device Management, tap the profile and choose Install. The icon appears on your Home Screen and opens the app in Helix.")
         }
         .alert("Delete its data too?", isPresented: $askDeleteData) {
             Button("Delete data", role: .destructive) {
@@ -529,6 +543,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
         case .select: launchApp(apps[i])
         case .details: detailApp = apps[i]
         case .back: break
+        }
+    }
+
+    /// Builds a Home Screen web-clip profile (icon, name, launch link) and hands it to Safari.
+    func addToHomeScreen(_ app: LCAppModel) async {
+        guard let style = await promptForGeneratedIconStyle() else { return }
+        let container = app.uiContainers.count > 1 ? app.uiSelectedContainer?.folderName : nil
+        let config = app.appInfo.generateWebClipConfig(withContainerId: container, iconStyle: style)
+        do {
+            let data = try PropertyListSerialization.data(fromPropertyList: config, format: .xml, options: 0)
+            installMdm(data: data)
+        } catch {
+            errorInfo = error.localizedDescription
+            errorShow = true
         }
     }
 

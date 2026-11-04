@@ -462,6 +462,7 @@ struct HelixSlideCard: View {
     let onPlay: () -> Void
     let onFolder: () -> Void
     let onCopyLink: () -> Void
+    let onHomeScreen: () -> Void
     let onUninstall: (() -> Void)?
     let onClose: () -> Void
 
@@ -691,6 +692,8 @@ struct HelixSlideCard: View {
                         }
                         Divider().overlay(.white.opacity(0.08))
                     }
+                    actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
+                    Divider().overlay(.white.opacity(0.08))
                     actionRow("folder", "Open data folder", action: onFolder)
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("square.and.arrow.up", "Back up data") { backUp() }
