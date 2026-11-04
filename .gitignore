@@ -12,3 +12,10 @@ build.log
 Helix.ipa
 build-sim/
 build-sim.log
+
+# build output and logs (they contain local paths)
+*.log
+build*/
+archive.xcarchive/
+Payload/
+*.ipa
