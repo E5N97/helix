@@ -172,8 +172,7 @@ struct HelixHero: View {
                 Image(uiImage: app.helixIcon)
                     .resizable().scaledToFit()
                     .frame(width: 150, height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 150 * 0.2237, style: .continuous))
                     .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
                     .offset(y: 16)
             }
@@ -230,11 +229,12 @@ struct HelixTile: View {
                 Image(uiImage: app.helixIcon)
                     .resizable().scaledToFill()
                     .frame(width: size, height: size)
-                    .background(Helix.panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .strokeBorder(isSelected ? Helix.cream : .white.opacity(0.08), lineWidth: isSelected ? 2 : 1)
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
+                                .strokeBorder(Helix.cream, lineWidth: 2)
+                        }
                     }
                     .overlay(alignment: .topTrailing) {
                         if app.isAppRunning {
@@ -341,12 +341,12 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                                     Image(uiImage: app.helixIcon)
                                         .resizable().scaledToFill()
                                         .frame(width: card, height: card)
-                                        .background(Helix.panel)
-                                        .clipShape(RoundedRectangle(cornerRadius: card * 0.22, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: card * 0.2237, style: .continuous))
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: card * 0.22, style: .continuous)
-                                                .strokeBorder(app.helixId == current?.helixId ? Helix.cream : .white.opacity(0.1),
-                                                              lineWidth: app.helixId == current?.helixId ? 2.5 : 1)
+                                            if app.helixId == current?.helixId {
+                                                RoundedRectangle(cornerRadius: card * 0.2237, style: .continuous)
+                                                    .strokeBorder(Helix.cream, lineWidth: 2.5)
+                                            }
                                         }
                                         .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
                                 }
@@ -413,28 +413,36 @@ struct HelixSlideCard: View {
     @State private var drag: CGFloat = 0
     @State private var shown = false
 
+    private static let panelColor = Color(red: 0.085, green: 0.08, blue: 0.075)
+
     var body: some View {
         GeometryReader { g in
+            let width = min(g.size.width * 0.92, 430)
             ZStack(alignment: .trailing) {
                 Color.black.opacity(shown ? 0.55 : 0).ignoresSafeArea()
                     .onTapGesture { close() }
                 panel
-                    .frame(width: min(g.size.width, 460))
+                    .frame(width: width)
                     .frame(maxHeight: .infinity)
-                    .background(Helix.ink)
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous))
-                    .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.08)).frame(width: 1) }
-                    .ignoresSafeArea()
-                    .offset(x: shown ? max(drag, 0) : 520)
+                    .background(Self.panelColor)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous))
+                    .overlay {
+                        UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous)
+                            .strokeBorder(.white.opacity(0.1))
+                    }
+                    .shadow(color: .black.opacity(0.6), radius: 30, x: -8)
+                    .offset(x: (shown ? 0 : width + 30) + max(0, drag))
                     .gesture(
                         DragGesture()
-                            .onChanged { drag = $0.translation.width }
+                            .onChanged { if abs($0.translation.width) > abs($0.translation.height) { drag = $0.translation.width } }
                             .onEnded { v in
-                                if v.translation.width > 90 { close() } else { withAnimation(.spring()) { drag = 0 } }
+                                if v.translation.width > 110 { close() } else { withAnimation(.spring()) { drag = 0 } }
                             }
                     )
             }
+            .frame(width: g.size.width, height: g.size.height)
         }
+        .ignoresSafeArea(edges: .vertical)
         .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true } }
     }
 
@@ -443,31 +451,53 @@ struct HelixSlideCard: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { onClose() }
     }
 
-    private var panel: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
+    private var header: some View {
+        ZStack(alignment: .bottom) {
+            Color.clear
+                .overlay {
+                    Image(uiImage: app.helixIcon)
+                        .resizable().scaledToFill()
+                        .blur(radius: 34).saturation(1.25).opacity(0.55)
+                }
+                .clipped()
+            LinearGradient(colors: [.black.opacity(0.35), .clear, Self.panelColor], startPoint: .top, endPoint: .bottom)
+            Image(uiImage: app.helixIcon)
+                .resizable().scaledToFit()
+                .frame(width: 112, height: 112)
+                .clipShape(RoundedRectangle(cornerRadius: 112 * 0.2237, style: .continuous))
+                .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
+                .frame(maxHeight: .infinity)
+                .padding(.top, 40)
+            HStack {
                 Button(action: close) {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
                         Text(back).font(.system(size: 14, weight: .semibold))
                     }
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 14).frame(height: 36)
-                    .background(.white.opacity(0.1), in: Capsule())
+                    .padding(.horizontal, 12).frame(height: 32)
+                    .background(.black.opacity(0.5), in: Capsule())
                 }
                 .buttonStyle(HelixPressStyle())
-                .padding(.top, 54)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, 58)
+        }
+        .frame(height: 250)
+    }
 
-                HStack(spacing: 16) {
-                    Image(uiImage: app.helixIcon)
-                        .resizable().scaledToFit().frame(width: 96, height: 96)
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
+    private var panel: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(app.helixName).font(.system(size: 24, weight: .bold)).foregroundStyle(.white).lineLimit(2)
-                        Text(app.appInfo.version().map { "Version \($0)" } ?? "").font(.footnote).foregroundStyle(.white.opacity(0.6))
+                        Text(app.helixName).font(.system(size: 28, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                        Text(app.appInfo.version().map { "Version \($0)" } ?? "")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.6))
                     }
-                }
 
                 HStack(spacing: 10) {
                     Button(action: { close(); onPlay() }) {
@@ -548,8 +578,9 @@ struct HelixSlideCard: View {
 
                 Text(app.appInfo.bundleIdentifier() ?? "")
                     .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
+                }
+                .padding(.horizontal, 22)
             }
-            .padding(.horizontal, 22)
             .padding(.bottom, 40)
         }
     }
