@@ -154,6 +154,11 @@ struct HelixStorageSummary: View {
             .font(.footnote).foregroundStyle(.white.opacity(0.6))
         }
         .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .onTapGesture { shared.panel = .storage }
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4)).padding(.top, 8)
+        }
         .task {
             for app in apps { await stats.refresh(app) }
         }

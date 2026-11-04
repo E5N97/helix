@@ -59,6 +59,7 @@ class SharedModel: ObservableObject {
     @Published var isHiddenAppUnlocked = false
     @Published var developerMode = false
     @Published var isJITModalOpen = false
+    @Published var panel: HelixPanel?
     
     @Published var enableMultipleWindow = false
 
@@ -292,6 +293,19 @@ struct JITStreamerEBMountResponse : Codable {
 
 extension NSNotification {
     static let InstallAppNotification = Notification.Name.init("InstallAppNotification")
+}
+
+/// Full-height cards opened from Settings.
+public enum HelixPanel: String, Identifiable {
+    case storage, data, legal
+    public var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .storage: "Storage"
+        case .data: "Data"
+        case .legal: "Licences"
+        }
+    }
 }
 
 public enum LCTabIdentifier: Hashable {

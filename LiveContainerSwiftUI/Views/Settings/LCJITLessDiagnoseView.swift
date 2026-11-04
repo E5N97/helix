@@ -83,7 +83,7 @@ struct LCEntitlementView : View {
                 }
 .listRowBackground(Helix.panel)
             }
-            .navigationTitle(isLiveProcess ? "LiveProcess Entitlements" : "LiveContainer Entitlements")
+            .navigationTitle(isLiveProcess ? "LiveProcess Entitlements" : "Helix Entitlements")
             .navigationBarTitleDisplayMode(.inline)
         } else {
             Text("lc.common.loading".loc)
@@ -231,7 +231,7 @@ struct LCJITLessDiagnoseView : View {
                     NavigationLink {
                         LCEntitlementView(isLiveProcess: false)
                     } label: {
-                        Text("LiveContainer Entitlements".loc)
+                        Text("Helix Entitlements".loc)
                     }
                         NavigationLink {
                             LCEntitlementView(isLiveProcess: true)

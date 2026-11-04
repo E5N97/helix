@@ -161,45 +161,47 @@ Toggle(isOn: $dontSignApp) {
                 
 
                 Section {
-                        NavigationLink {
-                            LCStorageManagementView()
-                        } label: {
-                            Text("lc.settings.storageManagement".loc)
-                        }
-                    
-                    NavigationLink {
-                        LCDataManagementView()
+                    Button {
+                        sharedModel.panel = .data
                     } label: {
-                        Text("lc.settings.dataManagement".loc)
+                        HStack {
+                            Label("Data and files", systemImage: "externaldrive")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
                     }
                 }
-.listRowBackground(Helix.panel)
+                .listRowBackground(Helix.panel)
                 
                 Section {
                     HStack {
-                        Image("GitHub")
-                        Button("LiveContainer/LiveContainer") {
-                            openGitHub()
+                        Text("Helix")
+                        Spacer()
+                        Text("Version 1.0").foregroundStyle(.secondary)
+                    }
+                    Button {
+                        UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image("GitHub").resizable().scaledToFit().frame(width: 20, height: 20)
+                            Text("E5N97 on GitHub")
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
-                    HStack {
-                        Image("Twitter")
-                        Button("khanhduytran0") {
-                            openTwitter()
-                        }
-                    }
-                    HStack {
-                        Image("GitHub")
-                        Button("Huge_Black") {
-                            openGitHub2()
+                    Button {
+                        sharedModel.panel = .legal
+                    } label: {
+                        HStack {
+                            Text("Open-source licences")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
                 } header: {
-                    Text("lc.settings.about".loc).helixHeader()
-        } footer: {
-                    Text("lc.settings.warning".loc)
+                    Text("About").helixHeader()
                 }
-.listRowBackground(Helix.panel)
+                .listRowBackground(Helix.panel)
                 
                 VStack{
                     Text(LCUtils.getVersionInfo())

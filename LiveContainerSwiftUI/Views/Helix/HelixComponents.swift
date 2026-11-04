@@ -789,3 +789,91 @@ struct HelixSlideCard: View {
         .buttonStyle(.plain)
     }
 }
+
+
+// MARK: - Panel card (Storage, Data, Licences)
+
+/// A card that slides in from the right over the dimmed page, like the app card,
+/// holding a page of Settings. Content gets its own navigation stack for drill-downs.
+struct HelixPanelCard<Content: View>: View {
+    let title: String
+    let back: String
+    let onClose: () -> Void
+    @ViewBuilder let content: Content
+
+    @State private var shown = false
+    @State private var drag: CGFloat = 0
+    private static var panelColor: Color { Color(red: 0.085, green: 0.08, blue: 0.075) }
+
+    var body: some View {
+        GeometryReader { g in
+            let width = min(g.size.width * 0.92, 430)
+            ZStack(alignment: .trailing) {
+                Color.black.opacity(shown ? 0.55 : 0).ignoresSafeArea().onTapGesture { close() }
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Button(action: close) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
+                                Text(back).font(.system(size: 14, weight: .semibold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12).frame(height: 32)
+                            .background(.white.opacity(0.1), in: Capsule())
+                        }
+                        .buttonStyle(HelixPressStyle())
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16).padding(.top, 58)
+                    Text(title).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
+                    NavigationStack {
+                        content
+                            .toolbar(.hidden, for: .navigationBar)
+                            .background(Self.panelColor)
+                    }
+                    .scrollContentBackground(.hidden)
+                    .tint(Helix.cream)
+                }
+                .frame(width: width)
+                .frame(maxHeight: .infinity)
+                .background(Self.panelColor)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous))
+                .overlay { UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.1)) }
+                .shadow(color: .black.opacity(0.6), radius: 30, x: -8)
+                .offset(x: (shown ? 0 : width + 30) + max(0, drag))
+                .gesture(
+                    DragGesture()
+                        .onChanged { if abs($0.translation.width) > abs($0.translation.height) { drag = $0.translation.width } }
+                        .onEnded { v in
+                            if v.translation.width > 110 { close() } else { withAnimation(.spring()) { drag = 0 } }
+                        }
+                )
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .ignoresSafeArea(edges: .vertical)
+        .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true } }
+    }
+
+    private func close() {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { onClose() }
+    }
+}
+
+/// Licence notice. Helix is a fork, and the AGPL asks that notices stay reachable in the app.
+struct HelixLegalView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Helix is free software, released under the GNU Affero General Public License v3.0, with no warranty.")
+                Text("It is based on LiveContainer by khanhduytran0 and contributors (github.com/LiveContainer/LiveContainer), also AGPL-3.0.")
+                Text("JIT scripts are provided by StikDebug (github.com/StikDebug), AGPL-3.0.")
+                Text("Source: github.com/EhsanWaheed")
+            }
+            .font(.subheadline).foregroundStyle(.white.opacity(0.75))
+            .padding(22)
+        }
+    }
+}
