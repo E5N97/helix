@@ -99,7 +99,7 @@ struct LCAppSettingsView: View {
                             Task { await moveToAppGroup()}
                         }
                     }
-                } else if sharedModel.multiLCStatus != 2 {
+                } else {
                     Button("lc.appSettings.toPrivateApp".loc) {
                         Task { await movePrivateDoc() }
                     }

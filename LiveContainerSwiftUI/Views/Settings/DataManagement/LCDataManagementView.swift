@@ -44,7 +44,6 @@ struct LCDataManagementView : View {
     
         Form {
             Section {
-                if sharedModel.multiLCStatus != 2 {
                     Button {
                         moveAppGroupFolderFromPrivateToAppGroup()
                     } label: {
@@ -66,7 +65,7 @@ struct LCDataManagementView : View {
                     } label: {
                         Text("lc.settings.cleanDataFolder".loc)
                     }
-                }
+                
 
                 Button(role:.destructive) {
                     Task { await removeKeyChain() }

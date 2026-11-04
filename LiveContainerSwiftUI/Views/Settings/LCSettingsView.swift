@@ -56,7 +56,6 @@ struct LCSettingsView: View {
     var body: some View {
         NavigationView {
             Form {
-                if sharedModel.multiLCStatus != 2 {
                     Section{
                         if !certificateDataFound {
                             Button {
@@ -94,32 +93,6 @@ struct LCSettingsView: View {
                     } footer: {
                         Text("lc.settings.jitLessDesc".loc)
                     }
-                }
-                if (store != .Unknown && store != .ADP) || LCUtils.isAppGroupAltStoreLike() {
-                    Section{
-                        NavigationLink {
-                            LCMultiLCManagementView()
-                        } label: {
-                            if sharedModel.multiLCStatus == 0 {
-                                Text("lc.settings.multiLC".loc)
-                            } else if sharedModel.multiLCStatus == 2 {
-                                Text("lc.settings.multiLCIsSecond".loc)
-                            }
-                            
-                        }
-                        .disabled(sharedModel.multiLCStatus == 2)
-                        
-                        if(sharedModel.multiLCStatus == 2) {
-                            NavigationLink {
-                                LCJITLessDiagnoseView()
-                            } label: {
-                                Text("lc.settings.jitlessDiagnose".loc)
-                            }
-                        }
-                    } footer: {
-                        Text("lc.settings.multiLCDesc".loc)
-                    }
-                }
                 
                 if #available(iOS 16.1, *) {
                     Section {
@@ -224,13 +197,12 @@ struct LCSettingsView: View {
                 }
 
                 Section {
-                    if sharedModel.multiLCStatus != 2 {
                         NavigationLink {
                             LCStorageManagementView()
                         } label: {
                             Text("lc.settings.storageManagement".loc)
                         }
-                    }
+                    
                     NavigationLink {
                         LCDataManagementView()
                     } label: {

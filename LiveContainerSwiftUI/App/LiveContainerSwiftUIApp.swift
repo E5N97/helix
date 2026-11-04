@@ -18,7 +18,7 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
         var tempApps: [LCAppModel] = []
         var tempArm32EmuApps: [LCAppModel] = []
         var tempHiddenApps: [LCAppModel] = []
-        var tempURLSchemes: Set<String>? = DataManager.shared.model.multiLCStatus != 2 ? Set() : nil
+        var tempURLSchemes: Set<String>? = Set()
 
         do {
             // load apps

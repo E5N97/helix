@@ -23,13 +23,12 @@ struct LCTabView: View {
     
     var body: some View {
         TabView(selection: $sharedModel.selectedTab) {
-            if DataManager.shared.model.multiLCStatus != 2 {
                 LCSourcesView()
                     .tabItem {
                         Label("lc.tabView.sources".loc, systemImage: "books.vertical")
                     }
                     .tag(LCTabIdentifier.sources)
-            }
+            
             HelixLibraryView()
                 .tabItem {
                     Label("Library", systemImage: "gamecontroller.fill")
@@ -40,13 +39,12 @@ struct LCTabView: View {
                     Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
                 }
                 .tag(LCTabIdentifier.apps)
-            if DataManager.shared.model.multiLCStatus != 2 {
                 LCTweaksView()
                     .tabItem{
                         Label("lc.tabView.tweaks".loc, systemImage: "wrench.and.screwdriver")
                     }
                     .tag(LCTabIdentifier.tweaks)
-            }
+            
             
             LCSettingsView()
                 .tabItem {
@@ -182,20 +180,7 @@ struct LCTabView: View {
     }
     
     func checkTeamId() {
-        if let certificateTeamId = UserDefaults.standard.string(forKey: "LCCertificateTeamId") {
-            if DataManager.shared.model.multiLCStatus != 2 {
-                return
-            }
-            
-            guard let primaryLCTeamId = Bundle.main.infoDictionary?["PrimaryLiveContainerTeamId"] as? String else {
-                print("Unable to find PrimaryLiveContainerTeamId")
-                return
-            }
-            if certificateTeamId != primaryLCTeamId {
-                errorInfo = "lc.settings.multiLC.teamIdMismatch".loc
-                errorShow = true
-                return
-            }
+        if UserDefaults.standard.string(forKey: "LCCertificateTeamId") != nil {
             return
         }
         
@@ -204,26 +189,10 @@ struct LCTabView: View {
             return
         }
         
-        if DataManager.shared.model.multiLCStatus == 2 {
-            guard let primaryLCTeamId = Bundle.main.infoDictionary?["PrimaryLiveContainerTeamId"] as? String else {
-                print("Unable to find PrimaryLiveContainerTeamId")
-                return
-            }
-            if currentTeamId != primaryLCTeamId {
-                errorInfo = "lc.settings.multiLC.teamIdMismatch".loc
-                errorShow = true
-                return
-            }
-        }
         UserDefaults.standard.set(currentTeamId, forKey: "LCCertificateTeamId")
     }
     
     func checkAndSaveBundleId() {
-        if DataManager.shared.model.multiLCStatus == 2 {
-            let scheme = UserDefaults.lcAppUrlScheme() ?? ""
-            LCUtils.appGroupUserDefault.set(Bundle.main.bundleIdentifier, forKey: "LCBundleID.\(scheme)")
-        }
-        
         if UserDefaults.standard.bool(forKey: "LCBundleIdChecked") {
             return
         }
@@ -262,9 +231,6 @@ struct LCTabView: View {
     }
     
     func checkPrivateContainerBookmark() {
-        if sharedModel.multiLCStatus == 2 {
-            return
-        }
         if LCUtils.appGroupUserDefault.object(forKey: "LCLaunchExtensionPrivateDocBookmark") != nil {
             return
         }
