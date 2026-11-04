@@ -29,16 +29,11 @@ struct LCTabView: View {
                     }
                     .tag(LCTabIdentifier.sources)
             
-            HelixLibraryView()
+            HelixHomeView()
                 .tabItem {
                     Label("Library", systemImage: "gamecontroller.fill")
                 }
                 .tag(LCTabIdentifier.library)
-            LCAppListView()
-                .tabItem {
-                    Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
-                }
-                .tag(LCTabIdentifier.apps)
                 LCTweaksView()
                     .tabItem{
                         Label("lc.tabView.tweaks".loc, systemImage: "wrench.and.screwdriver")
@@ -120,11 +115,11 @@ struct LCTabView: View {
     func dispatchURL(url: URL) {
         repeat {
             if url.isFileURL {
-                sharedModel.selectedTab = .apps
+                sharedModel.selectedTab = .library
                 break
             }
             if url.scheme?.lowercased() == "sidestore" {
-                sharedModel.selectedTab = .apps
+                sharedModel.selectedTab = .library
                 break
             }
             
@@ -134,7 +129,7 @@ struct LCTabView: View {
             
             switch host {
             case "livecontainer-launch", "install", "open-web-page", "open-url":
-                sharedModel.selectedTab = .apps
+                sharedModel.selectedTab = .library
             case "certificate":
                 sharedModel.selectedTab = .settings
             case "source":

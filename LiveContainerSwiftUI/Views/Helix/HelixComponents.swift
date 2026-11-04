@@ -38,138 +38,13 @@ enum HelixRecents {
     }
 }
 
-private extension LCAppModel {
+extension LCAppModel {
     var helixId: String { appInfo.bundleIdentifier() ?? appInfo.displayName() }
     var helixIcon: UIImage { appInfo.icon(isDarkIcon: false) ?? UIImage() }
 }
 
-private extension LCAppInfo {
+extension LCAppInfo {
     func icon(isDarkIcon: Bool) -> UIImage? { iconIsDarkIcon(isDarkIcon) }
-}
-
-struct HelixLibraryView: View {
-    @EnvironmentObject private var sortManager: LCAppSortManager
-    @State private var selectedID: String?
-    @State private var recents: [String: Date] = HelixRecents.all()
-    @State private var errorText = ""
-    @State private var errorShown = false
-    @State private var search = ""
-
-    private var apps: [LCAppModel] {
-        let all = sortManager.sortedApps
-        guard !search.isEmpty else { return all }
-        return all.filter { $0.appInfo.displayName().localizedCaseInsensitiveContains(search) }
-    }
-
-    private var recentApps: [LCAppModel] {
-        apps.filter { recents[$0.helixId] != nil }
-            .sorted { (recents[$0.helixId] ?? .distantPast) > (recents[$1.helixId] ?? .distantPast) }
-            .prefix(10).map { $0 }
-    }
-
-    private var runningApps: [LCAppModel] { apps.filter { $0.isAppRunning } }
-
-    private var selected: LCAppModel? {
-        apps.first { $0.helixId == selectedID } ?? apps.first
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let landscape = geo.size.width > geo.size.height
-            ZStack {
-                HelixBackdrop(icon: selected?.helixIcon)
-                if apps.isEmpty {
-                    emptyState
-                } else if landscape {
-                    HelixCoverFlow(apps: apps, selectedID: $selectedID, onPlay: launch)
-                } else {
-                    portrait
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .preferredColorScheme(.dark)
-        .alert("Couldn't open", isPresented: $errorShown) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorText)
-        }
-    }
-
-    private var portrait: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                if let app = selected {
-                    HelixHero(app: app) { launch(app) }
-                }
-                if !runningApps.isEmpty {
-                    shelf("Running", runningApps)
-                }
-                if !recentApps.isEmpty {
-                    shelf("Recent", recentApps)
-                }
-                shelf("All apps", apps)
-                Color.clear.frame(height: 24)
-            }
-            .padding(.top, 8)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func shelf(_ title: String, _ items: [LCAppModel]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Helix.caption(title).padding(.horizontal, 20)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 16) {
-                    ForEach(items, id: \.helixId) { app in
-                        HelixTile(app: app, isSelected: app.helixId == selected?.helixId)
-                            .onTapGesture {
-                                if app.helixId == selected?.helixId {
-                                    launch(app)
-                                } else {
-                                    withAnimation(.snappy) { selectedID = app.helixId }
-                                }
-                            }
-                    }
-                }
-                .padding(.horizontal, 20)
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "square.stack.3d.up.slash")
-                .font(.system(size: 46, weight: .light))
-            Text("No apps yet").font(.title2.weight(.semibold))
-            Text("Open the Apps tab to install an IPA.")
-                .font(.subheadline).foregroundStyle(.white.opacity(0.6))
-        }
-        .foregroundStyle(Helix.cream)
-    }
-
-    private func launch(_ app: LCAppModel) {
-        Task { @MainActor in
-            if app.appInfo.isLocked && !DataManager.shared.model.isHiddenAppUnlocked {
-                do {
-                    if !(try await LCUtils.authenticateUser()) { return }
-                } catch {
-                    errorText = error.localizedDescription
-                    errorShown = true
-                    return
-                }
-            }
-            do {
-                HelixRecents.mark(app.helixId)
-                recents = HelixRecents.all()
-                try await app.runApp()
-            } catch {
-                errorText = error.localizedDescription
-                errorShown = true
-            }
-        }
-    }
 }
 
 // MARK: - Pieces
@@ -268,10 +143,11 @@ struct HelixTile: View {
     }
 }
 
-struct HelixCoverFlow: View {
+struct HelixCoverFlow<Menu: View>: View {
     let apps: [LCAppModel]
     @Binding var selectedID: String?
     let onPlay: (LCAppModel) -> Void
+    @ViewBuilder let menu: (LCAppModel) -> Menu
 
     private var current: LCAppModel? {
         apps.first { $0.helixId == selectedID } ?? apps.first
@@ -297,6 +173,7 @@ struct HelixCoverFlow: View {
                                     withAnimation(.snappy) { selectedID = app.helixId }
                                 }
                             }
+                            .contextMenu { menu(app) }
                             .id(app.helixId)
                     }
                 }
