@@ -74,6 +74,38 @@ enum HelixBackup {
         }
     }
 
+    /// Setting: back up an app's data before an update replaces it (on by default).
+    static var autoBackupEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "helix.autoBackup") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "helix.autoBackup") }
+    }
+
+    /// Where automatic backups go: Documents/Backups/<app>/, newest three kept.
+    static func backupsFolder(for appName: String) -> URL {
+        let safe = appName.replacingOccurrences(of: "/", with: "-")
+        return LCPath.docPath.appendingPathComponent("Backups").appendingPathComponent(safe)
+    }
+
+    /// Zips every data folder of the app that is about to be replaced. Failures don't block the update.
+    static func autoBackup(app: LCAppModel) {
+        guard autoBackupEnabled else { return }
+        let fm = FileManager.default
+        let name = app.helixName
+        let dest = backupsFolder(for: name)
+        do { try fm.createDirectory(at: dest, withIntermediateDirectories: true) } catch { return }
+        for container in app.uiContainers {
+            guard let zip = try? backup(container: container, appName: name) else { continue }
+            let target = dest.appendingPathComponent("\(container.name.isEmpty ? name : container.name) \(zip.lastPathComponent)")
+            try? fm.removeItem(at: target)
+            try? fm.moveItem(at: zip, to: target)
+        }
+        // keep the newest three
+        let files = ((try? fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: [.creationDateKey])) ?? [])
+            .sorted { ((try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) >
+                      ((try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
+        for old in files.dropFirst(3) { try? fm.removeItem(at: old) }
+    }
+
     static func share(_ url: URL) {
         guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController else { return }

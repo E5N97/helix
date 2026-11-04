@@ -60,6 +60,8 @@ struct LCTabView: View {
                     case .storage: LCStorageManagementView()
                     case .data: LCDataManagementView()
                     case .legal: HelixLegalView()
+                    case .diagnose: LCJITLessDiagnoseView()
+                    case .multitask: LCMultitaskSettingView()
                     }
                 }
                 .id(panel.id)

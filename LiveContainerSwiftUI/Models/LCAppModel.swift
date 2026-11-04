@@ -13,7 +13,7 @@ class LCAppModel: ObservableObject, Hashable {
 
     /// Which StikDebug script this app uses (universal unless changed).
     var jitScript: HelixJITScript {
-        get { HelixJITScript.stored(for: appInfo.relativeBundlePath ?? "") }
+        get { HelixJITScript.stored(for: appInfo.relativeBundlePath ?? "", hasCustom: !(jitLaunchScriptJs ?? "").isEmpty) }
         set { objectWillChange.send(); HelixJITScript.store(newValue, for: appInfo.relativeBundlePath ?? "") }
     }
     var jitScriptParam: String? { jitScript.param(custom: jitLaunchScriptJs) }

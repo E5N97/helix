@@ -86,7 +86,9 @@ struct LCEntitlementView : View {
             .navigationTitle(isLiveProcess ? "LiveProcess Entitlements" : "Helix Entitlements")
             .navigationBarTitleDisplayMode(.inline)
         } else {
-            Text("lc.common.loading".loc)
+            ProgressView()
+                .tint(Helix.cream)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onAppear() {
                     onAppear()
                 }
@@ -343,7 +345,9 @@ struct LCJITLessDiagnoseView : View {
             }
             
         } else {
-            Text("lc.common.loading".loc)
+            ProgressView()
+                .tint(Helix.cream)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onAppear() {
                     onAppear()
                 }

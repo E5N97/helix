@@ -24,17 +24,33 @@ final class HelixInput {
 
     private func attach(_ controller: GCController) {
         guard let pad = controller.extendedGamepad else { return }
-        func bind(_ button: GCControllerButtonInput, _ key: HelixKey) {
+        enum Face { case bottom, right, left, top }
+        func key(for face: Face) -> HelixKey? {
+            switch HelixControllerLayout.current {
+            case .off: return nil
+            case .standard:
+                switch face { case .bottom: return .select; case .left: return .details; case .right: return .back; case .top: return nil }
+            case .nintendo:
+                switch face { case .right: return .select; case .top: return .details; case .bottom: return .back; case .left: return nil }
+            }
+        }
+        func bind(_ button: GCControllerButtonInput, _ face: Face) {
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                if pressed { self?.events.send(key) }
+                if pressed, let k = key(for: face) { self?.events.send(k) }
+            }
+        }
+        func bindDir(_ button: GCControllerButtonInput, _ key: HelixKey) {
+            button.pressedChangedHandler = { [weak self] _, _, pressed in
+                if pressed, HelixControllerLayout.current != .off { self?.events.send(key) }
             }
         }
         for dir in [pad.dpad, pad.leftThumbstick] {
-            bind(dir.left, .left); bind(dir.right, .right); bind(dir.up, .up); bind(dir.down, .down)
+            bindDir(dir.left, .left); bindDir(dir.right, .right); bindDir(dir.up, .up); bindDir(dir.down, .down)
         }
-        bind(pad.buttonA, .select)
-        bind(pad.buttonX, .details)
-        bind(pad.buttonB, .back)
+        bind(pad.buttonA, .bottom)
+        bind(pad.buttonB, .right)
+        bind(pad.buttonX, .left)
+        bind(pad.buttonY, .top)
     }
 
     /// Call once at launch so controllers connected before the UI appears are picked up.

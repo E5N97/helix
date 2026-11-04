@@ -15,6 +15,8 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
     case universal
     /// StikDebug's bundled legacy.js, for apps that still use the old protocol.
     case legacy
+    /// The JavaScript file you imported for this app.
+    case custom
     /// No script: attach only (for devices without TXM/SPTM).
     case none
 
@@ -24,6 +26,7 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
         switch self {
         case .universal: "Universal"
         case .legacy: "Legacy"
+        case .custom: "Imported file"
         case .none: "No script"
         }
     }
@@ -32,14 +35,16 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
         switch self {
         case .universal: "Recommended. Works for most apps."
         case .legacy: "For apps built for the older script."
+        case .custom: "Sends the JavaScript file you imported."
         case .none: "Attach only. No script is sent."
         }
     }
 
     private static func key(_ app: String) -> String { "helix.jit.script.\(app)" }
 
-    static func stored(for app: String) -> HelixJITScript {
-        UserDefaults.standard.string(forKey: key(app)).flatMap(HelixJITScript.init(rawValue:)) ?? .universal
+    /// The saved choice; with no choice yet, an imported script wins, else Universal.
+    static func stored(for app: String, hasCustom: Bool = false) -> HelixJITScript {
+        UserDefaults.standard.string(forKey: key(app)).flatMap(HelixJITScript.init(rawValue:)) ?? (hasCustom ? .custom : .universal)
     }
 
     static func store(_ value: HelixJITScript, for app: String) {
@@ -49,10 +54,12 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
     /// The value handed to LCUtils.askForJIT / jitLaunch: base64 script data for a
     /// custom file, "name:<file>" for a StikDebug built-in, or nil for no script.
     func param(custom base64: String?) -> String? {
-        if let base64, !base64.isEmpty { return base64 }
         switch self {
         case .universal: return "name:universal.js"
         case .legacy: return "name:legacy.js"
+        case .custom:
+            if let base64, !base64.isEmpty { return base64 }
+            return "name:universal.js"   // nothing imported: fall back rather than send nothing
         case .none: return nil
         }
     }

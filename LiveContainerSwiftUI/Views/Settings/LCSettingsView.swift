@@ -54,6 +54,8 @@ struct LCSettingsView: View {
     }
     
     @State private var showTweaks = false
+    @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
+    @AppStorage("helix.autoBackup") private var autoBackup = true
 
     var body: some View {
         NavigationView {
@@ -98,10 +100,14 @@ struct LCSettingsView: View {
                             }
                         }
                         
-                        NavigationLink {
-                            LCJITLessDiagnoseView()
+                        Button {
+                            sharedModel.panel = .diagnose
                         } label: {
-                            Text("lc.settings.jitlessDiagnose".loc)
+                            HStack {
+                                Text("lc.settings.jitlessDiagnose".loc)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            }
                         }
 
                     } header: {
@@ -113,10 +119,14 @@ struct LCSettingsView: View {
                 
                 if #available(iOS 16.1, *) {
                     Section {
-                        NavigationLink {
-                            LCMultitaskSettingView()
+                        Button {
+                            sharedModel.panel = .multitask
                         } label: {
-                            Text("lc.appBanner.multitask".loc)
+                            HStack {
+                                Text("lc.appBanner.multitask".loc)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            }
                         }
                     } footer: {
                         Text("lc.settings.multitaskDesc".loc)
@@ -131,6 +141,24 @@ struct LCSettingsView: View {
                 
                 
                 
+                Section {
+                    Picker("Layout", selection: $controllerLayout) {
+                        ForEach(HelixControllerLayout.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                } header: {
+                    Text("Controller").helixHeader()
+                } footer: {
+                    Text((HelixControllerLayout(rawValue: controllerLayout) ?? .standard).detail)
+                }
+                .listRowBackground(Helix.panel)
+                Section {
+                    Toggle("Back up data before updating an app", isOn: $autoBackup)
+                } header: {
+                    Text("Backups").helixHeader()
+                } footer: {
+                    Text("Installing a new version over an app zips its data first. The newest three are kept in Helix's Documents, in Backups.")
+                }
+                .listRowBackground(Helix.panel)
                 Section {
                     DisclosureGroup("Advanced") {
 Toggle(isOn: $silentSwitchApp) {

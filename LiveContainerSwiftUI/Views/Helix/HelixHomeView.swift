@@ -73,6 +73,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var askDeleteData = false
     @State private var detailApp: LCAppModel?
     @State private var detailStartsInSettings = false
+    @State private var queueTotal = 0
+    @State private var queueIndex = 0
     @State private var homeScreenApp: LCAppModel?
     @ObservedObject private var helixStats = HelixStats.shared
     @State private var showSearch = false
@@ -138,8 +140,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } message: {
             Text(errorInfo)
         }
-        .betterFileImporter(isPresented: $choosingIPA, types: [.ipa, .tipa], multiple: false, callback: { fileUrls in
-            Task { await startInstallApp(fileUrls[0]) }
+        .betterFileImporter(isPresented: $choosingIPA, types: [.ipa, .tipa], multiple: true, callback: { fileUrls in
+            Task { await startInstallQueue(fileUrls) }
         }, onDismiss: {
             choosingIPA = false
         })
@@ -306,9 +308,15 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     helixPortrait
                 }
                 if installprogressVisible {
-                    VStack {
+                    VStack(spacing: 6) {
                         ProgressView(value: Double(installProgressPercentage)).tint(Helix.cream)
                             .padding(.horizontal, 18).padding(.top, 4)
+                        if queueTotal > 1 {
+                            Text("Installing \(queueIndex) of \(queueTotal)")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+                                .padding(.horizontal, 12).padding(.vertical, 5)
+                                .background(.black.opacity(0.6), in: Capsule())
+                        }
                         Spacer()
                     }
                     .allowsHitTesting(false)
@@ -739,6 +747,17 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
 
     
+    /// Installs several IPAs one after another, with a running count.
+    func startInstallQueue(_ urls: [URL]) async {
+        queueTotal = urls.count
+        for (i, url) in urls.enumerated() {
+            queueIndex = i + 1
+            await startInstallApp(url)
+        }
+        queueTotal = 0
+        queueIndex = 0
+    }
+
     func startInstallApp(_ fileUrl:URL) async {
         do {
             self.installprogressVisible = true
@@ -848,6 +867,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             appRelativePath = installOptionChosen.nameOfFolderToInstall
             appToReplace = installOptionChosen.appToReplace
             if installOptionChosen.isReplace {
+                if let old = appToReplace { HelixBackup.autoBackup(app: old) }
                 try fm.removeItem(at: outputFolder)
             }
         }

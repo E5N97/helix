@@ -458,6 +458,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
 struct HelixSlideCard: View {
     @ObservedObject var app: LCAppModel
     @ObservedObject private var stats = HelixStats.shared
+    @ObservedObject private var profiles = HelixProfiles.shared
     let back: String
     let onPlay: () -> Void
     let onFolder: () -> Void
@@ -470,9 +471,12 @@ struct HelixSlideCard: View {
     @State private var drag: CGFloat = 0
     @State private var shown = false
     @State private var showSettings = false
-    @State private var importing = false
+    private enum ImportKind { case backup, script }
+    @State private var importKind: ImportKind?
     @State private var pendingRestore: URL?
     @State private var notice: String?
+    @State private var namingProfile = false
+    @State private var profileName = ""
 
     private static let panelColor = Color(red: 0.085, green: 0.08, blue: 0.075)
 
@@ -631,6 +635,8 @@ struct HelixSlideCard: View {
 
                 Helix.caption("Launch").padding(.top, 6)
                 VStack(spacing: 0) {
+                    profileRow
+                    Divider().overlay(.white.opacity(0.08))
                     toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
                         .disabled(app.uiIs32bit)
                     Divider().overlay(.white.opacity(0.08))
@@ -670,11 +676,20 @@ struct HelixSlideCard: View {
                             Text("StikDebug script").foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
-                                ForEach(HelixJITScript.allCases) { Text($0.title).tag($0) }
+                                ForEach(HelixJITScript.allCases.filter { $0 != .custom || hasCustomScript }) { Text($0.title).tag($0) }
                             }
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
+                        Divider().overlay(.white.opacity(0.08))
+                        actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
+                        if hasCustomScript {
+                            Divider().overlay(.white.opacity(0.08))
+                            actionRow("xmark.circle", "Remove imported script", tint: .white.opacity(0.7)) {
+                                app.jitLaunchScriptJs = nil
+                                if app.jitScript == .custom { app.jitScript = .universal }
+                            }
+                        }
                     }
                 }
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -698,7 +713,7 @@ struct HelixSlideCard: View {
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("square.and.arrow.up", "Back up data") { backUp() }
                     Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.and.arrow.down", "Restore data…") { importing = true }
+                    actionRow("square.and.arrow.down", "Restore data…") { importKind = .backup }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("link", "Copy launch link", action: onCopyLink)
                     if let onUninstall {
@@ -715,8 +730,12 @@ struct HelixSlideCard: View {
             }
             .padding(.bottom, 40)
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
-            if case .success(let url) = result { pendingRestore = url }
+        .fileImporter(isPresented: Binding(get: { importKind != nil }, set: { if !$0 { importKind = nil } }),
+                      allowedContentTypes: importKind == .script ? [.javaScript, .plainText] : [.zip]) { result in
+            let kind = importKind
+            importKind = nil
+            guard case .success(let url) = result else { return }
+            if kind == .script { importScript(url) } else { pendingRestore = url }
         }
         .alert("Replace this app's data?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
             Button("Restore", role: .destructive) { restore() }
@@ -747,6 +766,44 @@ struct HelixSlideCard: View {
         .task { await stats.refresh(app) }
     }
 
+    private var profileRow: some View {
+        let selected = profiles.selected(for: app)
+        return HStack {
+            Text("Profile").foregroundStyle(.white)
+            Spacer()
+            Menu {
+                ForEach(profiles.all) { p in
+                    Button {
+                        profiles.apply(p, to: app)
+                    } label: {
+                        if p.id == selected?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
+                    }
+                }
+                Divider()
+                Button { profileName = ""; namingProfile = true } label: { Label("Save current as profile…", systemImage: "plus") }
+                if let s = selected, !s.isBuiltIn {
+                    Button(role: .destructive) { profiles.delete(s); profiles.clearSelection(for: app) } label: {
+                        Label("Delete \(s.name)", systemImage: "trash")
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(selected?.name ?? "Custom")
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                }
+                .foregroundStyle(Helix.cream)
+            }
+        }
+        .padding(.horizontal, 16).frame(minHeight: 52)
+        .alert("Save profile", isPresented: $namingProfile) {
+            TextField("Name", text: $profileName)
+            Button("Save") { profiles.saveCurrent(of: app, as: profileName) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Keeps this app's JIT, screen-awake and orientation settings so you can apply them to any app.")
+        }
+    }
+
     private func statTile(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
@@ -756,6 +813,17 @@ struct HelixSlideCard: View {
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+
+    private func importScript(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "Couldn't read that file."; return }
+        app.jitLaunchScriptJs = data.base64EncodedString()
+        app.jitScript = .custom
+        notice = "Script imported. \(app.helixName) will use it with StikDebug."
+    }
+
+    private var hasCustomScript: Bool { !(app.jitLaunchScriptJs ?? "").isEmpty }
 
     private var dataContainer: LCContainer? { app.uiSelectedContainer ?? app.uiContainers.first }
 
