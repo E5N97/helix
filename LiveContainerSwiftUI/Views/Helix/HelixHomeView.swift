@@ -58,8 +58,6 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @EnvironmentObject var downloadHelper: DownloadHelper
     @StateObject private var installUrlInput = InputHelper()
     
-    @State private var jitLog = ""
-    @StateObject private var jitAlert = YesNoHelper()
     
     @StateObject private var runWhenMultitaskAlert = YesNoHelper()
     
@@ -217,14 +215,6 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 installUrlInput.close(result: nil)
             }
         )
-        .sheet(isPresented: $jitAlert.show, onDismiss: {
-            jitAlert.close(result: false)
-        }) {
-            JITEnablingModal
-        }
-        .onChange(of: jitAlert.show) { newValue in
-            sharedModel.isJITModalOpen = newValue
-        }
         .fullScreenCover(isPresented: $webViewOpened) {
             LCWebView(url: $webViewURL, isPresent: $webViewOpened, itmsServicesHandler: { urlStr in
                 await installFromPlist(urlStr: urlStr)
@@ -281,47 +271,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
     }
     
-    var JITEnablingModal : some View {
-        NavigationView {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    Text("lc.appBanner.waitForJitMsg".loc)
-                        .padding(.vertical)
-                        .id(0)
-                    
-                    HStack {
-                        Text(jitLog)
-                            .font(.system(size: 12).monospaced())
-                            .fixedSize(horizontal: false, vertical: false)
-                            .textSelection(.enabled)
-                        Spacer()
-                    }
-                    
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal)
-                .onAppear {
-                    proxy.scrollTo(0)
-                }
-            }
-            .navigationTitle("lc.appBanner.waitForJitTitle".loc)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("lc.common.cancel".loc, role: .cancel) {
-                        jitAlert.close(result: false)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        jitAlert.close(result: true)
-                    } label: {
-                        Text("lc.appBanner.jitLaunchNow".loc)
-                    }
-                }
-            }
-        }
-    }
+
     
     // MARK: - Helix UI
 
@@ -1262,24 +1212,12 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     func jitLaunch(withScript script: String, appName: String, classicMode: UInt) async {
-        await MainActor.run {
-            jitLog = ""
-        }
-        let enableJITTask = Task {
-            
-            let _ = await LCUtils.askForJIT(withScript: script, appName: appName, classicMode: classicMode) { newMsg in
-                Task { await MainActor.run {
-                    self.jitLog += "\(newMsg)\n"
-                }}
-            }
-        }
-        guard let result = await jitAlert.open(), result else {
+        let ok = await HelixJITSession.shared.run(script: script.isEmpty ? nil : script, appName: appName)
+        guard ok else {
             UserDefaults.standard.removeObject(forKey: "selected")
-            enableJITTask.cancel()
             return
         }
         LCSharedUtils.launchToGuestApp(withClassicMode: classicMode)
-
     }
     
     func jitLaunch(withPID pid: Int, withScript script: String? = nil, appName: String) async {

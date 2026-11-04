@@ -65,6 +65,8 @@ struct LCTabView: View {
                 .id(panel.id)
             }
         }
+        .overlay { HelixJITCard() }
+        .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)
         .preferredColorScheme(.dark)
         .tint(Helix.cream)
         .downloadAlert(helper: downloadHelper)
