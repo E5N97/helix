@@ -9,3 +9,6 @@ Resources/Frameworks/OpenSSL.framework
 apps_nightly.json
 build/
 build.log
+Helix.ipa
+build-sim/
+build-sim.log

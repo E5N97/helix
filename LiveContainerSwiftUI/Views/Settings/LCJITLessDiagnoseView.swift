@@ -69,6 +69,7 @@ struct LCEntitlementView : View {
 
                     }
                 }
+.listRowBackground(Helix.panel)
 
                 
                 Section {
@@ -80,6 +81,7 @@ struct LCEntitlementView : View {
                     Text(entitlementContent)
                         .font(.system(.subheadline, design: .monospaced))
                 }
+.listRowBackground(Helix.panel)
             }
             .navigationTitle(isLiveProcess ? "LiveProcess Entitlements" : "LiveContainer Entitlements")
             .navigationBarTitleDisplayMode(.inline)
@@ -238,6 +240,7 @@ struct LCJITLessDiagnoseView : View {
                         }
                     
                 }
+.listRowBackground(Helix.panel)
                     
                 Section() {
                     HStack {
@@ -296,6 +299,7 @@ struct LCJITLessDiagnoseView : View {
                     }
                     
                 }
+.listRowBackground(Helix.panel)
                                 
                 Section {
                     Button {
@@ -314,6 +318,7 @@ struct LCJITLessDiagnoseView : View {
                             .rainbow()
                     }
                 }
+.listRowBackground(Helix.panel)
 
             }
             .navigationTitle("lc.settings.jitlessDiagnose".loc)

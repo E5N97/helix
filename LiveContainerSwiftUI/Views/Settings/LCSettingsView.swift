@@ -53,9 +53,21 @@ struct LCSettingsView: View {
         _store = State(initialValue: LCUtils.store())
     }
     
+    @State private var showTweaks = false
+
     var body: some View {
         NavigationView {
             Form {
+                Section {
+                    Button {
+                        showTweaks = true
+                    } label: {
+                        Label("Tweaks", systemImage: "wrench.and.screwdriver")
+                    }
+                } footer: {
+                    Text("Add-on libraries that get injected into your apps.")
+                }
+.listRowBackground(Helix.panel)
                     Section{
                         if !certificateDataFound {
                             Button {
@@ -93,6 +105,7 @@ struct LCSettingsView: View {
                     } footer: {
                         Text("lc.settings.jitLessDesc".loc)
                     }
+.listRowBackground(Helix.panel)
                 
                 if #available(iOS 16.1, *) {
                     Section {
@@ -104,6 +117,7 @@ struct LCSettingsView: View {
                     } footer: {
                         Text("lc.settings.multitaskDesc".loc)
                     }
+.listRowBackground(Helix.panel)
                 }
                 
                 Section {
@@ -117,6 +131,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("Helix opens StikDebug to enable JIT. Each app can pick its script in the app's settings; Universal is the default.")
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     Picker(selection: $selected32BitEmulator) {
@@ -128,6 +143,7 @@ struct LCSettingsView: View {
                         Text("lc.settings.selected32BitEmulator".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
                 
                 Section{
                     Toggle(isOn: $dynamicColors) {
@@ -144,6 +160,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.dynamicColors.desc".loc)
                 }
+.listRowBackground(Helix.panel)
                 Section{
                     Toggle(isOn: $frameShortIcon) {
                         Text("lc.settings.FrameIcon".loc)
@@ -153,6 +170,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.FrameIconDesc".loc)
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     Toggle(isOn: $silentSwitchApp) {
@@ -161,6 +179,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.silentSwitchAppDesc".loc)
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     Toggle(isOn: $silentOpenWebPage) {
@@ -169,6 +188,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.silentOpenWebPageDesc".loc)
                 }
+.listRowBackground(Helix.panel)
                 
                 if sharedModel.isHiddenAppUnlocked {
                     Section {
@@ -178,6 +198,7 @@ struct LCSettingsView: View {
                     } footer: {
                         Text("lc.settings.strictHidingDesc".loc)
                     }
+.listRowBackground(Helix.panel)
                 }
                 
                 Section {
@@ -187,6 +208,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.dontSignDesc".loc)
                 }
+.listRowBackground(Helix.panel)
 
                 Section {
                     Button {
@@ -195,6 +217,7 @@ struct LCSettingsView: View {
                         Text("lc.settings.clearNotifications".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
 
                 Section {
                         NavigationLink {
@@ -209,6 +232,7 @@ struct LCSettingsView: View {
                         Text("lc.settings.dataManagement".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     HStack {
@@ -234,6 +258,7 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.warning".loc)
                 }
+.listRowBackground(Helix.panel)
                 
                 VStack{
                     Text(LCUtils.getVersionInfo())
@@ -302,9 +327,11 @@ struct LCSettingsView: View {
                     } footer: {
                         Text("lc.settings.injectLCItselfDesc".loc)
                     }
+.listRowBackground(Helix.panel)
                 }
             }
             .navigationBarTitle("lc.tabView.settings".loc)
+            .navigationBarTitleDisplayMode(.inline)
             .alert("lc.common.error".loc, isPresented: $errorShow){
             } message: {
                 Text(errorInfo)
@@ -371,6 +398,9 @@ struct LCSettingsView: View {
             )
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .scrollContentBackground(.hidden)
+        .background(HelixBackdrop(seed: "Settings"))
+        .sheet(isPresented: $showTweaks) { LCTweaksView() }
         .onAppear() {
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .settings, let link = sharedModel.deepLink else { return }
@@ -572,7 +602,7 @@ struct LCSettingsView: View {
             storeScheme = "sidestore"
         }
         
-        guard let url = URL(string: "\(storeScheme.lowercased())://certificate?callback_template=livecontainer%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
+        guard let url = URL(string: "\(storeScheme.lowercased())://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
             errorInfo = "Failed to initialize certificate import URL."
             errorShow = true
             return

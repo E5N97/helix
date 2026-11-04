@@ -355,6 +355,7 @@ private struct LCAppStorageDetailView: View {
                 }
 
             }
+.listRowBackground(Helix.panel)
 
             if !appItem.containerDetails.isEmpty {
                 Section("lc.storage.containers".loc) {

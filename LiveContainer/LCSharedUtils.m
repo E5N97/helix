@@ -49,6 +49,10 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
                 ans = bundleSeedID;
             }
         }
+#if TARGET_OS_SIMULATOR
+        // Unsigned simulator builds have no team entitlement; use a stand-in so the UI can run.
+        if(!ans) ans = @"AAAAA11111";
+#endif
     });
     return ans;
 }
@@ -399,7 +403,7 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
 }
 
 + (NSArray<NSString*>*)lcUnorderedUrlSchemes {
-    NSArray<NSString *> *defaultSchemes = @[@"livecontainer", @"livecontainer2", @"livecontainer3"];
+    NSArray<NSString *> *defaultSchemes = @[@"helix"];
     return defaultSchemes;
 }
 

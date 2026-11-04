@@ -44,7 +44,7 @@
 			<string>com.E5N97.helix.urlscheme</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>livecontainer</string>
+				<string>helix</string>
 			</array>
 		</dict>
 	</array>
@@ -72,9 +72,9 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sidestore</string>
-		<string>livecontainer</string>
-		<string>livecontainer2</string>
-		<string>livecontainer3</string>
+		<string>helix</string>
+		<string>helix</string>
+		<string>helix</string>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>

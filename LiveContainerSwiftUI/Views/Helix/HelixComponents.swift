@@ -1,10 +1,10 @@
 //
-//  HelixLibraryView.swift
+//  HelixComponents.swift
 //  Helix
 //
-//  Console-style home: a hero that follows the selected app, shelves of tiles
-//  (portrait) and Cover Flow (landscape). Launching goes through the same
-//  LCAppModel.runApp path as the classic list.
+//  The console look, ported from Prism's ConsoleViews: glow backdrop, full-bleed
+//  hero that follows the selection, shelves of tiles, Cover Flow in landscape,
+//  and a slide-in card with the app's settings.
 //
 
 import SwiftUI
@@ -20,6 +20,15 @@ enum Helix {
             .font(.system(size: 11, weight: .semibold))
             .tracking(1.6)
             .foregroundStyle(.white.opacity(0.62))
+    }
+}
+
+struct HelixPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -40,185 +49,528 @@ enum HelixRecents {
 
 extension LCAppModel {
     var helixId: String { appInfo.bundleIdentifier() ?? appInfo.displayName() }
-    var helixIcon: UIImage { appInfo.icon(isDarkIcon: false) ?? UIImage() }
+    var helixIcon: UIImage { appInfo.iconIsDarkIcon(false) ?? UIImage() }
+    var helixName: String { appInfo.displayName() ?? "App" }
 }
 
-extension LCAppInfo {
-    func icon(isDarkIcon: Bool) -> UIImage? { iconIsDarkIcon(isDarkIcon) }
-}
+// MARK: - Top bar
 
-// MARK: - Pieces
-
-struct HelixBackdrop: View {
-    let icon: UIImage?
-
+struct HelixRoundLabel: View {
+    let icon: String
     var body: some View {
-        ZStack {
-            Helix.ink.ignoresSafeArea()
-            if let icon {
-                Image(uiImage: icon)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 70)
-                    .opacity(0.45)
-                    .saturation(1.3)
-                    .ignoresSafeArea()
-                    .id(icon.hash)
-                    .transition(.opacity)
-            }
-            LinearGradient(colors: [.clear, Helix.ink.opacity(0.85)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-        }
-        .animation(.easeInOut(duration: 0.35), value: icon?.hash)
+        Image(systemName: icon)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 38, height: 38)
+            .background(.black.opacity(0.45), in: Circle())
+            .overlay(Circle().strokeBorder(.white.opacity(0.14)))
     }
 }
 
+struct HelixRoundButton: View {
+    let icon: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { HelixRoundLabel(icon: icon) }
+            .buttonStyle(HelixPressStyle())
+    }
+}
+
+struct HelixSectionBar: View {
+    @Binding var tab: LCTabIdentifier
+    @Namespace private var ns
+
+    private static let items: [(LCTabIdentifier, String)] = [
+        (.library, "Library"), (.settings, "Settings")
+    ]
+
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(Self.items, id: \.0) { item in
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = item.0 }
+                } label: {
+                    VStack(spacing: 5) {
+                        Text(item.1)
+                            .font(.system(size: 15, weight: tab == item.0 ? .bold : .medium))
+                            .foregroundStyle(tab == item.0 ? Helix.cream : .white.opacity(0.6))
+                        Capsule().fill(tab == item.0 ? Helix.cream : .clear).frame(height: 2)
+                            .matchedGeometryEffect(id: tab == item.0 ? "bar" : item.1, in: ns)
+                    }
+                    .fixedSize()
+                    .shadow(color: .black.opacity(0.6), radius: 6)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+struct HelixTopBar<Actions: View>: View {
+    @Binding var tab: LCTabIdentifier
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Text("HELIX").font(.system(size: 15, weight: .heavy)).tracking(3).foregroundStyle(Helix.cream)
+                Spacer()
+                actions
+            }
+            HelixSectionBar(tab: $tab)
+        }
+        .padding(.horizontal, 18)
+    }
+}
+
+// MARK: - Backdrop and hero
+
+struct HelixBackdrop: View {
+    let seed: String
+
+    private var hue: Double {
+        Double(seed.unicodeScalars.reduce(UInt32(7)) { ($0 &* 31) &+ $1.value } % 360) / 360
+    }
+
+    var body: some View {
+        let second = (hue + 0.12).truncatingRemainder(dividingBy: 1)
+        ZStack {
+            Helix.ink
+            RadialGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.5).opacity(0.75), .clear],
+                           center: .topTrailing, startRadius: 0, endRadius: 640)
+            RadialGradient(colors: [Color(hue: second, saturation: 0.55, brightness: 0.42).opacity(0.5), .clear],
+                           center: .bottomLeading, startRadius: 0, endRadius: 600)
+            RadialGradient(colors: [Color(red: 0.55, green: 0.38, blue: 0.2).opacity(0.22), .clear],
+                           center: .center, startRadius: 0, endRadius: 460)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .animation(.easeInOut(duration: 0.7), value: seed)
+    }
+}
+
+/// The selected app, full bleed: its icon blown up and blurred as key art, the
+/// crisp icon on top, and the title, status and Play at the bottom.
 struct HelixHero: View {
     @ObservedObject var app: LCAppModel
     let onPlay: () -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(uiImage: app.helixIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 132, height: 132)
-                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
-            Text(app.appInfo.displayName())
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(Helix.cream)
-                .lineLimit(1)
-            HStack(spacing: 8) {
-                if let v = app.appInfo.version() { Helix.caption("v\(v)") }
-                if app.isAppRunning {
+        ZStack(alignment: .bottomLeading) {
+            ZStack {
+                Color.clear
+                    .overlay {
+                        Image(uiImage: app.helixIcon)
+                            .resizable().scaledToFill()
+                            .blur(radius: 38)
+                            .saturation(1.25)
+                            .opacity(0.62)
+                    }
+                    .clipped()
+                Image(uiImage: app.helixIcon)
+                    .resizable().scaledToFit()
+                    .frame(width: 150, height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
+                    .offset(y: 16)
+            }
+            .id(app.helixId)
+            .transition(.opacity)
+            .frame(height: 470).frame(maxWidth: .infinity)
+            .clipped()
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
+                                         .init(color: .clear, location: 0.98)], startPoint: .top, endPoint: .bottom))
+
+            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.3))
+                .allowsHitTesting(false)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
                     Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                    Helix.caption("Running")
+                    Text(app.isAppRunning ? "RUNNING" : "READY TO PLAY")
+                        .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
                 }
+                Text(app.helixName).font(.system(size: 30, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                Text(app.appInfo.version().map { "Version \($0)" } ?? app.appInfo.bundleIdentifier() ?? "")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                Button(action: onPlay) {
+                    Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .padding(.horizontal, 30).frame(height: 44)
+                }
+                .buttonStyle(HelixPressStyle())
+                .foregroundStyle(Helix.ink)
+                .background(Helix.cream, in: Capsule())
+                .padding(.top, 4)
             }
-            Button(action: onPlay) {
-                Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .padding(.horizontal, 36).padding(.vertical, 12)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Helix.ink)
-            .background(Helix.cream, in: Capsule())
+            .padding(.horizontal, 18)
+            .id(app.helixId)
+            .transition(.opacity.combined(with: .offset(y: 8)))
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .frame(height: 470)
+        .animation(.easeOut(duration: 0.3), value: app.helixId)
     }
 }
+
+// MARK: - Shelves
 
 struct HelixTile: View {
     @ObservedObject var app: LCAppModel
     let isSelected: Bool
+    let action: () -> Void
+
+    private let size: CGFloat = 112
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(uiImage: app.helixIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(isSelected ? Helix.cream : .clear, lineWidth: 2.5)
-                )
-                .overlay(alignment: .topTrailing) {
-                    if app.isAppRunning {
-                        Circle().fill(Helix.ready).frame(width: 12, height: 12)
-                            .overlay(Circle().stroke(Helix.ink, lineWidth: 2))
-                            .offset(x: 3, y: -3)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(uiImage: app.helixIcon)
+                    .resizable().scaledToFill()
+                    .frame(width: size, height: size)
+                    .background(Helix.panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .strokeBorder(isSelected ? Helix.cream : .white.opacity(0.08), lineWidth: isSelected ? 2 : 1)
                     }
-                }
-            Text(app.appInfo.displayName())
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.7))
-                .lineLimit(1)
-                .frame(width: 92)
+                    .overlay(alignment: .topTrailing) {
+                        if app.isAppRunning {
+                            Circle().fill(Helix.ready).frame(width: 12, height: 12)
+                                .overlay(Circle().stroke(Helix.ink, lineWidth: 2))
+                                .padding(8)
+                        }
+                    }
+                    .shadow(color: isSelected ? Helix.cream.opacity(0.22) : .clear, radius: 12)
+                Text(app.helixName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
+                    .lineLimit(1).frame(width: size, alignment: .leading)
+                Capsule().fill(isSelected ? Helix.cream : .clear).frame(width: size, height: 2)
+            }
+            .scaleEffect(isSelected ? 1.02 : 1)
         }
-        .scaleEffect(isSelected ? 1.06 : 1)
-        .animation(.snappy, value: isSelected)
+        .buttonStyle(HelixPressStyle())
     }
 }
 
-struct HelixCoverFlow<Menu: View>: View {
+struct HelixShelfView<Menu: View>: View {
+    let title: String
+    let apps: [LCAppModel]
+    @Binding var selectedID: String?
+    let onOpen: (LCAppModel) -> Void
+    @ViewBuilder let menu: (LCAppModel) -> Menu
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Helix.caption(title)
+                Spacer()
+                Text("\(apps.count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
+            }
+            .padding(.horizontal, 18)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(apps, id: \.helixId) { app in
+                        HelixTile(app: app, isSelected: selectedID == app.helixId) {
+                            // First tap selects, so the hero and glow get their moment; the next opens the card.
+                            if selectedID == app.helixId {
+                                onOpen(app)
+                            } else {
+                                UISelectionFeedbackGenerator().selectionChanged()
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedID = app.helixId }
+                            }
+                        }
+                        .contextMenu { menu(app) }
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 3)
+            }
+        }
+    }
+}
+
+// MARK: - Cover Flow (landscape)
+
+struct HelixCoverFlow<Menu: View, Bar: View>: View {
     let apps: [LCAppModel]
     @Binding var selectedID: String?
     let onPlay: (LCAppModel) -> Void
+    let onDetails: (LCAppModel) -> Void
+    @ViewBuilder let topBar: Bar
     @ViewBuilder let menu: (LCAppModel) -> Menu
+    @State private var position: String?
 
-    private var current: LCAppModel? {
-        apps.first { $0.helixId == selectedID } ?? apps.first
-    }
+    private var current: LCAppModel? { apps.first { $0.helixId == position } ?? apps.first { $0.helixId == selectedID } ?? apps.first }
 
     var body: some View {
-        VStack(spacing: 10) {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(apps, id: \.helixId) { app in
-                        HelixCoverCard(app: app)
-                            .containerRelativeFrame(.horizontal, count: 5, spacing: 0)
-                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                content
-                                    .rotation3DEffect(.degrees(phase.value * -48), axis: (0, 1, 0), perspective: 0.6)
-                                    .scaleEffect(phase.isIdentity ? 1.12 : 0.86)
-                                    .opacity(phase.isIdentity ? 1 : 0.75)
-                            }
-                            .onTapGesture {
-                                if app.helixId == current?.helixId {
-                                    onPlay(app)
-                                } else {
-                                    withAnimation(.snappy) { selectedID = app.helixId }
+        GeometryReader { g in
+            let card = min(g.size.height * 0.5, 240.0)
+            ZStack {
+                Helix.ink.ignoresSafeArea()
+                if let current {
+                    Color.clear
+                        .overlay {
+                            Image(uiImage: current.helixIcon)
+                                .resizable().scaledToFill()
+                                .blur(radius: 46).opacity(0.42)
+                        }
+                        .clipped()
+                        .id(current.helixId)
+                        .transition(.opacity)
+                        .ignoresSafeArea()
+                }
+                LinearGradient(colors: [.black.opacity(0.1), Helix.ink.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    topBar
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 22) {
+                            ForEach(apps, id: \.helixId) { app in
+                                Button {
+                                    if app.helixId == current?.helixId {
+                                        onDetails(app)
+                                    } else {
+                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.helixId }
+                                    }
+                                } label: {
+                                    Image(uiImage: app.helixIcon)
+                                        .resizable().scaledToFill()
+                                        .frame(width: card, height: card)
+                                        .background(Helix.panel)
+                                        .clipShape(RoundedRectangle(cornerRadius: card * 0.22, style: .continuous))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: card * 0.22, style: .continuous)
+                                                .strokeBorder(app.helixId == current?.helixId ? Helix.cream : .white.opacity(0.1),
+                                                              lineWidth: app.helixId == current?.helixId ? 2.5 : 1)
+                                        }
+                                        .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
+                                }
+                                .buttonStyle(HelixPressStyle())
+                                .contextMenu { menu(app) }
+                                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                    content
+                                        .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                                        .scaleEffect(phase.isIdentity ? 1 : 0.84)
+                                        .opacity(phase.isIdentity ? 1 : 0.72)
                                 }
                             }
-                            .contextMenu { menu(app) }
-                            .id(app.helixId)
+                        }
+                        .scrollTargetLayout()
                     }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $selectedID, anchor: .center)
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, 0, for: .scrollContent)
+                    .contentMargins(.horizontal, (g.size.width - card) / 2, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollPosition(id: $position, anchor: .center)
+                    .scrollClipDisabled()
+                    .frame(height: card + 12)
+                    .frame(maxHeight: .infinity)
 
-            if let app = current {
-                VStack(spacing: 4) {
-                    Text(app.appInfo.displayName())
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(Helix.cream)
-                    Helix.caption(app.isAppRunning ? "Running · tap to resume" : "Tap to play")
+                    Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+                    HStack(spacing: 20) {
+                        hint("play.fill", "Play") { if let current { onPlay(current) } }
+                        hint("ellipsis", "Details") { if let current { onDetails(current) } }
+                    }
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
                 }
-                .padding(.bottom, 16)
+            }
+            .animation(.easeInOut(duration: 0.35), value: current?.helixId)
+            .onChange(of: position) { _, id in if let id { selectedID = id } }
+            .onAppear { position = selectedID ?? apps.first?.helixId }
+        }
+    }
+
+    private func hint(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(Helix.ink)
+                    .frame(width: 22, height: 22).background(Helix.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                Text(title).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.75))
             }
         }
+        .buttonStyle(HelixPressStyle())
     }
 }
 
-struct HelixCoverCard: View {
+// MARK: - Slide-in card
+
+/// The panel that slides in from the right over the dimmed page: art, Play, and
+/// the settings that matter for this app.
+struct HelixSlideCard: View {
     @ObservedObject var app: LCAppModel
+    let back: String
+    let onPlay: () -> Void
+    let onSettings: () -> Void
+    let onFolder: () -> Void
+    let onCopyLink: () -> Void
+    let onUninstall: (() -> Void)?
+    let onClose: () -> Void
+
+    @State private var drag: CGFloat = 0
+    @State private var shown = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Image(uiImage: app.helixIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 120, height: 120)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
-            // soft reflection
-            Image(uiImage: app.helixIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 120, height: 120)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .scaleEffect(y: -1)
-                .opacity(0.18)
-                .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
-                .frame(height: 44, alignment: .top)
-                .clipped()
+        GeometryReader { g in
+            ZStack(alignment: .trailing) {
+                Color.black.opacity(shown ? 0.55 : 0).ignoresSafeArea()
+                    .onTapGesture { close() }
+                panel
+                    .frame(width: min(g.size.width, 460))
+                    .frame(maxHeight: .infinity)
+                    .background(Helix.ink)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous))
+                    .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.08)).frame(width: 1) }
+                    .ignoresSafeArea()
+                    .offset(x: shown ? max(drag, 0) : 520)
+                    .gesture(
+                        DragGesture()
+                            .onChanged { drag = $0.translation.width }
+                            .onEnded { v in
+                                if v.translation.width > 90 { close() } else { withAnimation(.spring()) { drag = 0 } }
+                            }
+                    )
+            }
         }
+        .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true } }
+    }
+
+    private func close() {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { onClose() }
+    }
+
+    private var panel: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                Button(action: close) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
+                        Text(back).font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14).frame(height: 36)
+                    .background(.white.opacity(0.1), in: Capsule())
+                }
+                .buttonStyle(HelixPressStyle())
+                .padding(.top, 54)
+
+                HStack(spacing: 16) {
+                    Image(uiImage: app.helixIcon)
+                        .resizable().scaledToFit().frame(width: 96, height: 96)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(app.helixName).font(.system(size: 24, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                        Text(app.appInfo.version().map { "Version \($0)" } ?? "").font(.footnote).foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Button(action: { close(); onPlay() }) {
+                        Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .padding(.horizontal, 28).frame(height: 46)
+                    }
+                    .buttonStyle(HelixPressStyle())
+                    .foregroundStyle(Helix.ink)
+                    .background(Helix.cream, in: Capsule())
+                    Button(action: { close(); onSettings() }) {
+                        Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white).frame(width: 46, height: 46)
+                            .background(.white.opacity(0.12), in: Circle())
+                    }
+                    .buttonStyle(HelixPressStyle())
+                }
+
+                Helix.caption("Launch").padding(.top, 6)
+                VStack(spacing: 0) {
+                    toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
+                        .disabled(app.uiIs32bit)
+                    if SharedModel.isPhone {
+                        Divider().overlay(.white.opacity(0.08))
+                        HStack {
+                            Text("Orientation").foregroundStyle(.white)
+                            Spacer()
+                            Picker("", selection: $app.uiOrientationLock) {
+                                Text("Free").tag(LCOrientationLock.Disabled)
+                                Text("Landscape").tag(LCOrientationLock.Landscape)
+                                Text("Portrait").tag(LCOrientationLock.Portrait)
+                            }
+                            .tint(Helix.cream)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                    }
+                    if app.uiContainers.count > 1 {
+                        Divider().overlay(.white.opacity(0.08))
+                        HStack {
+                            Text("Data container").foregroundStyle(.white)
+                            Spacer()
+                            Picker("", selection: Binding(
+                                get: { app.uiSelectedContainer?.folderName ?? "" },
+                                set: { name in app.uiSelectedContainer = app.uiContainers.first { $0.folderName == name } }
+                            )) {
+                                ForEach(app.uiContainers, id: \.folderName) { Text($0.name).tag($0.folderName) }
+                            }
+                            .tint(Helix.cream)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                    }
+                    if app.uiIsJITNeeded {
+                        Divider().overlay(.white.opacity(0.08))
+                        HStack {
+                            Text("StikDebug script").foregroundStyle(.white)
+                            Spacer()
+                            Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
+                                ForEach(HelixJITScript.allCases) { Text($0.title).tag($0) }
+                            }
+                            .tint(Helix.cream)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                    }
+                }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                Helix.caption("App").padding(.top, 6)
+                VStack(spacing: 0) {
+                    actionRow("folder", "Open data folder", action: onFolder)
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("link", "Copy launch link", action: onCopyLink)
+                    if let onUninstall {
+                        Divider().overlay(.white.opacity(0.08))
+                        actionRow("trash", "Uninstall", tint: .red) { close(); onUninstall() }
+                    }
+                }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                Text(app.appInfo.bundleIdentifier() ?? "")
+                    .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 40)
+        }
+    }
+
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) { Text(title).foregroundStyle(.white) }
+            .tint(Helix.cream)
+            .padding(.horizontal, 16).frame(minHeight: 52)
+    }
+
+    private func actionRow(_ icon: String, _ title: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon).frame(width: 22)
+                Text(title)
+                Spacer()
+            }
+            .foregroundStyle(tint)
+            .padding(.horizontal, 16).frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

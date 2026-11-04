@@ -64,6 +64,7 @@ struct LCMultitaskSettingView: View {
 
                 }
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 VStack(alignment: .leading, spacing: 12) {
@@ -85,6 +86,7 @@ struct LCMultitaskSettingView: View {
                     Text("lc.settings.hideCollapsedDock".loc)
                 }
             }
+.listRowBackground(Helix.panel)
         }
         .navigationTitle("lc.appBanner.multitask".loc)
         .navigationBarTitleDisplayMode(.inline)

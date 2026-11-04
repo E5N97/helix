@@ -138,6 +138,7 @@ struct LCTweakFolderView : View {
                         .font(.system(size: 12))
                 }
             }
+.listRowBackground(Helix.panel)
         }
         .navigationTitle(isRoot ? "lc.tabView.tweaks".loc : baseUrl.lastPathComponent)
         .toolbar {

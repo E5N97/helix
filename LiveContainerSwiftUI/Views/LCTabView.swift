@@ -21,32 +21,31 @@ struct LCTabView: View {
 
     let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
     
-    var body: some View {
-        TabView(selection: $sharedModel.selectedTab) {
-                LCSourcesView()
-                    .tabItem {
-                        Label("lc.tabView.sources".loc, systemImage: "books.vertical")
-                    }
-                    .tag(LCTabIdentifier.sources)
-            
-            HelixHomeView()
-                .tabItem {
-                    Label("Library", systemImage: "gamecontroller.fill")
-                }
-                .tag(LCTabIdentifier.library)
-                LCTweaksView()
-                    .tabItem{
-                        Label("lc.tabView.tweaks".loc, systemImage: "wrench.and.screwdriver")
-                    }
-                    .tag(LCTabIdentifier.tweaks)
-            
-            
-            LCSettingsView()
-                .tabItem {
-                    Label("lc.tabView.settings".loc, systemImage: "gearshape.fill")
-                }
-                .tag(LCTabIdentifier.settings)
+    private func helixPage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            HelixTopBar(tab: $sharedModel.selectedTab) { EmptyView() }
+                .padding(.bottom, 8)
+            content()
         }
+        .background(HelixBackdrop(seed: "Settings"))
+        .transition(.opacity)
+    }
+
+    var body: some View {
+        ZStack {
+            // Library stays alive: it owns installs, deep links and JIT prompts.
+            HelixHomeView()
+                .opacity(sharedModel.selectedTab == .library ? 1 : 0)
+                .allowsHitTesting(sharedModel.selectedTab == .library)
+                .accessibilityHidden(sharedModel.selectedTab != .library)
+            switch sharedModel.selectedTab {
+            case .settings: helixPage { LCSettingsView() }
+            default: EmptyView()
+            }
+        }
+        .background(Helix.ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .tint(Helix.cream)
         .downloadAlert(helper: downloadHelper)
         .environmentObject(downloadHelper)
         .alert("lc.common.error".loc, isPresented: $errorShow){
@@ -188,6 +187,9 @@ struct LCTabView: View {
     }
     
     func checkAndSaveBundleId() {
+#if targetEnvironment(simulator)
+        return
+#endif
         if UserDefaults.standard.bool(forKey: "LCBundleIdChecked") {
             return
         }
@@ -217,6 +219,9 @@ struct LCTabView: View {
     }
     
     func checkGetTaskAllow() {
+#if targetEnvironment(simulator)
+        return
+#endif
         let task = SecTaskCreateFromSelf(nil)
         guard let value = SecTaskCopyValueForEntitlement(task, "get-task-allow" as CFString, nil), (value.takeRetainedValue() as? NSNumber)?.boolValue ?? false else {
             errorInfo = "lc.settings.notDevCert".loc

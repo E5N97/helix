@@ -86,6 +86,7 @@ struct LCDataManagementView : View {
                 }
 
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 Button {
@@ -94,6 +95,7 @@ struct LCDataManagementView : View {
                     Text("lc.settings.clearIconCache".loc)
                 }
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 ForEach(folderPaths, id:\.desc) { path in
@@ -117,6 +119,7 @@ struct LCDataManagementView : View {
                     }
                 }
             }
+.listRowBackground(Helix.panel)
         }
         .navigationTitle("lc.settings.dataManagement".loc)
         .navigationBarTitleDisplayMode(.inline)

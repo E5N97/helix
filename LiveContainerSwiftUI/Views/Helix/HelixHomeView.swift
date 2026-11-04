@@ -73,6 +73,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var recents: [String: Date] = HelixRecents.all()
     @State private var uninstallTarget: LCAppModel?
     @State private var askDeleteData = false
+    @State private var detailApp: LCAppModel?
+    @State private var showSearch = false
+    @State private var scrolled = false
     
     @State private var helpPresent = false
     
@@ -335,38 +338,51 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
     @ViewBuilder
     var helixContent: some View {
-        NavigationStack {
-            GeometryReader { geo in
-                let landscape = geo.size.width > geo.size.height
-                ZStack(alignment: .top) {
-                    HelixBackdrop(icon: helixSelected?.helixIcon)
-                    if filteredApps.isEmpty && filteredHiddenApps.isEmpty {
-                        helixEmptyState
-                    } else if landscape && !filteredApps.isEmpty {
-                        HelixCoverFlow(apps: filteredApps, selectedID: $selectedID, onPlay: { launchApp($0) }) { app in
-                            helixMenu(app)
-                        }
-                    } else {
-                        helixPortrait
-                    }
-                    if installprogressVisible {
-                        ProgressView(value: Double(installProgressPercentage))
-                            .tint(Helix.cream)
-                            .padding(.horizontal, 20)
-                    }
+        GeometryReader { g in
+            let landscape = g.size.width > g.size.height
+            ZStack {
+                if landscape && !filteredApps.isEmpty {
+                    HelixCoverFlow(apps: filteredApps, selectedID: $selectedID,
+                                   onPlay: { launchApp($0) }, onDetails: { detailApp = $0 },
+                                   topBar: { helixTopBar }, menu: { helixMenu($0) })
+                } else {
+                    helixPortrait
                 }
-                .frame(width: geo.size.width, height: geo.size.height)
+                if installprogressVisible {
+                    VStack {
+                        ProgressView(value: Double(installProgressPercentage)).tint(Helix.cream)
+                            .padding(.horizontal, 18).padding(.top, 4)
+                        Spacer()
+                    }
+                    .allowsHitTesting(false)
+                }
+                if let app = detailApp {
+                    HelixSlideCard(
+                        app: app, back: "Library",
+                        onPlay: { launchApp(app) },
+                        onSettings: { openNavigationView(view: AnyView(LCAppSettingsView(model: app))) },
+                        onFolder: { openDataFolder(app) },
+                        onCopyLink: { copyLaunchLink(app) },
+                        onUninstall: app.uiIsShared ? nil : { uninstallTarget = app },
+                        onClose: { detailApp = nil }
+                    )
+                    .id(app.helixId)
+                }
             }
-            .navigationTitle("Helix")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { helixToolbar }
-            .searchable(text: $searchContext.query, prompt: "Search apps")
-            .onAppear {
-                if !didAppear { onAppear() }
-            }
+            .frame(width: g.size.width, height: g.size.height)
         }
+        .background(Helix.ink)
         .preferredColorScheme(.dark)
-        .alert("Uninstall \(uninstallTarget?.appInfo.displayName() ?? "app")?", isPresented: Binding(
+        .tint(Helix.cream)
+        .onAppear {
+            if !didAppear { onAppear() }
+        }
+        .task(id: filteredApps.map(\.helixId)) {
+            // Keep a real selection so the first tap on the highlighted tile opens its card.
+            let ids = filteredApps.map(\.helixId)
+            if selectedID == nil || !ids.contains(selectedID ?? "") { selectedID = ids.first }
+        }
+        .alert("Uninstall \(uninstallTarget?.helixName ?? "app")?", isPresented: Binding(
             get: { uninstallTarget != nil && !askDeleteData },
             set: { if !$0 && !askDeleteData { uninstallTarget = nil } }
         )) {
@@ -398,46 +414,129 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
     }
 
+    // MARK: Portrait
+
+    @ViewBuilder
     private var helixPortrait: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                if let app = helixSelected {
-                    HelixHero(app: app) { launchApp(app) }
-                        .contextMenu { helixMenu(app) }
+        ZStack(alignment: .bottom) {
+            HelixBackdrop(seed: helixSelected?.helixName ?? "Helix")
+            if filteredApps.isEmpty && !(sharedModel.isHiddenAppUnlocked && !filteredHiddenApps.isEmpty) {
+                helixEmptyState
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 26) {
+                        if let app = helixSelected {
+                            HelixHero(app: app) { launchApp(app) }
+                                .contentShape(Rectangle())
+                                .onTapGesture { detailApp = app }
+                        }
+                        if !helixRunning.isEmpty {
+                            HelixShelfView(title: "Running", apps: helixRunning, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
+                        }
+                        if !helixRecent.isEmpty {
+                            HelixShelfView(title: "Recent", apps: helixRecent, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
+                        }
+                        if !filteredApps.isEmpty {
+                            HelixShelfView(title: "All apps", apps: filteredApps, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
+                        }
+                        if sharedModel.isHiddenAppUnlocked && !filteredHiddenApps.isEmpty {
+                            HelixShelfView(title: "Hidden", apps: filteredHiddenApps, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
+                        }
+                    }
+                    .padding(.bottom, 60)
                 }
-                if !helixRunning.isEmpty { helixShelf("Running", helixRunning) }
-                if !helixRecent.isEmpty { helixShelf("Recent", helixRecent) }
-                if !filteredApps.isEmpty { helixShelf("All apps", filteredApps) }
-                if sharedModel.isHiddenAppUnlocked && !filteredHiddenApps.isEmpty {
-                    helixShelf("Hidden", filteredHiddenApps)
+                .ignoresSafeArea(edges: .top)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 40 } action: { _, past in
+                    withAnimation(.easeOut(duration: 0.2)) { scrolled = past }
                 }
-                Color.clear.frame(height: 24)
             }
-            .padding(.top, 8)
+
+            helixTopBar
+                .padding(.bottom, 22)
+                .background {
+                    // Scrolled content passes under here, so it needs a backing to read.
+                    LinearGradient(stops: [.init(color: Helix.ink, location: 0), .init(color: Helix.ink, location: 0.9),
+                                           .init(color: Helix.ink.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea(edges: .top)
+                        .opacity(scrolled ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
         }
-        .scrollIndicators(.hidden)
     }
 
-    private func helixShelf(_ title: String, _ items: [LCAppModel]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Helix.caption(title).padding(.horizontal, 20)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 16) {
-                    ForEach(items, id: \.helixId) { app in
-                        HelixTile(app: app, isSelected: app.helixId == helixSelected?.helixId)
-                            .onTapGesture {
-                                if app.helixId == helixSelected?.helixId {
-                                    launchApp(app)
-                                } else {
-                                    withAnimation(.snappy) { selectedID = app.helixId }
-                                }
-                            }
-                            .contextMenu { helixMenu(app) }
-                    }
+    private var helixTopBar: some View {
+        VStack(spacing: 10) {
+            HelixTopBar(tab: $sharedModel.selectedTab) { helixBarActions }
+            if showSearch {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.6))
+                    TextField("Search apps", text: $searchContext.query)
+                        .textFieldStyle(.plain).foregroundStyle(.white)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 14).frame(height: 38)
+                .background(.black.opacity(0.5), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+                .padding(.horizontal, 18)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .scrollIndicators(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var helixBarActions: some View {
+        if installprogressVisible {
+            ProgressView().tint(.white).frame(width: 38, height: 38)
+        } else {
+            Menu {
+                Button("lc.appList.installFromIpa".loc, systemImage: "doc.badge.plus") { choosingIPA = true }
+                Button("lc.appList.installFromUrl".loc, systemImage: "link.badge.plus") {
+                    Task { await startInstallFromUrl() }
+                }
+            } label: {
+                HelixRoundLabel(icon: "plus")
+            }
+        }
+        HelixRoundButton(icon: "link") { Task { await onOpenWebViewTapped() } }
+        HelixRoundButton(icon: showSearch ? "xmark" : "magnifyingglass") {
+            withAnimation(.smooth) {
+                showSearch.toggle()
+                if !showSearch { searchContext.query = "" }
+            }
+        }
+        Menu {
+            Picker("Sort by", selection: $sharedAppSortManager.appSortType) {
+                ForEach(AppSortType.allCases, id: \.self) { sortType in
+                    Label(sortType.displayName, systemImage: sortType.systemImage).tag(sortType)
+                }
+            }
+            .onChange(of: sharedAppSortManager.appSortType) { _, newValue in
+                if newValue == .custom { customSortViewPresent = true }
+            }
+            if sharedAppSortManager.appSortType == .custom {
+                Divider()
+                Button {
+                    customSortViewPresent = true
+                } label: {
+                    Label("lc.appList.sort.customManage".loc, systemImage: "slider.horizontal.3")
+                }
+            }
+            if !sharedModel.hiddenApps.isEmpty {
+                Divider()
+                Button {
+                    Task { await authenticateUser() }
+                } label: {
+                    Label(sharedModel.isHiddenAppUnlocked ? "Hidden apps shown" : "Show hidden apps",
+                          systemImage: sharedModel.isHiddenAppUnlocked ? "lock.open" : "lock")
+                }
+            }
+        } label: {
+            HelixRoundLabel(icon: "arrow.up.arrow.down")
         }
     }
 
@@ -450,61 +549,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
         }
         .foregroundStyle(Helix.cream)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    @ToolbarContentBuilder
-    private var helixToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            if !installprogressVisible {
-                Menu {
-                    Button("lc.appList.installFromIpa".loc, systemImage: "doc.badge.plus") { choosingIPA = true }
-                    Button("lc.appList.installFromUrl".loc, systemImage: "link.badge.plus") {
-                        Task { await startInstallFromUrl() }
-                    }
-                } label: {
-                    Label("Install", systemImage: "plus")
-                }
-            } else {
-                ProgressView().progressViewStyle(.circular).padding(.horizontal, 8)
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button("lc.appList.openLink".loc, systemImage: "link") {
-                Task { await onOpenWebViewTapped() }
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker("Sort by", selection: $sharedAppSortManager.appSortType) {
-                    ForEach(AppSortType.allCases, id: \.self) { sortType in
-                        Label(sortType.displayName, systemImage: sortType.systemImage).tag(sortType)
-                    }
-                }
-                .onChange(of: sharedAppSortManager.appSortType) { _, newValue in
-                    if newValue == .custom { customSortViewPresent = true }
-                }
-                if sharedAppSortManager.appSortType == .custom {
-                    Divider()
-                    Button {
-                        customSortViewPresent = true
-                    } label: {
-                        Label("lc.appList.sort.customManage".loc, systemImage: "slider.horizontal.3")
-                    }
-                }
-                if !sharedModel.hiddenApps.isEmpty {
-                    Divider()
-                    Button {
-                        Task { await authenticateUser() }
-                    } label: {
-                        Label(sharedModel.isHiddenAppUnlocked ? "Hidden apps shown" : "Show hidden apps",
-                              systemImage: sharedModel.isHiddenAppUnlocked ? "lock.open" : "lock")
-                    }
-                }
-            } label: {
-                Label("Sort and filter", systemImage: "line.3.horizontal.decrease.circle")
-            }
-        }
+    private func openDataFolder(_ app: LCAppModel) {
+        guard let folder = app.uiSelectedContainer?.folderName,
+              let url = URL(string: "shareddocuments://\(LCPath.dataPath.path)/\(folder)") else { return }
+        UIApplication.shared.open(url)
+    }
+
+    private func copyLaunchLink(_ app: LCAppModel) {
+        guard let path = app.appInfo.relativeBundlePath else { return }
+        var s = "helix://livecontainer-launch?bundle-name=\(path)"
+        if let folder = app.uiSelectedContainer?.folderName { s += "&container-folder-name=\(folder)" }
+        UIPasteboard.general.string = s
     }
 
     @ViewBuilder
@@ -529,7 +587,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         if let path = app.appInfo.relativeBundlePath {
             Button {
-                var s = "livecontainer://livecontainer-launch?bundle-name=\(path)"
+                var s = "helix://livecontainer-launch?bundle-name=\(path)"
                 if let folder = app.uiSelectedContainer?.folderName { s += "&container-folder-name=\(folder)" }
                 UIPasteboard.general.string = s
             } label: {
