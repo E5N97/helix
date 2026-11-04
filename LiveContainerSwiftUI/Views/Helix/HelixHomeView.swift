@@ -74,6 +74,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var uninstallTarget: LCAppModel?
     @State private var askDeleteData = false
     @State private var detailApp: LCAppModel?
+    @State private var detailStartsInSettings = false
     @State private var showSearch = false
     @State private var scrolled = false
     
@@ -360,11 +361,11 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     HelixSlideCard(
                         app: app, back: "Library",
                         onPlay: { launchApp(app) },
-                        onSettings: { openNavigationView(view: AnyView(LCAppSettingsView(model: app))) },
                         onFolder: { openDataFolder(app) },
                         onCopyLink: { copyLaunchLink(app) },
                         onUninstall: app.uiIsShared ? nil : { uninstallTarget = app },
-                        onClose: { detailApp = nil }
+                        onClose: { detailApp = nil; detailStartsInSettings = false },
+                        startInSettings: detailStartsInSettings
                     )
                     .id(app.helixId)
                 }
@@ -573,7 +574,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
             Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
         }
         Button {
-            openNavigationView(view: AnyView(LCAppSettingsView(model: app)))
+            detailStartsInSettings = true
+            detailApp = app
         } label: {
             Label("Settings", systemImage: "gearshape")
         }

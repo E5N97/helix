@@ -23,6 +23,16 @@ enum Helix {
     }
 }
 
+extension Text {
+    /// Section header in the console style: small, tracked, upper case.
+    func helixHeader() -> some View {
+        self.font(.system(size: 11, weight: .semibold))
+            .tracking(1.6)
+            .foregroundStyle(.white.opacity(0.62))
+            .textCase(.uppercase)
+    }
+}
+
 struct HelixPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -426,14 +436,15 @@ struct HelixSlideCard: View {
     @ObservedObject var app: LCAppModel
     let back: String
     let onPlay: () -> Void
-    let onSettings: () -> Void
     let onFolder: () -> Void
     let onCopyLink: () -> Void
     let onUninstall: (() -> Void)?
     let onClose: () -> Void
 
+    var startInSettings = false
     @State private var drag: CGFloat = 0
     @State private var shown = false
+    @State private var showSettings = false
 
     private static let panelColor = Color(red: 0.085, green: 0.08, blue: 0.075)
 
@@ -465,7 +476,10 @@ struct HelixSlideCard: View {
             .frame(width: g.size.width, height: g.size.height)
         }
         .ignoresSafeArea(edges: .vertical)
-        .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true } }
+        .onAppear {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true }
+            if startInSettings { showSettings = true }
+        }
     }
 
     private func close() {
@@ -511,6 +525,53 @@ struct HelixSlideCard: View {
     }
 
     private var panel: some View {
+        ZStack {
+            mainPage
+            if showSettings {
+                settingsPage
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1)
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.88), value: showSettings)
+    }
+
+    /// A second card laid over the first: the app's full settings, with a way back.
+    private var settingsPage: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Button { showSettings = false } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
+                        Text(app.helixName).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).frame(height: 32)
+                    .background(.white.opacity(0.1), in: Capsule())
+                }
+                .buttonStyle(HelixPressStyle())
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 58)
+            Text("App settings")
+                .font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
+            NavigationStack {
+                LCAppSettingsView(model: app)
+                    .toolbar(.hidden, for: .navigationBar)
+                    .background(Self.panelColor)
+            }
+            .scrollContentBackground(.hidden)
+            .tint(Helix.cream)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Self.panelColor)
+        .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.08)).frame(width: 1) }
+        .shadow(color: .black.opacity(0.5), radius: 20, x: -6)
+    }
+
+    private var mainPage: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 header
@@ -530,7 +591,7 @@ struct HelixSlideCard: View {
                     .buttonStyle(HelixPressStyle())
                     .foregroundStyle(Helix.ink)
                     .background(Helix.cream, in: Capsule())
-                    Button(action: { close(); onSettings() }) {
+                    Button(action: { showSettings = true }) {
                         Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white).frame(width: 46, height: 46)
                             .background(.white.opacity(0.12), in: Circle())

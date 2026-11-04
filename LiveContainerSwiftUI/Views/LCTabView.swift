@@ -22,12 +22,21 @@ struct LCTabView: View {
     let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
     
     private func helixPage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(spacing: 0) {
-            HelixTopBar(tab: $sharedModel.selectedTab) { EmptyView() }
-                .padding(.bottom, 8)
+        ZStack(alignment: .top) {
             content()
+                .contentMargins(.top, 128, for: .scrollContent)
+                .ignoresSafeArea(edges: .top)
+            HelixTopBar(tab: $sharedModel.selectedTab) { EmptyView() }
+                .padding(.bottom, 16)
+                .background {
+                    // Content scrolls under the header, so it needs a soft backing to read.
+                    LinearGradient(stops: [.init(color: Helix.ink.opacity(0.92), location: 0), .init(color: Helix.ink.opacity(0.7), location: 0.75),
+                                           .init(color: Helix.ink.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                }
         }
-        .background(HelixBackdrop(seed: "Settings"))
+        .background(Helix.ink.ignoresSafeArea())
         .transition(.opacity)
     }
 

@@ -105,8 +105,9 @@ struct LCAppSettingsView: View {
                     }
                 }
             } header: {
-                Text("lc.common.data".loc)
-            }
+                Text("lc.common.data".loc).helixHeader()
+        }
+.listRowBackground(Helix.panel)
             
             Section {
                 List{
@@ -139,8 +140,9 @@ struct LCAppSettingsView: View {
                 }
                 
             } header: {
-                Text("lc.common.container".loc)
-            }
+                Text("lc.common.container".loc).helixHeader()
+        }
+.listRowBackground(Helix.panel)
             
             
             Section {
@@ -219,6 +221,7 @@ struct LCAppSettingsView: View {
                     }
                 
             }
+.listRowBackground(Helix.panel)
 
             Section {
                 Toggle(isOn: $model.uiIsLocked) {
@@ -243,6 +246,7 @@ struct LCAppSettingsView: View {
                         .transition(.opacity.combined(with: .slide))
                 }
             }
+.listRowBackground(Helix.panel)
             
             if #available(iOS 16.0, *) {
                 Section {
@@ -254,6 +258,7 @@ struct LCAppSettingsView: View {
                         Text("lc.appBanner.multitask".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
             }
             
             Section {
@@ -302,6 +307,7 @@ struct LCAppSettingsView: View {
                     
                 }
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 Toggle(isOn: $model.uiFixFilePickerNew) {
@@ -314,10 +320,11 @@ struct LCAppSettingsView: View {
                     Text("lc.appSettings.useLCBundleId".loc)
                 }
             } header: {
-                Text("lc.appSettings.fixes".loc)
-            } footer: {
+                Text("lc.appSettings.fixes".loc).helixHeader()
+        } footer: {
                 Text("lc.appSettings.useLCBundleIdDesc".loc)
             }
+.listRowBackground(Helix.panel)
             
             if SharedModel.isPhone {
                 Section {
@@ -329,6 +336,7 @@ struct LCAppSettingsView: View {
                         Text("lc.apppSettings.orientationLock".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
             }
             
             Section {
@@ -349,6 +357,7 @@ struct LCAppSettingsView: View {
             } footer: {
                 Text("lc.appSettings.hideLiveContainerDesc".loc)
             }
+.listRowBackground(Helix.panel)
             
             if #available(iOS 16.0, *) {
                 Section {
@@ -358,6 +367,7 @@ struct LCAppSettingsView: View {
                 } footer: {
                     Text("lc.appSettings.classicModeDesc".loc)
                 }
+.listRowBackground(Helix.panel)
             }
             
             Section {
@@ -367,6 +377,7 @@ struct LCAppSettingsView: View {
             } footer: {
                 Text("lc.appSettings.fspoofSDKVersionDesc".loc)
             }
+.listRowBackground(Helix.panel)
 
             
             Section {
@@ -376,6 +387,7 @@ struct LCAppSettingsView: View {
             } footer: {
                 Text("lc.appSettings.fixFilePickerDesc".loc)
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 Button("lc.appSettings.forceSign".loc) {
@@ -385,6 +397,7 @@ struct LCAppSettingsView: View {
             } footer: {
                 Text("lc.appSettings.forceSignDesc".loc)
             }
+.listRowBackground(Helix.panel)
             
             Section {
                 HStack {
@@ -400,8 +413,9 @@ struct LCAppSettingsView: View {
                         .foregroundStyle(.gray)
                 }
             } header: {
-                Text("lc.common.statistics")
-            }
+                Text("lc.common.statistics").helixHeader()
+        }
+.listRowBackground(Helix.panel)
 
         }
         .navigationTitle(appInfo.displayName())

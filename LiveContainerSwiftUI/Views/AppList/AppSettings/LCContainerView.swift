@@ -93,6 +93,7 @@ struct LCContainerView : View {
                 } footer: {
                     Text("lc.container.defaultContainerDesc".loc)
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     Toggle(isOn: $container.spoofIdentifierForVendor) {
@@ -113,6 +114,7 @@ struct LCContainerView : View {
                         }
                     }
                 }
+.listRowBackground(Helix.panel)
 
                 Section {
                     if inUse {
@@ -154,6 +156,7 @@ struct LCContainerView : View {
                         
                     }
                 }
+.listRowBackground(Helix.panel)
             } else {
                 Section {
                     if container.bookmarkResolved {
@@ -163,6 +166,7 @@ struct LCContainerView : View {
                     }
 
                 }
+.listRowBackground(Helix.panel)
                 
                 Section {
                     Button(role:.destructive) {
@@ -171,6 +175,7 @@ struct LCContainerView : View {
                         Text("lc.container.removeContainer".loc)
                     }
                 }
+.listRowBackground(Helix.panel)
             }
         }
         .navigationTitle(container.name)

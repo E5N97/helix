@@ -101,8 +101,8 @@ struct LCSettingsView: View {
                         }
 
                     } header: {
-                        Text("lc.settings.jitLess".loc)
-                    } footer: {
+                        Text("lc.settings.jitLess".loc).helixHeader()
+        } footer: {
                         Text("lc.settings.jitLessDesc".loc)
                     }
 .listRowBackground(Helix.panel)
@@ -127,8 +127,8 @@ struct LCSettingsView: View {
                         Text("StikDebug").foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("JIT")
-                } footer: {
+                    Text("JIT").helixHeader()
+        } footer: {
                     Text("Helix opens StikDebug to enable JIT. Each app can pick its script in the app's settings; Universal is the default.")
                 }
 .listRowBackground(Helix.panel)
@@ -156,8 +156,8 @@ struct LCSettingsView: View {
                     }
                     
                 } header: {
-                    Text("lc.settings.interface".loc)
-                } footer: {
+                    Text("lc.settings.interface".loc).helixHeader()
+        } footer: {
                     Text("lc.settings.dynamicColors.desc".loc)
                 }
 .listRowBackground(Helix.panel)
@@ -166,8 +166,8 @@ struct LCSettingsView: View {
                         Text("lc.settings.FrameIcon".loc)
                     }
                 } header: {
-                    Text("lc.common.miscellaneous".loc)
-                } footer: {
+                    Text("lc.common.miscellaneous".loc).helixHeader()
+        } footer: {
                     Text("lc.settings.FrameIconDesc".loc)
                 }
 .listRowBackground(Helix.panel)
@@ -254,8 +254,8 @@ struct LCSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("lc.settings.about".loc)
-                } footer: {
+                    Text("lc.settings.about".loc).helixHeader()
+        } footer: {
                     Text("lc.settings.warning".loc)
                 }
 .listRowBackground(Helix.panel)
@@ -323,8 +323,8 @@ struct LCSettingsView: View {
                         }
                         .disabled(NSClassFromString("FLEXManager") == nil)
                     } header: {
-                        Text("Developer Settings")
-                    } footer: {
+                        Text("Developer Settings").helixHeader()
+        } footer: {
                         Text("lc.settings.injectLCItselfDesc".loc)
                     }
 .listRowBackground(Helix.panel)
@@ -332,6 +332,8 @@ struct LCSettingsView: View {
             }
             .navigationBarTitle("lc.tabView.settings".loc)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .background { HelixBackdrop(seed: "Settings") }
             .alert("lc.common.error".loc, isPresented: $errorShow){
             } message: {
                 Text(errorInfo)
@@ -399,7 +401,6 @@ struct LCSettingsView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .scrollContentBackground(.hidden)
-        .background(HelixBackdrop(seed: "Settings"))
         .sheet(isPresented: $showTweaks) { LCTweaksView() }
         .onAppear() {
             if !isViewAppeared {
