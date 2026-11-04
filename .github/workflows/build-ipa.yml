@@ -2,11 +2,11 @@ name: Build unsigned IPA
 
 # Builds an unsigned Helix.ipa. Install it with SideStore or AltStore, which re-sign
 # it with your own Apple ID. Push a tag like v1.0.0 and the IPA is attached to a release,
-# with RELEASE_NOTES.md as its description.
+# with RELEASE_NOTES.md as its description. Needs a runner with an Xcode that has the
+# iOS 27 SDK; if there isn't one, build locally (see the README) and attach the IPA by hand.
 
 on:
   push:
-    branches: [ main ]
     tags: [ "v*" ]
   workflow_dispatch:
 
