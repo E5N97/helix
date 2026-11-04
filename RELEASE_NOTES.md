@@ -1,4 +1,39 @@
-## Helix 1.1.1
+## Helix 1.2
+
+Helix now checks itself. It tells you when something is wrong, in plain English, and shows you the button that fixes it.
+
+### New
+
+- **Setup and health.** On launch (and whenever you come back to Helix) it checks the shared app group, your
+  SideStore certificate, the multitask helper, StikDebug and Helix's own signing. Anything broken shows as a banner
+  on the Library with a one-tap fix, and the setup card opens by itself the first time something is wrong. Helix also
+  moves a certificate imported by an older build to where multitasking can read it.
+- **Launch log, in plain English.** Each app has a launch log (its card, **Launch log**). Known failures are
+  explained instead of shown as raw errors, for example "JIT-less mode isn't set up", with a button that fixes it. Problems
+  are caught before the app starts.
+- **Copy diagnostics.** One tap copies your iOS version, device model, Helix version and build, entitlements,
+  certificate state and recent launches. Your team ID, device ID and Apple ID are left out, so it is safe to paste
+  into a bug report.
+- **Device and memory.** RAM, memory available to Helix right now, temperature, battery, Low Power Mode, and whether
+  the increased-memory entitlements were granted to this install.
+- **Signing watcher.** Settings shows how many days this install of Helix has left, and can remind you a day and a few
+  hours before it expires.
+- **Cover art.** Pick your own picture for any app from Photos; it replaces the icon across the Library.
+- **Collections.** Put apps into named shelves (Emulators, Ports, Tools) that appear above **All apps**.
+- **iPad.** Bigger tiles and hero, **Cmd+F** search, **Cmd+,** Settings, **Cmd+1** Library, and you can drop IPA
+  files straight onto the Library to install them.
+
+### Fixed
+
+- The Tweaks card's title is no longer cut off at the left edge.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**). Your apps, data and certificate stay.
+
+---
+
+### Helix 1.1.1
 
 A small update to 1.1: a few interface fixes, and the version number in the app is now always correct.
 

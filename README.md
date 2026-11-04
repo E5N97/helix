@@ -49,6 +49,9 @@ run in it.
   as old-fashioned pages. Settings are pruned to what matters; the rarely used ones sit under **Advanced**.
 - **Built for iOS and iPadOS 27.** The host is marked as a game and allowed to run at 120 Hz, so the apps inside get
   that too.
+- **Setup and health.** Helix checks its own setup on launch and explains problems in plain English with a one-tap
+  fix; per-app launch logs, a redacted **Copy diagnostics**, a Device and memory card, and a signing-expiry watcher.
+- **Cover art and collections.** Your own picture for any app, and named shelves to group them.
 - **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate
   from SideStore, multitasking windows, tweaks, locked and hidden apps.
 
