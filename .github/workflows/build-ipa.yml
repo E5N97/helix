@@ -1,58 +1,83 @@
-name: Build unsigned IPA
+name: Build and release IPA
 
-# Builds an unsigned Helix.ipa. Install it with SideStore or AltStore, which re-sign
-# it with your own Apple ID. Push a tag like v1.0.0 and the IPA is attached to a release,
-# with RELEASE_NOTES.md as its description. Needs a runner with an Xcode that has the
-# iOS 27 SDK; if there isn't one, build locally (see the README) and attach the IPA by hand.
+# Push a version tag (git tag v1.2.0 && git push origin v1.2.0) and this builds Helix.ipa,
+# checks it contains nothing personal, and publishes the GitHub release with the top section
+# of RELEASE_NOTES.md as its description. "Run workflow" does the same for a tag you name.
+#
+# It runs on a self-hosted Mac because the iOS 27 SDK isn't on GitHub's hosted runners.
+# The workflow only ever runs for tags and manual runs, never for pull requests.
 
 on:
   push:
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and release, e.g. v1.2.0"
+        required: true
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: macos-latest
+  release:
+    runs-on: [ self-hosted, macOS, ARM64 ]
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           submodules: recursive
 
-      - name: Pick the newest Xcode
-        run: |
-          ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
-          xcodebuild -version
+      - name: Xcode
+        run: xcodebuild -version
 
-      # Don't turn signing off: the project ad-hoc signs, which is what embeds Helix's entitlements
-      # (the shared app group, get-task-allow, keychain groups). SideStore keeps them when it
-      # re-signs with your Apple ID. Without them, JIT-less mode and multitasking can't work.
+      # Signing stays as the project has it (ad-hoc): that embeds the entitlements, the shared
+      # app group above all. The prefix maps keep this machine's paths out of the binaries.
       - name: Archive
         run: |
           set -o pipefail
+          rm -rf archive.xcarchive
           xcodebuild archive \
             -project LiveContainer.xcodeproj -scheme LiveContainer \
-            -archivePath archive -sdk iphoneos -arch arm64 -configuration Release
+            -archivePath archive -sdk iphoneos -arch arm64 -configuration Release \
+            "OTHER_CFLAGS=\$(inherited) -ffile-prefix-map=$GITHUB_WORKSPACE=/src -ffile-prefix-map=$HOME=/home" \
+            "OTHER_CPLUSPLUSFLAGS=\$(inherited) -ffile-prefix-map=$GITHUB_WORKSPACE=/src -ffile-prefix-map=$HOME=/home" \
+            "OTHER_SWIFT_FLAGS=\$(inherited) -file-prefix-map $GITHUB_WORKSPACE=/src -file-prefix-map $HOME=/home" \
+            DEBUG_INFORMATION_FORMAT=dwarf
 
       - name: Package IPA
         run: |
+          rm -rf Payload Helix.ipa
           mkdir Payload
           cp -R archive.xcarchive/Products/Applications/*.app Payload/
           zip -qry Helix.ipa Payload -x "._*" -x ".DS_Store"
           ls -lh Helix.ipa
+
+      - name: Check the entitlements are embedded
+        run: |
+          codesign -d --entitlements - Payload/*.app 2>&1 | grep -q "group.com.SideStore.SideStore" \
+            || { echo "The app group entitlement is missing: JIT-less mode and multitasking would break."; exit 1; }
+
+      # Fail the release if anything personal got in: this machine's user name or home path.
+      - name: Check nothing personal is inside
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            if strings -a "$f" 2>/dev/null | grep -E "/Users/|$USER" | grep -v -E "github\.com/" | grep -q .; then
+              echo "Personal data found in: $f"; bad=1
+            fi
+          done < <(find Payload -type f)
+          [ "$bad" = 0 ] || exit 1
+          echo "Clean."
 
       - uses: actions/upload-artifact@v4
         with:
           name: Helix.ipa
           path: Helix.ipa
 
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish the release
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" Helix.ipa \
-            --title "Helix ${GITHUB_REF_NAME#v}" \
-            --notes-file RELEASE_NOTES.md
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish_release.py "$TAG" Helix.ipa RELEASE_NOTES.md

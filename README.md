@@ -98,7 +98,8 @@ all, and without them JIT-less mode and multitasking can't work.
 
 The `.app` ends up in `build/Helix.xcarchive/Products/Applications/`; zip it inside a `Payload` folder to make an
 IPA. SideStore re-signs the IPA with your Apple ID when you install it. GitHub Actions builds the
-release IPA the same way (`.github/workflows/build-ipa.yml`).
+release IPA the same way, on a Mac registered as the repo's runner (`.github/workflows/build-ipa.yml`; see
+`docs/RELEASING.md`).
 
 ## Licence and credits
 
