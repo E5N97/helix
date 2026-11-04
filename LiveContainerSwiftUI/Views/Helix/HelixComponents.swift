@@ -490,6 +490,9 @@ struct HelixSlideCard: View {
     @State private var notice: String?
     @State private var namingProfile = false
     @State private var showLog = false
+    @State private var addingFiles = false
+    @State private var namingSave = false
+    @State private var saveName = ""
     @State private var coverItem: PhotosPickerItem?
     @State private var namingCollection = false
     @State private var collectionName = ""
@@ -653,6 +656,9 @@ struct HelixSlideCard: View {
                 }
 
                 infoTiles
+                if let line = HelixAppStats.summary(for: app.appInfo.relativeBundlePath ?? app.helixId) {
+                    Text(line).font(.caption).foregroundStyle(.white.opacity(0.55)).id(launchLog.entries.count)
+                }
 
                 Helix.caption("Launch").padding(.top, 6)
                 VStack(spacing: 0) {
@@ -729,6 +735,12 @@ struct HelixSlideCard: View {
                         Divider().overlay(.white.opacity(0.08))
                     }
                     actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
                               lastFailed ? "Launch log (last launch failed)" : "Launch log",
@@ -811,6 +823,22 @@ struct HelixSlideCard: View {
                 } else { notice = "That picture couldn't be used." }
                 coverItem = nil
             }
+        }
+        .fileImporter(isPresented: $addingFiles, allowedContentTypes: [.item, .folder, .zip], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            guard let container = app.uiSelectedContainer else { notice = "Open the app once first, so it has a data folder."; return }
+            do {
+                let n = try HelixFiles.add(urls, to: container)
+                notice = n == 0 ? "Nothing was added." : "Added \(n) item\(n == 1 ? "" : "s") to the app's Documents folder."
+            } catch { notice = error.localizedDescription }
+        }
+        .alert("New save profile", isPresented: $namingSave) {
+            TextField("Name", text: $saveName)
+            Button("Empty") { makeSave(copy: false) }
+            Button("Copy of current") { makeSave(copy: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("A separate set of saves for this app. Switch between them under Data container.")
         }
         .alert("New collection", isPresented: $namingCollection) {
             TextField("Name", text: $collectionName)
@@ -934,6 +962,15 @@ struct HelixSlideCard: View {
         Toggle(isOn: isOn) { Text(title).foregroundStyle(.white) }
             .tint(Helix.cream)
             .padding(.horizontal, 16).frame(minHeight: 52)
+    }
+
+    private func makeSave(copy: Bool) {
+        let name = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try HelixSaves.add(to: app, name: name.isEmpty ? "Profile \(app.uiContainers.count + 1)" : name,
+                               copyingFrom: copy ? app.uiSelectedContainer : nil)
+            notice = "Save profile added and selected."
+        } catch { notice = error.localizedDescription }
     }
 
     private var lastFailed: Bool {

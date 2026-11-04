@@ -40,6 +40,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State var didAppear = false
     // ipa choosing stuff
     @State var choosingIPA = false
+    @State private var safeOffer: LCAppModel?
     @State var errorShow = false
     @State var errorInfo = ""
     
@@ -349,6 +350,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
             .opacity(0).frame(width: 0, height: 0).allowsHitTesting(false)
         }
+        .alert("\(safeOffer?.helixName ?? "This app") keeps failing", isPresented: Binding(get: { safeOffer != nil }, set: { if !$0 { safeOffer = nil } })) {
+            Button("Launch in safe mode") {
+                if let app = safeOffer { HelixSafeLaunch.begin(app); launchApp(app, skipSafeCheck: true) }
+            }
+            Button("Launch normally") {
+                if let app = safeOffer { HelixAppStats.clearStreak(app.appInfo.relativeBundlePath ?? app.helixId); launchApp(app, skipSafeCheck: true) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.")
+        }
+        .onChange(of: sharedModel.requestAddApp) { _, want in
+            if want { choosingIPA = true; sharedModel.requestAddApp = false }
+        }
         .dropDestination(for: URL.self) { urls, _ in
             let ipas = urls.filter { ["ipa", "tipa"].contains($0.pathExtension.lowercased()) }
             guard !ipas.isEmpty else { return false }
@@ -650,7 +665,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
     }
 
-    func launchApp(_ app: LCAppModel) {
+    func launchApp(_ app: LCAppModel, skipSafeCheck: Bool = false) {
         if let folder = app.uiSelectedContainer?.folderName, MultitaskManager.isUsing(container: folder) {
             var found = MultitaskWindowManager.openExistingAppWindow(dataUUID: folder)
             if !found { found = MultitaskDockManager.shared.bringMultitaskViewToFront(uuid: folder) }
@@ -666,6 +681,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     return
                 }
             }
+            if !skipSafeCheck, HelixSafeLaunch.shouldOffer(app) {
+                safeOffer = app
+                return
+            }
             let multitask = app.shouldLaunchInMultitaskMode
             let mode = multitask ? "multitask" : "classic"
             HelixLaunchLog.shared.record(app: app, mode: mode, ok: true)
@@ -679,7 +698,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 HelixRecents.mark(app.helixId)
                 HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
+                let began = Date()
                 try await app.runApp()
+                HelixAppStats.started(app.appInfo.relativeBundlePath ?? app.helixId, seconds: -began.timeIntervalSinceNow)
             } catch {
                 let text = error.localizedDescription
                 HelixLaunchLog.shared.markLastFailed(text)

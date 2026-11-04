@@ -61,6 +61,7 @@ class SharedModel: ObservableObject {
     @Published var isJITModalOpen = false
     @Published var panel: HelixPanel?
     @Published var pendingIssue: HelixIssue?
+    @Published var requestAddApp = false
     
     @Published var enableMultipleWindow = false
 
@@ -298,7 +299,7 @@ extension NSNotification {
 
 /// Full-height cards opened from Settings.
 public enum HelixPanel: String, Identifiable {
-    case storage, data, legal, diagnose, multitask, tweaks, health, device
+    case storage, data, legal, diagnose, multitask, tweaks, health, device, backups, welcome
     public var id: String { rawValue }
     var title: String {
         switch self {
@@ -310,6 +311,8 @@ public enum HelixPanel: String, Identifiable {
         case .tweaks: "Tweaks"
         case .health: "Setup and health"
         case .device: "Device and memory"
+        case .backups: "Backups"
+        case .welcome: "Get started"
         }
     }
 }

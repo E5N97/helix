@@ -99,11 +99,7 @@ enum HelixBackup {
             try? fm.removeItem(at: target)
             try? fm.moveItem(at: zip, to: target)
         }
-        // keep the newest three
-        let files = ((try? fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: [.creationDateKey])) ?? [])
-            .sorted { ((try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) >
-                      ((try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
-        for old in files.dropFirst(3) { try? fm.removeItem(at: old) }
+        prune()
     }
 
     static func share(_ url: URL) {

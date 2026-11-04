@@ -65,6 +65,8 @@ struct LCTabView: View {
                     case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
                     case .health: HelixHealthView()
                     case .device: HelixDeviceView()
+                    case .backups: HelixBackupsView()
+                    case .welcome: HelixWelcomeView()
                     }
                 }
                 .id(panel.id)
@@ -82,7 +84,10 @@ struct LCTabView: View {
             Text(sharedModel.pendingIssue?.advice ?? "")
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await HelixHealth.shared.run() } }
+            if phase == .active {
+                HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: false)
+                Task { await HelixHealth.shared.run() }
+            }
         }
         .overlay { HelixJITCard() }
         .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)
@@ -137,7 +142,12 @@ struct LCTabView: View {
             closeDuplicatedWindow()
             checkLastLaunchError()
             await HelixHealth.shared.run()
-            if !UserDefaults.standard.bool(forKey: "helix.setupShown"), HelixHealth.shared.overall == .fail {
+            HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: true)
+            if !UserDefaults.standard.bool(forKey: "helix.welcomeShown") {
+                // First run: the three-step guide.
+                UserDefaults.standard.set(true, forKey: "helix.welcomeShown")
+                sharedModel.panel = .welcome
+            } else if !UserDefaults.standard.bool(forKey: "helix.setupShown"), HelixHealth.shared.overall == .fail {
                 // First time something is wrong: open the setup assistant once.
                 UserDefaults.standard.set(true, forKey: "helix.setupShown")
                 sharedModel.panel = .health

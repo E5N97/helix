@@ -87,6 +87,31 @@ struct LCSettingsView: View {
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
+                    Button {
+                        sharedModel.panel = .backups
+                    } label: {
+                        HStack {
+                            Label("Backups", systemImage: "externaldrive.badge.timemachine")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
+                        sharedModel.panel = .welcome
+                    } label: {
+                        HStack {
+                            Label("Setup guide", systemImage: "list.number")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let days = HelixSigning.daysLeft, days <= 2 {
+                        Button {
+                            HelixFix.openSideStore.perform()
+                        } label: {
+                            Label("Refresh Helix in SideStore", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
                     Toggle("Remind me before Helix expires", isOn: $expiryReminders)
                         .onChange(of: expiryReminders) { _, on in
                             Task { if await !HelixSigning.setReminders(on) { expiryReminders = false } }

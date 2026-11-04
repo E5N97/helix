@@ -61,7 +61,10 @@ struct HelixHealthView: View {
 
                 HStack(spacing: 10) {
                     pill("arrow.clockwise", "Check again") { Task { await health.run() } }
-                    pill(copied ? "checkmark" : "doc.on.doc", copied ? "Copied" : "Copy diagnostics") {
+                    pill("square.and.arrow.up", "Share report") {
+                        Task { if let url = await health.reportFile() { HelixBackup.share(url) } }
+                    }
+                    pill(copied ? "checkmark" : "doc.on.doc", copied ? "Copied" : "Copy") {
                         Task {
                             UIPasteboard.general.string = await health.diagnostics()
                             copied = true
@@ -153,6 +156,8 @@ struct HelixDeviceView: View {
                     ("Low Power Mode", HelixDevice.lowPower ? "On" : "Off"),
                 ])
 
+                headroom
+
                 VStack(alignment: .leading, spacing: 8) {
                     Helix.caption("Memory permissions")
                     VStack(spacing: 0) {
@@ -181,6 +186,32 @@ struct HelixDeviceView: View {
             .padding(.horizontal, 22).padding(.bottom, 40)
         }
         .onReceive(timer) { _ in tick += 1 }
+    }
+
+    /// How much of this device's memory Helix can still use. Low headroom is what usually kills an emulator.
+    private var headroom: some View {
+        let ram = Double(max(HelixDevice.ramBytes, 1))
+        let free = Double(HelixDevice.availableBytes)
+        let share = min(1, max(0, free / ram))
+        let tone: Color = free < 800_000_000 ? .red : (free < 1_800_000_000 ? .orange : Helix.ready)
+        return VStack(alignment: .leading, spacing: 8) {
+            Helix.caption("Memory headroom")
+            VStack(alignment: .leading, spacing: 10) {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.1))
+                        Capsule().fill(tone).frame(width: max(8, g.size.width * share))
+                    }
+                }
+                .frame(height: 10)
+                Text(free < 800_000_000 ? "Very low. Close other apps before starting anything heavy."
+                     : free < 1_800_000_000 ? "Getting tight. Heavy emulators may be closed by iOS."
+                     : "Plenty of room.")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.7))
+            }
+            .padding(16)
+            .background(panelBackground())
+        }
     }
 
     private func section(_ title: String, _ rows: [(String, String)]) -> some View {

@@ -35,12 +35,13 @@ enum HelixStatus {
 
 /// What the "Fix" button does. Most problems can only be fixed in SideStore, so most fixes take you there or explain how.
 enum HelixFix {
-    case importCertificate, getStikDebug
+    case importCertificate, getStikDebug, openSideStore
 
     var title: String {
         switch self {
         case .importCertificate: "Go to Settings"
         case .getStikDebug: "Get StikDebug"
+        case .openSideStore: "Open SideStore"
         }
     }
 
@@ -51,6 +52,8 @@ enum HelixFix {
             DataManager.shared.model.selectedTab = .settings
         case .getStikDebug:
             UIApplication.shared.open(URL(string: "https://github.com/StikDebug/StikDebug")!)
+        case .openSideStore:
+            UIApplication.shared.open(URL(string: "sidestore://")!)
         }
     }
 }
@@ -145,6 +148,8 @@ final class HelixLaunchLog: ObservableObject {
     }
 
     func record(app: LCAppModel, mode: String, ok: Bool, message: String? = nil) {
+        let appKey = app.appInfo.relativeBundlePath ?? app.helixId
+        HelixAppStats.opened(appKey, previousOK: entries.first { $0.appKey == appKey }?.ok ?? true)
         entries.insert(HelixLaunchEntry(date: Date(), appKey: app.appInfo.relativeBundlePath ?? app.helixId, appName: app.helixName,
                                         mode: mode, jit: app.uiIsJITNeeded, ok: ok, message: message), at: 0)
         if entries.count > 200 { entries.removeLast(entries.count - 200) }
@@ -163,11 +168,13 @@ final class HelixLaunchLog: ObservableObject {
             return
         }
         entries.insert(HelixLaunchEntry(date: Date(), appKey: key, appName: name, mode: "classic", jit: false, ok: false, message: message), at: 0)
+        HelixAppStats.failed(key)
         persist()
     }
 
     func markLastFailed(_ message: String) {
         guard !entries.isEmpty else { return }
+        if entries[0].ok { HelixAppStats.failed(entries[0].appKey) }
         entries[0].ok = false
         entries[0].message = message
         persist()
@@ -412,10 +419,10 @@ final class HelixHealth: ObservableObject {
             let date = DateFormatter.localizedString(from: expiry, dateStyle: .medium, timeStyle: .short)
             if days <= 0 {
                 list.append(HelixCheck(id: "sign", title: "Helix signing", status: .fail,
-                                       detail: "Expired on \(date). Refresh Helix in SideStore.", fix: nil))
+                                       detail: "Expired on \(date). Open SideStore (with its VPN on) and refresh Helix.", fix: .openSideStore))
             } else if days <= 2 {
                 list.append(HelixCheck(id: "sign", title: "Helix signing", status: .warn,
-                                       detail: "Expires \(days == 1 ? "within a day" : "in \(days) days") (\(date)). Refresh it in SideStore.", fix: nil))
+                                       detail: "Expires \(days == 1 ? "within a day" : "in \(days) days") (\(date)). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.", fix: .openSideStore))
             } else {
                 list.append(HelixCheck(id: "sign", title: "Helix signing", status: .ok,
                                        detail: "Expires in \(days) days (\(date)).", fix: nil))
@@ -459,6 +466,20 @@ final class HelixHealth: ObservableObject {
     }
 
     // MARK: Diagnostics
+
+    /// Diagnostics plus the full launch log, as a file to attach to a GitHub issue.
+    func reportFile() async -> URL? {
+        var text = await diagnostics()
+        text += "\n\nLaunch log (last 30)\n"
+        for e in HelixLaunchLog.shared.entries.prefix(30) {
+            let when = DateFormatter.localizedString(from: e.date, dateStyle: .short, timeStyle: .medium)
+            text += "\(when) · \(e.appName) · \(e.mode)\(e.jit ? " · JIT" : "") · \(e.ok ? "started" : "FAILED")\(e.message.map { "\n    " + $0 } ?? "")\n"
+        }
+        if let team = LCSharedUtils.teamIdentifier(), !team.isEmpty { text = text.replacingOccurrences(of: team, with: "<team>") }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Helix-report.txt")
+        do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { return nil }
+        return url
+    }
 
     /// A report safe to paste into an issue: no UDID, no team ID, no Apple ID.
     func diagnostics() async -> String {
