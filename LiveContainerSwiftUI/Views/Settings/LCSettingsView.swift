@@ -59,6 +59,10 @@ struct LCSettingsView: View {
         NavigationView {
             Form {
                 Section {
+                    HelixStorageSummary()
+                }
+                .listRowBackground(Helix.panel)
+                Section {
                     Button {
                         showTweaks = true
                     } label: {
@@ -120,18 +124,7 @@ struct LCSettingsView: View {
 .listRowBackground(Helix.panel)
                 }
                 
-                Section {
-                    HStack {
-                        Text("JIT provider")
-                        Spacer()
-                        Text("StikDebug").foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("JIT").helixHeader()
-        } footer: {
-                    Text("Helix opens StikDebug to enable JIT. Each app can pick its script in the app's settings; Universal is the default.")
-                }
-.listRowBackground(Helix.panel)
+                
                 
                 
                 

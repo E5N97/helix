@@ -119,15 +119,7 @@ struct LCAppSettingsView: View {
             
             
             Section {
-                Toggle(isOn: $model.uiIsJITNeeded) {
-                    Text("lc.appSettings.launchWithJit".loc)
-                }
-                .disabled(model.uiIs32bit)
                 if model.uiIsJITNeeded, !model.uiIs32bit {
-                    Picker("StikDebug script", selection: Binding(get: { model.jitScript }, set: { model.jitScript = $0 })) {
-                        ForEach(HelixJITScript.allCases) { Text($0.title).tag($0) }
-                    }
-                    Text(model.jitScript.detail).font(.footnote).foregroundStyle(.secondary)
                     HStack {
                         Text("Custom script")
                         Spacer()
@@ -178,13 +170,7 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
 
-                    if #available(iOS 26.0, *), model.uiIsJITNeeded {
-                        Text("lc.appSettings.launchWithJitDesc".loc + "\n" + "lc.appSettings.jit26.scriptDesc".loc)
-
-                    } else {
-                        Text("lc.appSettings.launchWithJitDesc".loc)
-                    }
-                
+                    Text("Optional: use your own JavaScript instead of the StikDebug script chosen on the app\'s card.")
             }
 .listRowBackground(Helix.panel)
 
@@ -297,23 +283,7 @@ struct LCAppSettingsView: View {
             }
             .listRowBackground(Helix.panel)
 
-            Section {
-                HStack {
-                    Text("lc.appList.sort.lastLaunched".loc)
-                    Spacer()
-                    Text(formatDate(date: appInfo.lastLaunched))
-                        .foregroundStyle(.gray)
-                }
-                HStack {
-                    Text("lc.appList.sort.installationDate".loc)
-                    Spacer()
-                    Text(formatDate(date: appInfo.installationDate))
-                        .foregroundStyle(.gray)
-                }
-            } header: {
-                Text("lc.common.statistics").helixHeader()
-        }
-.listRowBackground(Helix.panel)
+            
 
         }
         .navigationTitle(appInfo.displayName())

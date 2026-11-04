@@ -189,7 +189,17 @@ struct HelixBackdrop: View {
 /// crisp icon on top, and the title, status and Play at the bottom.
 struct HelixHero: View {
     @ObservedObject var app: LCAppModel
+    @ObservedObject private var stats = HelixStats.shared
     let onPlay: () -> Void
+
+    private var subline: String {
+        var parts: [String] = []
+        if let v = app.appInfo.version() { parts.append("v\(v)") }
+        if let size = stats.sizes[app.helixId], size.total > 0 { parts.append(HelixStats.bytes(size.total)) }
+        if let ago = HelixStats.ago(app.appInfo.lastLaunched) { parts.append("played \(ago)") }
+        else { parts.append("not played yet") }
+        return parts.joined(separator: " · ")
+    }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -227,7 +237,7 @@ struct HelixHero: View {
                         .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
                 }
                 Text(app.helixName).font(.system(size: 30, weight: .bold)).foregroundStyle(.white).lineLimit(2)
-                Text(app.appInfo.version().map { "Version \($0)" } ?? app.appInfo.bundleIdentifier() ?? "")
+                Text(subline)
                     .font(.footnote).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                 Button(action: onPlay) {
                     Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
@@ -245,6 +255,7 @@ struct HelixHero: View {
         }
         .frame(height: 470)
         .animation(.easeOut(duration: 0.3), value: app.helixId)
+        .task(id: app.helixId) { await stats.refresh(app) }
     }
 }
 
@@ -446,6 +457,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
 /// the settings that matter for this app.
 struct HelixSlideCard: View {
     @ObservedObject var app: LCAppModel
+    @ObservedObject private var stats = HelixStats.shared
     let back: String
     let onPlay: () -> Void
     let onFolder: () -> Void
@@ -614,6 +626,8 @@ struct HelixSlideCard: View {
                     .buttonStyle(HelixPressStyle())
                 }
 
+                infoTiles
+
                 Helix.caption("Launch").padding(.top, 6)
                 VStack(spacing: 0) {
                     toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
@@ -666,6 +680,17 @@ struct HelixSlideCard: View {
 
                 Helix.caption("App").padding(.top, 6)
                 VStack(spacing: 0) {
+                    actionRow(stats.favourites.contains(app.helixId) ? "star.fill" : "star",
+                              stats.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites") {
+                        stats.toggleFavourite(app.helixId)
+                    }
+                    Divider().overlay(.white.opacity(0.08))
+                    if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
+                        actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
+                            Task { await stats.clearCache(app) }
+                        }
+                        Divider().overlay(.white.opacity(0.08))
+                    }
                     actionRow("folder", "Open data folder", action: onFolder)
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("square.and.arrow.up", "Back up data") { backUp() }
@@ -699,6 +724,34 @@ struct HelixSlideCard: View {
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
+    }
+
+    private var infoTiles: some View {
+        let size = stats.sizes[app.helixId]
+        let launches = stats.launches[app.helixId] ?? 0
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                statTile(size.map { HelixStats.bytes($0.app) } ?? "…", "App")
+                statTile(size.map { HelixStats.bytes($0.data) } ?? "…", "Data")
+                statTile(size.map { HelixStats.bytes($0.cache) } ?? "…", "Cache")
+            }
+            HStack(spacing: 10) {
+                statTile("\(launches)", launches == 1 ? "Launch" : "Launches")
+                statTile(HelixStats.ago(app.appInfo.lastLaunched) ?? "Never", "Last played")
+                statTile(HelixStats.ago(app.appInfo.installationDate) ?? "—", "Installed")
+            }
+        }
+        .task { await stats.refresh(app) }
+    }
+
+    private func statTile(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1.2).foregroundStyle(.white.opacity(0.5))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var dataContainer: LCContainer? { app.uiSelectedContainer ?? app.uiContainers.first }

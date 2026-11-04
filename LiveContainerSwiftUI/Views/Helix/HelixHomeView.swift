@@ -75,6 +75,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var askDeleteData = false
     @State private var detailApp: LCAppModel?
     @State private var detailStartsInSettings = false
+    @ObservedObject private var helixStats = HelixStats.shared
     @State private var showSearch = false
     @State private var scrolled = false
     
@@ -335,6 +336,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
             .prefix(10).map { $0 }
     }
 
+    private var helixFavourites: [LCAppModel] {
+        filteredApps.filter { HelixStats.shared.favourites.contains($0.helixId) }
+    }
+
     private var helixRunning: [LCAppModel] { filteredApps.filter { $0.isAppRunning } }
 
     @ViewBuilder
@@ -431,6 +436,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                             HelixHero(app: app) { launchApp(app) }
                                 .contentShape(Rectangle())
                                 .onTapGesture { detailApp = app }
+                        }
+                        if !helixFavourites.isEmpty {
+                            HelixShelfView(title: "Favourites", apps: helixFavourites, selectedID: $selectedID,
+                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
                         if !helixRunning.isEmpty {
                             HelixShelfView(title: "Running", apps: helixRunning, selectedID: $selectedID,
@@ -599,31 +608,13 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } label: {
             Label("Settings", systemImage: "gearshape")
         }
-        if let folder = app.uiSelectedContainer?.folderName,
-           let url = URL(string: "shareddocuments://\(LCPath.dataPath.path)/\(folder)") {
-            Button {
-                UIApplication.shared.open(url)
-            } label: {
-                Label("Open data folder", systemImage: "folder")
-            }
+        Button {
+            HelixStats.shared.toggleFavourite(app.helixId)
+        } label: {
+            Label(HelixStats.shared.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites",
+                  systemImage: HelixStats.shared.favourites.contains(app.helixId) ? "star.slash" : "star")
         }
-        if let path = app.appInfo.relativeBundlePath {
-            Button {
-                var s = "helix://livecontainer-launch?bundle-name=\(path)"
-                if let folder = app.uiSelectedContainer?.folderName { s += "&container-folder-name=\(folder)" }
-                UIPasteboard.general.string = s
-            } label: {
-                Label("Copy launch link", systemImage: "link")
-            }
-        }
-        if !app.uiIsShared {
-            Divider()
-            Button(role: .destructive) {
-                uninstallTarget = app
-            } label: {
-                Label("Uninstall", systemImage: "trash")
-            }
-        }
+
     }
 
     func launchApp(_ app: LCAppModel) {
@@ -644,6 +635,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
             do {
                 HelixRecents.mark(app.helixId)
+                HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
                 try await app.runApp()
             } catch {
