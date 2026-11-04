@@ -26,13 +26,15 @@ jobs:
           ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
           xcodebuild -version
 
-      - name: Archive (unsigned)
+      # Don't turn signing off: the project ad-hoc signs, which is what embeds Helix's entitlements
+      # (the shared app group, get-task-allow, keychain groups). SideStore keeps them when it
+      # re-signs with your Apple ID. Without them, JIT-less mode and multitasking can't work.
+      - name: Archive
         run: |
           set -o pipefail
           xcodebuild archive \
             -project LiveContainer.xcodeproj -scheme LiveContainer \
-            -archivePath archive -sdk iphoneos -arch arm64 -configuration Release \
-            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+            -archivePath archive -sdk iphoneos -arch arm64 -configuration Release
 
       - name: Package IPA
         run: |

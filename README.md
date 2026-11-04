@@ -90,12 +90,14 @@ Xcode 27 or later, with the iOS 27 SDK.
 git clone --recursive https://github.com/EhsanWaheed/helix.git
 cd helix
 xcodebuild archive -project LiveContainer.xcodeproj -scheme LiveContainer \
-  -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release \
-  CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+  -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release
 ```
 
+Leave signing as the project has it (ad-hoc): that is what embeds Helix's entitlements, the shared app group above
+all, and without them JIT-less mode and multitasking can't work.
+
 The `.app` ends up in `build/Helix.xcarchive/Products/Applications/`; zip it inside a `Payload` folder to make an
-IPA. The build is unsigned: SideStore signs it with your Apple ID when you install it. GitHub Actions builds the
+IPA. SideStore re-signs the IPA with your Apple ID when you install it. GitHub Actions builds the
 release IPA the same way (`.github/workflows/build-ipa.yml`).
 
 ## Licence and credits
