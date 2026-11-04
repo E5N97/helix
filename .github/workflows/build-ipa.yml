@@ -4,8 +4,8 @@ name: Build and release IPA
 # checks it contains nothing personal, and publishes the GitHub release with the top section
 # of RELEASE_NOTES.md as its description. "Run workflow" does the same for a tag you name.
 #
-# It runs on a self-hosted Mac because the iOS 27 SDK isn't on GitHub's hosted runners.
-# The workflow only ever runs for tags and manual runs, never for pull requests.
+# It runs on GitHub's hosted macOS runners. The newest Xcode on the image is selected below; if the
+# image doesn't have the iOS 27 SDK yet, the build fails at the archive step with a clear error.
 
 on:
   push:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: [ self-hosted, macOS, ARM64 ]
+    runs-on: macos-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -36,8 +36,10 @@ jobs:
           ref: main
           path: tools
 
-      - name: Xcode
-        run: xcodebuild -version
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
+          xcodebuild -version
 
       # Signing stays as the project has it (ad-hoc): that embeds the entitlements, the shared
       # app group above all. The prefix maps keep this machine's paths out of the binaries.
