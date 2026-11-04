@@ -53,7 +53,7 @@ struct LCPath {
 }
 
 class SharedModel: ObservableObject {
-    @Published var selectedTab: LCTabIdentifier = (ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 17, minorVersion: 0, patchVersion: 0)) ? .library : .apps)
+    @Published var selectedTab: LCTabIdentifier = .library
     @Published var deepLink: URL?
     
     @Published var isHiddenAppUnlocked = false

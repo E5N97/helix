@@ -47,7 +47,6 @@ private extension LCAppInfo {
     func icon(isDarkIcon: Bool) -> UIImage? { iconIsDarkIcon(isDarkIcon) }
 }
 
-@available(iOS 17.0, *)
 struct HelixLibraryView: View {
     @EnvironmentObject private var sortManager: LCAppSortManager
     @State private var selectedID: String?
@@ -175,7 +174,6 @@ struct HelixLibraryView: View {
 
 // MARK: - Pieces
 
-@available(iOS 17.0, *)
 struct HelixBackdrop: View {
     let icon: UIImage?
 
@@ -200,7 +198,6 @@ struct HelixBackdrop: View {
     }
 }
 
-@available(iOS 17.0, *)
 struct HelixHero: View {
     @ObservedObject var app: LCAppModel
     let onPlay: () -> Void
@@ -238,7 +235,6 @@ struct HelixHero: View {
     }
 }
 
-@available(iOS 17.0, *)
 struct HelixTile: View {
     @ObservedObject var app: LCAppModel
     let isSelected: Bool
@@ -272,7 +268,6 @@ struct HelixTile: View {
     }
 }
 
-@available(iOS 17.0, *)
 struct HelixCoverFlow: View {
     let apps: [LCAppModel]
     @Binding var selectedID: String?
@@ -325,7 +320,6 @@ struct HelixCoverFlow: View {
     }
 }
 
-@available(iOS 17.0, *)
 struct HelixCoverCard: View {
     @ObservedObject var app: LCAppModel
 
