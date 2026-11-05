@@ -65,7 +65,7 @@ struct LCTabView: View {
                     case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
                     case .health: HelixHealthView()
                     case .device: HelixDeviceView()
-                    case .backups: HelixBackupsView()
+                    case .backups: HelixSaveHistorySettingsView()
                     case .welcome: HelixWelcomeView()
                     case .repair: HelixRepairView()
                     case .usage: HelixUsageView()

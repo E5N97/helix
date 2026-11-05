@@ -69,31 +69,38 @@ private final class HelixInfoBox: @unchecked Sendable {
     init(_ info: LCAppInfo) { self.info = info }
 }
 
-// MARK: - Save snapshots
+// MARK: - Save history (snapshots and older backups, in one place)
 
-/// A copy of an app's data taken before it starts, at most every 30 minutes, newest 3 kept. APFS clones the folder,
-/// so a snapshot costs almost no space until the game changes its files.
+/// Copies of an app's data folder, taken automatically: before you play (at most every 30 minutes, newest 3 kept),
+/// before an update replaces the app, and before you restore one. APFS clones the folder, so a copy is instant and
+/// takes almost no space until the game changes its files.
+///
+/// This is not an emulator save state: it rolls back the game's *files* (saves, settings), it doesn't resume mid-game.
 enum HelixSnapshots {
     static var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "helix.snapshots") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "helix.snapshots") }
     }
-    private static let keep = 3
+    private static let keepPlay = 3
+    private static let keepRestore = 2
     private static let minimumGap: TimeInterval = 30 * 60
+
+    enum Kind: String { case play = "", update = "-before-update", restore = "-before-restore" }
 
     private static let stamp: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"; return f
     }()
 
-    static func folder(for container: LCContainer) -> URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Helix/Snapshots/\(container.folderName)", isDirectory: true)
+    static var root: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Helix/Snapshots", isDirectory: true)
     }
+
+    static func folder(for container: LCContainer) -> URL { root.appendingPathComponent(container.folderName, isDirectory: true) }
 
     struct Snapshot: Identifiable {
         let url: URL
         let date: Date
-        let beforeRestore: Bool
+        let kind: Kind
         var id: URL { url }
     }
 
@@ -101,41 +108,48 @@ enum HelixSnapshots {
         let items = (try? FileManager.default.contentsOfDirectory(at: folder(for: container), includingPropertiesForKeys: nil)) ?? []
         return items.compactMap { url in
             let name = url.lastPathComponent
-            let before = name.hasSuffix("-before-restore")
-            guard let date = stamp.date(from: before ? String(name.dropLast("-before-restore".count)) : name) else { return nil }
-            return Snapshot(url: url, date: date, beforeRestore: before)
+            let kind: Kind = name.hasSuffix(Kind.update.rawValue) ? .update : name.hasSuffix(Kind.restore.rawValue) ? .restore : .play
+            guard let date = stamp.date(from: String(name.dropLast(kind.rawValue.count))) else { return nil }
+            return Snapshot(url: url, date: date, kind: kind)
         }
         .sorted { $0.date > $1.date }
     }
 
-    /// Takes a snapshot unless one was taken in the last 30 minutes (so a crash loop can't push out the good ones).
+    /// Before playing: skipped if one was taken in the last 30 minutes, so a crash loop can't push out the good ones.
     static func takeIfDue(_ container: LCContainer) {
         guard enabled else { return }
-        if let latest = list(container).first, -latest.date.timeIntervalSinceNow < minimumGap { return }
-        take(container, suffix: "")
+        if let latest = list(container).first(where: { $0.kind == .play }), -latest.date.timeIntervalSinceNow < minimumGap { return }
+        take(container, kind: .play)
     }
 
     @discardableResult
-    static func take(_ container: LCContainer, suffix: String) -> Bool {
+    static func take(_ container: LCContainer, kind: Kind) -> Bool {
         let fm = FileManager.default
         let source = container.containerURL
         guard fm.fileExists(atPath: source.path) else { return false }
         let dir = folder(for: container)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let dest = dir.appendingPathComponent(stamp.string(from: Date()) + suffix)
-        guard !fm.fileExists(atPath: dest.path) else { return false }
-        guard clonefile(source.path, dest.path, 0) == 0 else { return false }
+        let dest = dir.appendingPathComponent(stamp.string(from: Date()) + kind.rawValue)
+        guard !fm.fileExists(atPath: dest.path), clonefile(source.path, dest.path, 0) == 0 else { return false }
         // Caches and temporary files aren't saves.
         try? fm.removeItem(at: dest.appendingPathComponent("Library/Caches"))
         try? fm.removeItem(at: dest.appendingPathComponent("tmp"))
-        for old in list(container).dropFirst(keep) { try? fm.removeItem(at: old.url) }
+        prune(container)
         return true
     }
 
-    /// Puts a snapshot back. The current data is snapshotted first, so a restore can itself be undone.
+    static func prune(_ container: LCContainer) {
+        let all = list(container)
+        let limits: [Kind: Int] = [.play: keepPlay, .update: HelixBackup.keepCount, .restore: keepRestore]
+        for (kind, limit) in limits {
+            for old in all.filter({ $0.kind == kind }).dropFirst(limit) { try? FileManager.default.removeItem(at: old.url) }
+        }
+    }
+
+    /// Puts a copy back. The current data is copied first, so a restore can itself be undone.
     static func restore(_ snapshot: Snapshot, into container: LCContainer) throws {
         let fm = FileManager.default
-        take(container, suffix: "-before-restore")
+        take(container, kind: .restore)
         let dest = container.containerURL
         for item in try fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: nil) where item.lastPathComponent != "LCContainerInfo.plist" {
             try fm.removeItem(at: item)
@@ -145,62 +159,233 @@ enum HelixSnapshots {
             if clonefile(item.path, target.path, 0) != 0 { try fm.copyItem(at: item, to: target) }
         }
     }
+
+    static func deleteAll() { try? FileManager.default.removeItem(at: root) }
 }
 
-struct HelixSnapshotsView: View {
+/// One entry in an app's save history: a snapshot, or a zip backup made by an older version of Helix.
+private struct HelixHistoryEntry: Identifiable {
+    let id: URL
+    let date: Date
+    let label: String
+    let snapshot: HelixSnapshots.Snapshot?
+}
+
+struct HelixSaveHistoryView: View {
     @ObservedObject var app: LCAppModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var snapshots: [HelixSnapshots.Snapshot] = []
-    @State private var pending: HelixSnapshots.Snapshot?
+    @State private var entries: [HelixHistoryEntry] = []
+    @State private var pending: HelixHistoryEntry?
+    @State private var importing = false
+    @State private var pendingImport: URL?
     @State private var notice: String?
+
+    private static let panel = Color(red: 0.085, green: 0.08, blue: 0.075)
+    private var possessive: String { app.helixName.hasSuffix("s") ? app.helixName + "'" : app.helixName + "'s" }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Save snapshots").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                Text("Before \(app.helixName) starts, Helix keeps a copy of its saves and settings: at most one every 30 minutes, newest 3 kept. They take almost no space until the game changes its files.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.6))
-                if snapshots.isEmpty {
-                    Text("None yet. One is taken the next time you play.").foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
+                Text("Save history").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                Text("Copies of \(possessive) save files and settings, taken automatically before you play and before updates. Restoring one rolls the files back, and the game loads from the save it had then.")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.65))
+                Label("This isn't an emulator save state: it doesn't resume mid-game. Use the emulator's own save states for that; they're protected here too.", systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.white.opacity(0.5))
+
+                if entries.isEmpty {
+                    Text("Nothing yet. A copy is taken the next time you play.").foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
                 }
-                ForEach(snapshots) { s in
-                    HStack {
+                ForEach(entries) { e in
+                    HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(DateFormatter.localizedString(from: s.date, dateStyle: .medium, timeStyle: .short))
+                            Text(DateFormatter.localizedString(from: e.date, dateStyle: .medium, timeStyle: .short))
                                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                            Text(s.beforeRestore ? "Taken before a restore" : "Before playing").font(.caption).foregroundStyle(.white.opacity(0.55))
+                            Text(e.label).font(.caption).foregroundStyle(.white.opacity(0.55))
                         }
                         Spacer()
-                        Button("Restore") { pending = s }
+                        Button { try? FileManager.default.removeItem(at: e.id); reload() } label: {
+                            Image(systemName: "trash").foregroundStyle(.white.opacity(0.6))
+                        }
+                        .buttonStyle(.plain)
+                        Button("Restore") { pending = e }
                             .font(.system(size: 13, weight: .semibold)).foregroundStyle(Helix.ink)
                             .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
                             .buttonStyle(HelixPressStyle())
                     }
                     .padding(14).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+
+                Helix.caption("Move saves to or from another place").padding(.top, 10)
+                HStack(spacing: 10) {
+                    pill("square.and.arrow.up", "Export a copy") { export() }
+                    pill("square.and.arrow.down", "Import from Files") { importing = true }
+                }
+                Text("Export makes a zip you can keep in Files or send to another device. Import replaces the current saves with one of those zips.")
+                    .font(.caption2).foregroundStyle(.white.opacity(0.45))
             }
             .padding(22)
         }
-        .background(Color(red: 0.085, green: 0.08, blue: 0.075).ignoresSafeArea())
+        .background(Self.panel.ignoresSafeArea())
         .presentationDetents([.medium, .large])
-        .onAppear { reload() }
-        .alert("Restore this snapshot?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-            Button("Restore", role: .destructive) {
-                guard let s = pending, let c = app.uiSelectedContainer else { return }
-                do { try HelixSnapshots.restore(s, into: c); notice = "Restored. Your previous data was kept as a snapshot too." }
-                catch { notice = error.localizedDescription }
-                reload()
-            }
+        .onAppear(perform: reload)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
+            if case .success(let url) = result { pendingImport = url }
+        }
+        .alert("Restore this copy?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+            Button("Restore", role: .destructive) { if let e = pending { restore(e) } }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("The app's current saves are replaced. They're snapshotted first, so you can switch back.") }
+        } message: { Text("\(possessive) current saves are replaced. They're copied first, so you can switch back.") }
+        .alert("Replace the saves with this zip?", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
+            Button("Import", role: .destructive) { if let url = pendingImport { importZip(url) } }
+            Button("Cancel", role: .cancel) { pendingImport = nil }
+        } message: { Text("The current saves are copied first, so you can switch back.") }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
     }
 
-    private func reload() {
-        if let c = app.uiSelectedContainer { snapshots = HelixSnapshots.list(c) }
+    private func pill(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 14).frame(height: 36).background(.white.opacity(0.1), in: Capsule())
+        }
+        .buttonStyle(HelixPressStyle())
     }
+
+    private func reload() {
+        var list: [HelixHistoryEntry] = []
+        if let c = app.uiSelectedContainer {
+            for s in HelixSnapshots.list(c) {
+                let label: String
+                switch s.kind {
+                case .play: label = "Before playing"
+                case .update: label = "Before an update"
+                case .restore: label = "Taken before a restore"
+                }
+                list.append(HelixHistoryEntry(id: s.url, date: s.date, label: label, snapshot: s))
+            }
+        }
+        // Zip backups from older versions of Helix.
+        let legacy = HelixBackup.backupsFolder(for: app.helixName)
+        for f in (try? FileManager.default.contentsOfDirectory(at: legacy, includingPropertiesForKeys: [.creationDateKey])) ?? [] where f.pathExtension == "zip" {
+            let date = (try? f.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+            list.append(HelixHistoryEntry(id: f, date: date, label: "Older backup", snapshot: nil))
+        }
+        entries = list.sorted { $0.date > $1.date }
+    }
+
+    private func restore(_ e: HelixHistoryEntry) {
+        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        do {
+            if let s = e.snapshot { try HelixSnapshots.restore(s, into: c) }
+            else { HelixSnapshots.take(c, kind: .restore); try HelixBackup.restore(zip: e.id, into: c) }
+            notice = "Restored. The saves you had a moment ago were kept as a copy."
+        } catch { notice = error.localizedDescription }
+        reload()
+    }
+
+    private func importZip(_ url: URL) {
+        pendingImport = nil
+        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        HelixSnapshots.take(c, kind: .restore)
+        do { try HelixBackup.restore(zip: url, into: c); notice = "Imported." } catch { notice = error.localizedDescription }
+        reload()
+    }
+
+    private func export() {
+        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        do { HelixBackup.share(try HelixBackup.backup(container: c, appName: app.helixName)) } catch { notice = error.localizedDescription }
+    }
+}
+
+/// Settings → Save history: every app at a glance, and the settings for automatic copies.
+struct HelixSaveHistorySettingsView: View {
+    @EnvironmentObject private var sharedModel: SharedModel
+    @State private var enabled = HelixSnapshots.enabled
+    @State private var keep = HelixBackup.keepCount
+    @State private var openApp: LCAppModel?
+    @State private var confirmDelete = false
+    @State private var tick = 0
+
+    private var rows: [(LCAppModel, Int)] {
+        let _ = tick
+        return (sharedModel.apps + sharedModel.hiddenApps).compactMap { app in
+            let snaps = app.uiContainers.reduce(0) { $0 + HelixSnapshots.list($1).count }
+            let legacy = ((try? FileManager.default.contentsOfDirectory(atPath: HelixBackup.backupsFolder(for: app.helixName).path)) ?? []).count
+            return snaps + legacy > 0 ? (app, snaps + legacy) : nil
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Helix copies each app's save files before you play and before updates, so a corrupted or overwritten save can be rolled back. Copies are instant and take almost no space until the game changes its files.")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.65))
+                VStack(spacing: 0) {
+                    Toggle(isOn: $enabled) { Text("Copy saves before playing").foregroundStyle(.white) }
+                        .tint(Helix.cream)
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                        .onChange(of: enabled) { _, on in HelixSnapshots.enabled = on }
+                    Divider().overlay(.white.opacity(0.08))
+                    HStack {
+                        Text("Copies before updates").foregroundStyle(.white)
+                        Spacer()
+                        Stepper("\(keep) per app", value: $keep, in: 1...10).fixedSize().foregroundStyle(.white.opacity(0.8))
+                            .onChange(of: keep) { _, n in
+                                HelixBackup.keepCount = n
+                                for app in sharedModel.apps + sharedModel.hiddenApps { for c in app.uiContainers { HelixSnapshots.prune(c) } }
+                            }
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 52)
+                }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Text("Before playing: newest 3 kept, at most one every 30 minutes. Not an emulator save state: it rolls back files, it doesn't resume mid-game.")
+                    .font(.caption).foregroundStyle(.white.opacity(0.5))
+
+                if !rows.isEmpty {
+                    Helix.caption("Apps").padding(.top, 8)
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.element.0.helixId) { i, row in
+                            if i > 0 { Divider().overlay(.white.opacity(0.08)) }
+                            Button { openApp = row.0 } label: {
+                                HStack {
+                                    Text(row.0.helixName).foregroundStyle(.white)
+                                    Spacer()
+                                    Text("\(row.1) cop\(row.1 == 1 ? "y" : "ies")").foregroundStyle(.white.opacity(0.55))
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
+                                }
+                                .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Text("Delete all copies").font(.system(size: 15, weight: .semibold)).foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .padding(.top, 6)
+                }
+            }
+            .padding(.horizontal, 22).padding(.bottom, 40)
+        }
+        .sheet(item: Binding(get: { openApp.map(HelixAppRef.init) }, set: { openApp = $0?.app }), onDismiss: { tick += 1 }) { ref in
+            HelixSaveHistoryView(app: ref.app)
+        }
+        .alert("Delete every copy?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) {
+                HelixSnapshots.deleteAll()
+                try? FileManager.default.removeItem(at: HelixBackup.backupsRoot)
+                tick += 1
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Your apps' current saves stay. Only the copies are removed, and they can't be brought back.") }
+    }
+}
+
+private struct HelixAppRef: Identifiable {
+    let app: LCAppModel
+    var id: String { app.helixId }
 }
 
 // MARK: - Launch options

@@ -58,7 +58,6 @@ struct LCSettingsView: View {
     @State private var expiryReminders = HelixSigning.remindersOn
     @State private var autoGroups = HelixCategories.enabled
     @State private var recordUsage = HelixUsageStore.enabled
-    @State private var snapshots = HelixSnapshots.enabled
     @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
     @AppStorage("helix.autoBackup") private var autoBackup = true
 
@@ -98,7 +97,7 @@ struct LCSettingsView: View {
                         sharedModel.panel = .backups
                     } label: {
                         HStack {
-                            Label("Backups", systemImage: "externaldrive.badge.timemachine")
+                            Label("Save history", systemImage: "clock.arrow.circlepath")
                             Spacer()
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         }
@@ -137,8 +136,6 @@ struct LCSettingsView: View {
                             Label("Refresh Helix in SideStore", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
-                    Toggle("Snapshot saves before playing", isOn: $snapshots)
-                        .onChange(of: snapshots) { _, on in HelixSnapshots.enabled = on }
                     Toggle("Record battery and heat while apps run", isOn: $recordUsage)
                         .onChange(of: recordUsage) { _, on in HelixUsageStore.enabled = on }
                     Toggle("Sort apps into groups automatically", isOn: $autoGroups)

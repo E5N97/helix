@@ -64,8 +64,9 @@ run in it.
   nothing, and you can turn it off.
 - **Explains crashes and memory kills.** If an app crashes, or iOS closes it for using too much memory, Helix tells you
   next time you open it, in plain English, and notes it in the app's launch log.
-- **Save snapshots.** Before an app starts, Helix keeps a copy of its saves (at most one every 30 minutes, newest 3).
-  Copies are instant and take almost no space until the game changes its files. Restore one from the app's card.
+- **Save history.** Before an app starts (at most every 30 minutes) and before an update, Helix copies its save files.
+  Copies are instant and take almost no space until the game changes its files. Roll back from the app's card, or export
+  and import saves there. It rolls back files; it isn't an emulator save state and doesn't resume mid-game.
 - **Launch options.** Per-app language, launch arguments and environment variables, handy for ports built with SDL.
 - **Re-signs in the background.** When SideStore gives you a new certificate, Helix re-signs your apps quietly instead of
   making you wait when you press Play.

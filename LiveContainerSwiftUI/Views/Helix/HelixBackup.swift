@@ -86,20 +86,10 @@ enum HelixBackup {
         return LCPath.docPath.appendingPathComponent("Backups").appendingPathComponent(safe)
     }
 
-    /// Zips every data folder of the app that is about to be replaced. Failures don't block the update.
+    /// Copies every data folder of the app that is about to be replaced (an instant snapshot, see Save history).
     static func autoBackup(app: LCAppModel) {
         guard autoBackupEnabled else { return }
-        let fm = FileManager.default
-        let name = app.helixName
-        let dest = backupsFolder(for: name)
-        do { try fm.createDirectory(at: dest, withIntermediateDirectories: true) } catch { return }
-        for container in app.uiContainers {
-            guard let zip = try? backup(container: container, appName: name) else { continue }
-            let target = dest.appendingPathComponent("\(container.name.isEmpty ? name : container.name) \(zip.lastPathComponent)")
-            try? fm.removeItem(at: target)
-            try? fm.moveItem(at: zip, to: target)
-        }
-        prune()
+        for container in app.uiContainers { HelixSnapshots.take(container, kind: .update) }
     }
 
     static func share(_ url: URL) {

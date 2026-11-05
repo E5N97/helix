@@ -311,7 +311,7 @@ public enum HelixPanel: String, Identifiable {
         case .tweaks: "Tweaks"
         case .health: "Setup and health"
         case .device: "Device and memory"
-        case .backups: "Backups"
+        case .backups: "Save history"
         case .welcome: "Get started"
         case .repair: "Library repair"
         case .usage: "Usage"

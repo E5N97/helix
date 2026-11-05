@@ -759,17 +759,13 @@ struct HelixSlideCard: View {
 
                 Helix.caption("Saves and data").padding(.top, 6)
                 VStack(spacing: 0) {
-                    actionRow("clock.arrow.circlepath", "Save snapshots…") { showSnapshots = true }
+                    actionRow("clock.arrow.circlepath", "Save history…") { showSnapshots = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("folder", "Open data folder", action: onFolder)
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.and.arrow.up", "Back up data") { backUp() }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.and.arrow.down", "Restore data…") { importKind = .backup }
                     if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
@@ -882,7 +878,7 @@ struct HelixSlideCard: View {
             Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app) }
-        .sheet(isPresented: $showSnapshots) { HelixSnapshotsView(app: app) }
+        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app) }
         .sheet(isPresented: $showLog) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
