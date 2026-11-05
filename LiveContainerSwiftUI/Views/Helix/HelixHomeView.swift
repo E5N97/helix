@@ -667,7 +667,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
             Label(HelixStats.shared.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites",
                   systemImage: HelixStats.shared.favourites.contains(app.helixId) ? "star.slash" : "star")
         }
-
+        if !app.uiIsShared {
+            Divider()
+            Button(role: .destructive) {
+                uninstallTarget = app
+            } label: {
+                Label("Uninstall", systemImage: "trash")
+            }
+        }
     }
 
     func launchApp(_ app: LCAppModel, skipSafeCheck: Bool = false) {
