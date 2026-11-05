@@ -321,14 +321,29 @@ struct HelixShelfView<Menu: View>: View {
     let onOpen: (LCAppModel) -> Void
     @ViewBuilder let menu: (LCAppModel) -> Menu
 
+    private var collapseKey: String { "helix.collapsed.\(title)" }
+    @State private var collapsed = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Helix.caption(title)
-                Spacer()
-                Text("\(apps.count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
+            Button {
+                withAnimation(.smooth(duration: 0.25)) { collapsed.toggle() }
+                UserDefaults.standard.set(collapsed, forKey: collapseKey)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.5))
+                        .rotationEffect(.degrees(collapsed ? -90 : 0))
+                    Helix.caption(title)
+                    Spacer()
+                    Text("\(apps.count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
+                }
+                .padding(.horizontal, 18)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 18)
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(title), \(apps.count) apps, \(collapsed ? "collapsed" : "expanded")")
+            if !collapsed {
             ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
@@ -355,7 +370,10 @@ struct HelixShelfView<Menu: View>: View {
                 }
             }
             }
+            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+            }
         }
+        .onAppear { collapsed = UserDefaults.standard.bool(forKey: collapseKey) }
     }
 }
 
