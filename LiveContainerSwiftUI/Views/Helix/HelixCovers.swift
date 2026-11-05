@@ -67,8 +67,18 @@ enum HelixCollections {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let trimmed, !trimmed.isEmpty { UserDefaults.standard.set(trimmed, forKey: key(app)) }
         else { UserDefaults.standard.removeObject(forKey: key(app)) }
+        HelixCategories.invalidate()
         app.objectWillChange.send()
         HelixStats.shared.objectWillChange.send()
+    }
+
+    @MainActor static func rename(_ old: String, to new: String, in apps: [LCAppModel]) {
+        for app in apps where name(for: app) == old { set(new, for: app) }
+    }
+
+    /// Takes the apps out of the collection; the apps themselves stay installed.
+    @MainActor static func remove(_ collection: String, in apps: [LCAppModel]) {
+        for app in apps where name(for: app) == collection { set(nil, for: app) }
     }
 
     static func allNames() -> [String] {

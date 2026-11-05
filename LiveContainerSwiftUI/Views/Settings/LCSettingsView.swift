@@ -56,6 +56,7 @@ struct LCSettingsView: View {
     @State private var showTweaks = false
     @ObservedObject private var health = HelixHealth.shared
     @State private var expiryReminders = HelixSigning.remindersOn
+    @State private var autoGroups = HelixCategories.enabled
     @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
     @AppStorage("helix.autoBackup") private var autoBackup = true
 
@@ -125,6 +126,12 @@ struct LCSettingsView: View {
                             Label("Refresh Helix in SideStore", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
+                    Toggle("Sort apps into groups automatically", isOn: $autoGroups)
+                        .onChange(of: autoGroups) { _, on in
+                            HelixCategories.enabled = on
+                            HelixCategories.invalidate()
+                            HelixStats.shared.objectWillChange.send()
+                        }
                     Toggle("Remind me before Helix expires", isOn: $expiryReminders)
                         .onChange(of: expiryReminders) { _, on in
                             Task { if await !HelixSigning.setReminders(on) { expiryReminders = false } }

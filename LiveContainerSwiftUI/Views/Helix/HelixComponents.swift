@@ -202,6 +202,7 @@ struct HelixHero: View {
     private var heroHeight: CGFloat { sizeClass == .regular ? 560 : 470 }
     private var iconSize: CGFloat { sizeClass == .regular ? 190 : 150 }
     @ObservedObject private var stats = HelixStats.shared
+    var topInset: CGFloat = 0
     let onPlay: () -> Void
 
     private var subline: String {
@@ -230,11 +231,11 @@ struct HelixHero: View {
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2237, style: .continuous))
                     .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
-                    .offset(y: 16)
+                    .offset(y: 16 + topInset * 0.3)
             }
             .id(app.helixId)
             .transition(.opacity)
-            .frame(height: heroHeight).frame(maxWidth: .infinity)
+            .frame(height: heroHeight + topInset).frame(maxWidth: .infinity)
             .clipped()
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
                                          .init(color: .clear, location: 0.98)], startPoint: .top, endPoint: .bottom))
@@ -265,7 +266,7 @@ struct HelixHero: View {
             .id(app.helixId)
             .transition(.opacity.combined(with: .offset(y: 8)))
         }
-        .frame(height: heroHeight)
+        .frame(height: heroHeight + topInset)
         .animation(.easeOut(duration: 0.3), value: app.helixId)
         .task(id: app.helixId) { await stats.refresh(app) }
     }
@@ -768,13 +769,13 @@ struct HelixSlideCard: View {
                         Text("Collection")
                         Spacer()
                         Menu {
-                            Button("None") { HelixCollections.set(nil, for: app) }
+                            Button("Automatic") { HelixCollections.set(nil, for: app) }
                             ForEach(HelixCollections.allNames(), id: \.self) { n in
                                 Button(n) { HelixCollections.set(n, for: app) }
                             }
                             Button("New collection…") { collectionName = ""; namingCollection = true }
                         } label: {
-                            Text(HelixCollections.name(for: app) ?? "None").foregroundStyle(Helix.cream)
+                            Text(HelixCollections.name(for: app) ?? "Automatic").foregroundStyle(Helix.cream)
                         }
                     }
                     .foregroundStyle(.white)

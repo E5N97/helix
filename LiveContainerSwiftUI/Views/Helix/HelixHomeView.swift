@@ -41,6 +41,11 @@ struct HelixHomeView : View, LCAppModelDelegate {
     // ipa choosing stuff
     @State var choosingIPA = false
     @State private var safeOffer: LCAppModel?
+    /// nil = everything; "fav", "run", or "c:<collection>".
+    @State private var chip: String?
+    @State private var renamingCollection: String?
+    @State private var collectionText = ""
+    @State private var collectionForApp: LCAppModel?
     @State var errorShow = false
     @State var errorInfo = ""
     
@@ -105,7 +110,35 @@ struct HelixHomeView : View, LCAppModelDelegate {
         return sharedAppSortManager.sortedHiddenApps
     }
     
+    private var groups: [String: String] { HelixCategories.map(for: sharedModel.apps + sharedModel.hiddenApps) }
+    private func group(_ app: LCAppModel) -> String? { groups[app.appInfo.relativeBundlePath ?? app.helixId] }
+    private func groupNames(in apps: [LCAppModel]) -> [String] {
+        Array(Set(apps.compactMap(group))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private func inChip(_ app: LCAppModel) -> Bool {
+        switch chip {
+        case nil: return true
+        case "fav": return HelixStats.shared.favourites.contains(app.helixId)
+        case "run": return app.isAppRunning
+        case let c?: return group(app) == String(c.dropFirst(2))
+        }
+    }
+
+    private var chipTitle: String {
+        switch chip {
+        case nil: return "All apps"
+        case "fav": return "Favourites"
+        case "run": return "Running"
+        case let c?: return String(c.dropFirst(2))
+        }
+    }
+
     var filteredApps: [LCAppModel] {
+        searchedApps.filter(inChip)
+    }
+
+    private var searchedApps: [LCAppModel] {
         let apps = sortedApps
         if searchContext.debouncedQuery.isEmpty {
             return apps
@@ -366,6 +399,22 @@ struct HelixHomeView : View, LCAppModelDelegate {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await installFromInbox() } }
         }
+        .alert("New collection", isPresented: Binding(get: { collectionForApp != nil }, set: { if !$0 { collectionForApp = nil } })) {
+            TextField("Name", text: $collectionText)
+            Button("Add") { if let app = collectionForApp { HelixCollections.set(collectionText, for: app) }; collectionForApp = nil }
+            Button("Cancel", role: .cancel) { collectionForApp = nil }
+        } message: { Text("Collections group apps into their own shelf and filter.") }
+        .alert("Rename collection", isPresented: Binding(get: { renamingCollection != nil }, set: { if !$0 { renamingCollection = nil } })) {
+            TextField("Name", text: $collectionText)
+            Button("Rename") {
+                if let old = renamingCollection, !collectionText.trimmingCharacters(in: .whitespaces).isEmpty {
+                    HelixCollections.rename(old, to: collectionText, in: sharedModel.apps + sharedModel.hiddenApps)
+                    if chip == "c:" + old { chip = "c:" + collectionText.trimmingCharacters(in: .whitespaces) }
+                }
+                renamingCollection = nil
+            }
+            Button("Cancel", role: .cancel) { renamingCollection = nil }
+        }
         .onChange(of: sharedModel.requestAddApp) { _, want in
             if want { choosingIPA = true; sharedModel.requestAddApp = false }
         }
@@ -442,28 +491,29 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 26) {
                         if let app = helixSelected {
-                            HelixHero(app: app) { launchApp(app) }
+                            // The artwork reaches up behind the banner and chip row, which sit above the hero.
+                            HelixHero(app: app, topInset: (helixBanner != nil ? 48 : 0) + (chipOptions.isEmpty ? 0 : 44)) { launchApp(app) }
                                 .contentShape(Rectangle())
                                 .onTapGesture { detailApp = app }
                         }
-                        if !helixFavourites.isEmpty {
+                        if chip == nil, !helixFavourites.isEmpty {
                             HelixShelfView(title: "Favourites", apps: helixFavourites, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        if !helixRunning.isEmpty {
+                        if chip == nil, !helixRunning.isEmpty {
                             HelixShelfView(title: "Running", apps: helixRunning, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        if !helixRecent.isEmpty {
+                        if chip == nil, !helixRecent.isEmpty {
                             HelixShelfView(title: "Recent", apps: helixRecent, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        ForEach(HelixCollections.names(in: filteredApps), id: \.self) { name in
-                            HelixShelfView(title: name, apps: filteredApps.filter { HelixCollections.name(for: $0) == name }, selectedID: $selectedID,
+                        ForEach(chip == nil ? groupNames(in: filteredApps) : [], id: \.self) { name in
+                            HelixShelfView(title: name, apps: filteredApps.filter { group($0) == name }, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        if !filteredApps.isEmpty {
-                            HelixShelfView(title: "All apps", apps: filteredApps, selectedID: $selectedID,
+                        if !shelfRest.isEmpty {
+                            HelixShelfView(title: shelfRestTitle, apps: shelfRest, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
                         if sharedModel.isHiddenAppUnlocked && !filteredHiddenApps.isEmpty {
@@ -515,6 +565,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 .padding(.horizontal, 18)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
+            if !chipOptions.isEmpty { chipRow }
             if showSearch {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.6))
@@ -580,6 +631,62 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
         } label: {
             HelixRoundLabel(icon: "arrow.up.arrow.down")
+        }
+    }
+
+    /// Apps not placed in a collection (or all of them while a filter is chosen or nothing is grouped).
+    private var shelfRest: [LCAppModel] {
+        guard chip == nil, !groupNames(in: filteredApps).isEmpty else { return filteredApps }
+        return filteredApps.filter { group($0) == nil }
+    }
+
+    private var shelfRestTitle: String {
+        guard chip == nil else { return chipTitle }
+        return groupNames(in: filteredApps).isEmpty ? "All apps" : "Other"
+    }
+
+    private var chipOptions: [(id: String?, title: String)] {
+        let apps = searchedApps
+        var list: [(id: String?, title: String)] = []
+        let collections = groupNames(in: apps)
+        let hasFav = apps.contains { HelixStats.shared.favourites.contains($0.helixId) }
+        let hasRun = apps.contains { $0.isAppRunning }
+        guard !collections.isEmpty || (hasFav && apps.count > 5) else { return [] }
+        list.append((nil, "All"))
+        if hasFav { list.append(("fav", "Favourites")) }
+        if hasRun { list.append(("run", "Running")) }
+        for c in collections { list.append(("c:" + c, c)) }
+        return list
+    }
+
+    private var chipRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(chipOptions, id: \.title) { option in
+                    let selected = chip == option.id
+                    Button {
+                        withAnimation(.smooth(duration: 0.25)) { chip = option.id }
+                    } label: {
+                        Text(option.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selected ? Helix.ink : .white)
+                            .padding(.horizontal, 14).frame(height: 32)
+                            .background(selected ? Helix.cream : .white.opacity(0.12), in: Capsule())
+                    }
+                    .buttonStyle(HelixPressStyle())
+                    .contextMenu {
+                        if let id = option.id, id.hasPrefix("c:") {
+                            let name = String(id.dropFirst(2))
+                            Button { collectionText = name; renamingCollection = name } label: { Label("Rename", systemImage: "pencil") }
+                            Button(role: .destructive) {
+                                HelixCollections.remove(name, in: sharedModel.apps + sharedModel.hiddenApps)
+                                if chip == id { chip = nil }
+                            } label: { Label("Delete collection", systemImage: "trash") }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 18)
         }
     }
 
@@ -666,6 +773,19 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } label: {
             Label(HelixStats.shared.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites",
                   systemImage: HelixStats.shared.favourites.contains(app.helixId) ? "star.slash" : "star")
+        }
+        Menu {
+            Button("Automatic") { HelixCollections.set(nil, for: app) }
+            ForEach(Array(Set(HelixCollections.allNames() + groupNames(in: sharedModel.apps))).sorted(), id: \.self) { name in
+                Button {
+                    HelixCollections.set(name, for: app)
+                } label: {
+                    if HelixCollections.name(for: app) == name { Label(name, systemImage: "checkmark") } else { Text(name) }
+                }
+            }
+            Button("New collection…") { collectionText = ""; collectionForApp = app }
+        } label: {
+            Label("Collection", systemImage: "rectangle.stack")
         }
         if !app.uiIsShared {
             Divider()
