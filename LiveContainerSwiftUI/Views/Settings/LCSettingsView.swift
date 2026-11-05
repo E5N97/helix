@@ -57,6 +57,7 @@ struct LCSettingsView: View {
     @ObservedObject private var health = HelixHealth.shared
     @State private var expiryReminders = HelixSigning.remindersOn
     @State private var autoGroups = HelixCategories.enabled
+    @State private var recordUsage = HelixUsageStore.enabled
     @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
     @AppStorage("helix.autoBackup") private var autoBackup = true
 
@@ -102,6 +103,15 @@ struct LCSettingsView: View {
                         }
                     }
                     Button {
+                        sharedModel.panel = .usage
+                    } label: {
+                        HStack {
+                            Label("Usage", systemImage: "battery.75percent")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
                         sharedModel.panel = .repair
                     } label: {
                         HStack {
@@ -126,6 +136,8 @@ struct LCSettingsView: View {
                             Label("Refresh Helix in SideStore", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
+                    Toggle("Record battery and heat while apps run", isOn: $recordUsage)
+                        .onChange(of: recordUsage) { _, on in HelixUsageStore.enabled = on }
                     Toggle("Sort apps into groups automatically", isOn: $autoGroups)
                         .onChange(of: autoGroups) { _, on in
                             HelixCategories.enabled = on

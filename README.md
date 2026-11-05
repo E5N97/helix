@@ -59,6 +59,9 @@ run in it.
   plain explanation instead of installing and failing.
 - **To Install folder.** Put IPAs in Helix's **To Install** folder (Files app or AirDrop) and Helix installs them the next
   time you open it.
+- **Battery and heat per app.** Helix notes how long each app runs, roughly how fast it drains the battery and how warm
+  the phone gets, and compares them side by side in Settings → Usage. It samples once a minute, so it costs next to
+  nothing, and you can turn it off.
 - **A first-run guide.** Three steps from install to your first app.
 - **Cover art and collections.** Your own picture for any app, and named shelves to group them.
 - **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate

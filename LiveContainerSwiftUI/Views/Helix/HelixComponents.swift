@@ -678,6 +678,9 @@ struct HelixSlideCard: View {
                 if let line = HelixAppStats.summary(for: app.appInfo.relativeBundlePath ?? app.helixId) {
                     Text(line).font(.caption).foregroundStyle(.white.opacity(0.55)).id(launchLog.entries.count)
                 }
+                if let usage = HelixUsageStore.shared.line(for: app.appInfo.relativeBundlePath ?? app.helixId) {
+                    Text(usage).font(.caption).foregroundStyle(.white.opacity(0.55))
+                }
 
                 Helix.caption("Launch").padding(.top, 6)
                 VStack(spacing: 0) {

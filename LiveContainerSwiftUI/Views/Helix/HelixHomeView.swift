@@ -748,6 +748,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
                 let began = Date()
+                let appKey = app.appInfo.relativeBundlePath ?? app.helixId
+                HelixUsageStore.shared.begin(appKey: appKey, appName: app.helixName, watching: multitask ? app : nil)
                 try await app.runApp()
                 HelixAppStats.started(app.appInfo.relativeBundlePath ?? app.helixId, seconds: -began.timeIntervalSinceNow)
             } catch {
