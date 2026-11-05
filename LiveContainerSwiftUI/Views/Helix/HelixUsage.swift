@@ -21,6 +21,7 @@ struct HelixSession: Codable, Identifiable {
     var maxThermal = 0             // 0 normal, 1 warm, 2 hot, 3 very hot
     var warmSeconds = 0.0          // time spent warm or hotter
     var minFreeMB = Int.max
+    var ending: String? = nil       // "Crashed (SIGSEGV)" or "Closed by iOS: ran out of memory"
 
     var seconds: Double { max(0, end.timeIntervalSince(start)) }
 }
@@ -72,7 +73,39 @@ final class HelixUsageStore: @unchecked Sendable {
                             start: start, end: end,
                             startBattery: d["startBattery"] as? Int ?? -1, endBattery: d["endBattery"] as? Int ?? -1,
                             charged: d["charged"] as? Bool ?? false, maxThermal: d["maxThermal"] as? Int ?? 0,
-                            warmSeconds: d["warmSeconds"] as? Double ?? 0, minFreeMB: d["minFreeMB"] as? Int ?? Int.max)
+                            warmSeconds: d["warmSeconds"] as? Double ?? 0, minFreeMB: d["minFreeMB"] as? Int ?? Int.max,
+                            ending: ending(d, file: url, end: end))
+    }
+
+    /// How a finished session ended, if it ended badly. Only sessions that stopped more than 90 s ago are judged.
+    private static func ending(_ d: [String: Any], file: URL, end: Date) -> String? {
+        guard -end.timeIntervalSinceNow > 90 else { return nil }
+        let crashFile = file.deletingPathExtension().appendingPathExtension("crash")
+        if let text = try? String(contentsOf: crashFile, encoding: .utf8), !text.isEmpty { return "Crashed (\(text))" }
+        let background = d["inBackground"] as? Bool ?? false
+        let clean = d["cleanExit"] as? Bool ?? false
+        if !background, !clean, let warning = d["memoryWarning"] as? Date, warning.timeIntervalSince(end) > -120 {
+            return "Closed by iOS: ran out of memory"
+        }
+        return nil
+    }
+
+    /// Adds crashes and memory kills to the launch log, once each. Returns the most recent one (last 2 hours) to explain.
+    @MainActor func reviewEndings() -> HelixIssue? {
+        var reviewed = Set(UserDefaults.standard.stringArray(forKey: "helix.reviewedSessions") ?? [])
+        var newest: (Date, String, String)?
+        for s in all().reversed() where -s.end.timeIntervalSinceNow > 90 && !reviewed.contains(s.id.uuidString) {
+            reviewed.insert(s.id.uuidString)
+            guard let ending = s.ending else { continue }
+            let name = DataManager.shared.model.apps.first { $0.appInfo.relativeBundlePath == s.appKey }?.helixName ?? s.appName
+            HelixLaunchLog.shared.recordEnding(appKey: s.appKey, appName: name, date: s.end, message: ending)
+            if newest == nil, -s.end.timeIntervalSinceNow < 7200 { newest = (s.end, name, ending) }
+        }
+        UserDefaults.standard.set(Array(reviewed.suffix(400)), forKey: "helix.reviewedSessions")
+        guard let newest else { return nil }
+        var issue = HelixExplain.issue(for: newest.2)
+        issue.title = newest.2.hasPrefix("Crashed") ? "\(newest.1) crashed" : "iOS closed \(newest.1) for memory"
+        return issue
     }
 
     func clear() {

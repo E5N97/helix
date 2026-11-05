@@ -62,6 +62,13 @@ run in it.
 - **Battery and heat per app.** Helix notes how long each app runs, roughly how fast it drains the battery and how warm
   the phone gets, and compares them side by side in Settings → Usage. It samples once a minute, so it costs next to
   nothing, and you can turn it off.
+- **Explains crashes and memory kills.** If an app crashes, or iOS closes it for using too much memory, Helix tells you
+  next time you open it, in plain English, and notes it in the app's launch log.
+- **Save snapshots.** Before an app starts, Helix keeps a copy of its saves (at most one every 30 minutes, newest 3).
+  Copies are instant and take almost no space until the game changes its files. Restore one from the app's card.
+- **Launch options.** Per-app language, launch arguments and environment variables, handy for ports built with SDL.
+- **Re-signs in the background.** When SideStore gives you a new certificate, Helix re-signs your apps quietly instead of
+  making you wait when you press Play.
 - **A first-run guide.** Three steps from install to your first app.
 - **Cover art and collections.** Your own picture for any app, and named shelves to group them.
 - **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate

@@ -88,7 +88,11 @@ struct LCTabView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: false)
-                Task { await HelixHealth.shared.run() }
+                Task {
+                    await HelixHealth.shared.run()
+                    if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
+                    await HelixResign.runIfNeeded()
+                }
             }
         }
         .overlay { HelixJITCard() }
@@ -143,6 +147,9 @@ struct LCTabView: View {
         .task {
             closeDuplicatedWindow()
             checkLastLaunchError()
+            // Let the Library draw first; checks and housekeeping can wait a moment.
+            try? await Task.sleep(for: .milliseconds(800))
+            if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
             await HelixHealth.shared.run()
             HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: true)
             if !UserDefaults.standard.bool(forKey: "helix.welcomeShown") {
@@ -158,6 +165,8 @@ struct LCTabView: View {
             checkAndSaveBundleId()
             checkGetTaskAllow()
             checkPrivateContainerBookmark()
+            try? await Task.sleep(for: .seconds(3))
+            await HelixResign.runIfNeeded()
         }
         .onReceive(pub) { out in
             if let scene1 = sceneDelegate.window?.windowScene, let scene2 = out.object as? UIWindowScene, scene1 == scene2 {

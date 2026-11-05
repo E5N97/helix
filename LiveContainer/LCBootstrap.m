@@ -640,6 +640,40 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         return appError;
     }
 
+    // Helix launch options: environment variables, language and extra arguments, set just before the app starts.
+    NSDictionary *helixEnv = guestAppInfo[@"helixEnv"];
+    if ([helixEnv isKindOfClass:NSDictionary.class]) {
+        for (NSString *key in helixEnv) {
+            id value = helixEnv[key];
+            if ([key isKindOfClass:NSString.class] && [value isKindOfClass:NSString.class]) setenv(key.UTF8String, [value UTF8String], 1);
+        }
+    }
+    NSMutableDictionary *helixArgDomain = [NSMutableDictionary dictionary];
+    NSString *helixLanguage = guestAppInfo[@"helixLanguage"];
+    if ([helixLanguage isKindOfClass:NSString.class] && helixLanguage.length) {
+        helixArgDomain[@"AppleLanguages"] = @[helixLanguage];
+    }
+    NSArray *helixArgs = guestAppInfo[@"helixArgs"];
+    if (![helixArgs isKindOfClass:NSArray.class]) helixArgs = @[];
+    for (NSUInteger i = 0; i + 1 < helixArgs.count; i++) {
+        NSString *a = helixArgs[i];
+        if ([a isKindOfClass:NSString.class] && [a hasPrefix:@"-"] && a.length > 1) helixArgDomain[[a substringFromIndex:1]] = helixArgs[i + 1];
+    }
+    if (helixArgDomain.count) {
+        NSMutableDictionary *domain = [[NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+        [domain addEntriesFromDictionary:helixArgDomain];
+        [NSUserDefaults.standardUserDefaults setVolatileDomain:domain forName:NSArgumentDomain];
+    }
+    if (helixArgs.count && !is32bit) {
+        char **newArgv = calloc(argc + helixArgs.count + 1, sizeof(char *));
+        for (int i = 0; i < argc; i++) newArgv[i] = argv[i];
+        int n = argc;
+        for (NSString *a in helixArgs) if ([a isKindOfClass:NSString.class]) newArgv[n++] = strdup(a.UTF8String);
+        newArgv[n] = NULL;
+        argv = newArgv;
+        argc = n;
+    }
+
     // Go!
     NSLog(@"[LCBootstrap] jumping to main %p", appMain);
     int ret;
@@ -669,8 +703,28 @@ static void exceptionHandler(NSException *exception) {
 // One reading a minute on a low-priority background queue, written to a tiny per-session file Helix reads later.
 
 static dispatch_source_t helixUsageTimer;
+static dispatch_source_t helixMemoryPressure;
+static dispatch_queue_t helixUsageQueue;
 static NSMutableDictionary *helixUsageSession;
 static NSString *helixUsageFile;
+static int helixCrashFd = -1;
+
+static void HelixWriteSessionLocked(void) {
+    helixUsageSession[@"end"] = NSDate.date;
+    [helixUsageSession writeToFile:helixUsageFile atomically:YES];
+}
+
+// Only async-signal-safe calls here: write the signal's name to a file opened in advance, then let the default action run.
+static void HelixCrashSignal(int sig) {
+    if (helixCrashFd >= 0) {
+        const char *name = sig == SIGSEGV ? "SIGSEGV" : sig == SIGBUS ? "SIGBUS" : sig == SIGILL ? "SIGILL" : sig == SIGFPE ? "SIGFPE" : "signal";
+        write(helixCrashFd, name, strlen(name));
+        close(helixCrashFd);
+        helixCrashFd = -1;
+    }
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
 
 static NSInteger HelixThermalIndex(void) {
     switch (NSProcessInfo.processInfo.thermalState) {
@@ -698,6 +752,33 @@ static void HelixStartUsageRecorder(NSString *appKey) {
     } mutableCopy];
 
     dispatch_queue_t queue = dispatch_queue_create("helix.usage", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_BACKGROUND, 0));
+    helixUsageQueue = queue;
+
+    // Crash marker: an empty file now, the signal's name if the app crashes. Abort (exceptions) is already reported by the launcher.
+    NSString *crashPath = [[helixUsageFile stringByDeletingPathExtension] stringByAppendingPathExtension:@"crash"];
+    helixCrashFd = open(crashPath.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int crashSignals[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE };
+    for (int i = 0; i < 4; i++) signal(crashSignals[i], HelixCrashSignal);
+
+    // iOS warns before it closes an app for memory. Note when, so Helix can explain the closing afterwards. Costs nothing until it fires.
+    helixMemoryPressure = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0, DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL, queue);
+    dispatch_source_set_event_handler(helixMemoryPressure, ^{
+        helixUsageSession[@"memoryWarning"] = NSDate.date;
+        helixUsageSession[@"lastFreeMB"] = @(os_proc_available_memory() / 1048576);
+        HelixWriteSessionLocked();
+    });
+    dispatch_resume(helixMemoryPressure);
+
+    // Closing an app from the app switcher happens in the background; a memory kill happens in front of you.
+    [NSNotificationCenter.defaultCenter addObserverForName:@"UIApplicationDidEnterBackgroundNotification" object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_async(queue, ^{ helixUsageSession[@"inBackground"] = @YES; HelixWriteSessionLocked(); });
+    }];
+    [NSNotificationCenter.defaultCenter addObserverForName:@"UIApplicationWillEnterForegroundNotification" object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_async(queue, ^{ helixUsageSession[@"inBackground"] = @NO; HelixWriteSessionLocked(); });
+    }];
+    [NSNotificationCenter.defaultCenter addObserverForName:@"UIApplicationWillTerminateNotification" object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_sync(queue, ^{ helixUsageSession[@"cleanExit"] = @YES; HelixWriteSessionLocked(); });
+    }];
     helixUsageTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
     // First reading after 3 s (to catch the starting battery level), then once a minute with generous leeway so iOS can batch it.
     dispatch_source_set_timer(helixUsageTimer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 60 * NSEC_PER_SEC, 20 * NSEC_PER_SEC);
@@ -720,7 +801,9 @@ static void HelixStartUsageRecorder(NSString *appKey) {
                 if (state == UIDeviceBatteryStateCharging || state == UIDeviceBatteryStateFull) d[@"charged"] = @YES;
                 d[@"maxThermal"] = @(MAX([d[@"maxThermal"] integerValue], thermal));
                 if (thermal >= 1) d[@"warmSeconds"] = @([d[@"warmSeconds"] doubleValue] + [now timeIntervalSinceDate:lastTick]);
-                d[@"minFreeMB"] = @(MIN([d[@"minFreeMB"] integerValue], (NSInteger)(os_proc_available_memory() / 1048576)));
+                NSInteger freeNow = (NSInteger)(os_proc_available_memory() / 1048576);
+                d[@"minFreeMB"] = @(MIN([d[@"minFreeMB"] integerValue], freeNow));
+                d[@"lastFreeMB"] = @(freeNow);
                 lastTick = now;
                 [d writeToFile:helixUsageFile atomically:YES];
             });
@@ -741,6 +824,17 @@ int LiveContainerMain(int argc, char *argv[]) {
 
     NSString *selectedApp = [lcUserDefaults stringForKey:@"selected"];
     NSString *selectedContainer = [lcUserDefaults stringForKey:@"selectedContainer"];
+    // Helix: a launch request is only good for a minute. An old one (from a launch that never happened) would otherwise
+    // open a game the next time you open Helix.
+    NSDate *selectedDate = [lcUserDefaults objectForKey:@"helix.selectedDate"];
+    if (selectedApp && !isLiveProcess && [selectedDate isKindOfClass:NSDate.class] && [selectedDate timeIntervalSinceNow] < -60) {
+        [lcUserDefaults removeObjectForKey:@"selected"];
+        [lcUserDefaults removeObjectForKey:@"selectedContainer"];
+        [lcUserDefaults removeObjectForKey:@"launchAppUrlScheme"];
+        selectedApp = nil;
+        selectedContainer = nil;
+    }
+    [lcUserDefaults removeObjectForKey:@"helix.selectedDate"];
     NSString *launchUrl = nil;
     do {
         if(selectedApp) {
@@ -754,7 +848,7 @@ int LiveContainerMain(int argc, char *argv[]) {
         if(!selectedAppFromLaunchExtension) break;
         NSDate* launchDate = [lcSharedDefaults objectForKey:@"LCLaunchExtensionLaunchDate"];
         NSTimeInterval secondsSinceDate = [launchDate timeIntervalSinceNow];
-        if (secondsSinceDate >= 0 || secondsSinceDate < -3.0) break;
+        if (secondsSinceDate >= 0 || secondsSinceDate < -15.0) break;   // Helix: 3 s was too short for a cold start on a busy phone
         
         selectedApp = selectedAppFromLaunchExtension;
         selectedContainer = [lcSharedDefaults stringForKey:@"LCLaunchExtensionContainerName"];

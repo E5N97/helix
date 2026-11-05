@@ -510,6 +510,8 @@ struct HelixSlideCard: View {
     @State private var namingProfile = false
     @State private var showLog = false
     @State private var addingFiles = false
+    @State private var showLaunchOptions = false
+    @State private var showSnapshots = false
     @State private var namingSave = false
     @State private var saveName = ""
     @State private var coverItem: PhotosPickerItem?
@@ -743,46 +745,45 @@ struct HelixSlideCard: View {
                 }
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
+                Helix.caption("Play").padding(.top, 6)
+                VStack(spacing: 0) {
+                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
+                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
+                              tint: lastFailed ? .orange : .white) { showLog = true }
+                }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                Helix.caption("Saves and data").padding(.top, 6)
+                VStack(spacing: 0) {
+                    actionRow("clock.arrow.circlepath", "Save snapshots…") { showSnapshots = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("folder", "Open data folder", action: onFolder)
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.and.arrow.up", "Back up data") { backUp() }
+                    Divider().overlay(.white.opacity(0.08))
+                    actionRow("square.and.arrow.down", "Restore data…") { importKind = .backup }
+                    if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
+                        Divider().overlay(.white.opacity(0.08))
+                        actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
+                            Task { await stats.clearCache(app) }
+                        }
+                    }
+                }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
                 Helix.caption("App").padding(.top, 6)
                 VStack(spacing: 0) {
                     actionRow(stats.favourites.contains(app.helixId) ? "star.fill" : "star",
                               stats.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites") {
                         stats.toggleFavourite(app.helixId)
-                    }
-                    Divider().overlay(.white.opacity(0.08))
-                    if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
-                        actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
-                            Task { await stats.clearCache(app) }
-                        }
-                        Divider().overlay(.white.opacity(0.08))
-                    }
-                    actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
-                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
-                              tint: lastFailed ? .orange : .white) { showLog = true }
-                    Divider().overlay(.white.opacity(0.08))
-                    PhotosPicker(selection: $coverItem, matching: .images) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "photo").frame(width: 22)
-                            Text("Change cover art…")
-                            Spacer()
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
-                    }
-                    if HelixCovers.has(HelixCovers.key(app.appInfo)) {
-                        Divider().overlay(.white.opacity(0.08))
-                        actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
-                            HelixCovers.remove(HelixCovers.key(app.appInfo))
-                            app.objectWillChange.send()
-                        }
                     }
                     Divider().overlay(.white.opacity(0.08))
                     HStack(spacing: 12) {
@@ -802,11 +803,24 @@ struct HelixSlideCard: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).frame(minHeight: 52)
                     Divider().overlay(.white.opacity(0.08))
-                    actionRow("folder", "Open data folder", action: onFolder)
+                    PhotosPicker(selection: $coverItem, matching: .images) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "photo").frame(width: 22)
+                            Text("Change cover art…")
+                            Spacer()
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+                    }
+                    if HelixCovers.has(HelixCovers.key(app.appInfo)) {
+                        Divider().overlay(.white.opacity(0.08))
+                        actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
+                            HelixCovers.remove(HelixCovers.key(app.appInfo))
+                            app.objectWillChange.send()
+                        }
+                    }
                     Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.and.arrow.up", "Back up data") { backUp() }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("square.and.arrow.down", "Restore data…") { importKind = .backup }
+                    actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("link", "Copy launch link", action: onCopyLink)
                     if let onUninstall {
@@ -867,6 +881,8 @@ struct HelixSlideCard: View {
             Button("Add") { HelixCollections.set(collectionName, for: app) }
             Button("Cancel", role: .cancel) {}
         }
+        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app) }
+        .sheet(isPresented: $showSnapshots) { HelixSnapshotsView(app: app) }
         .sheet(isPresented: $showLog) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {

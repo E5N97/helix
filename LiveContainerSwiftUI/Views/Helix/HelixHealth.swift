@@ -69,7 +69,7 @@ struct HelixCheck: Identifiable {
 /// A problem explained in plain English, shown as an alert.
 struct HelixIssue: Identifiable {
     let id = UUID()
-    let title: String
+    var title: String
     let advice: String
     var fix: HelixFix?
     var raw = ""
@@ -100,6 +100,14 @@ enum HelixExplain {
         if m.contains("liveprocess extension not found") || m.contains("keep extensions") {
             return HelixIssue(title: "Multitask helper missing",
                               advice: "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions.")
+        }
+        if m.contains("ran out of memory") {
+            return HelixIssue(title: "iOS closed the app for memory",
+                              advice: "It was using more memory than iOS allows. Close other apps before playing, lower the game's resolution or settings, and use full screen rather than a multitask window.")
+        }
+        if m.hasPrefix("crashed (") {
+            return HelixIssue(title: "The app crashed",
+                              advice: "It stopped unexpectedly (\(raw.dropFirst(9).prefix { $0 != ")" })). If it happens again, open its card and choose Launch in safe mode: a tweak or setting is often the cause.")
         }
         if m.contains("app bundle not found") || m.contains("lcappinfo.plist") {
             return HelixIssue(title: "Helix can't find that app's files",
@@ -173,6 +181,14 @@ final class HelixLaunchLog: ObservableObject {
         }
         entries.insert(HelixLaunchEntry(date: Date(), appKey: key, appName: name, mode: "classic", jit: false, ok: false, message: message), at: 0)
         HelixAppStats.failed(key)
+        persist()
+    }
+
+    /// An app that ended badly while Helix wasn't running (crash or memory kill), found from its usage record.
+    func recordEnding(appKey: String, appName: String, date: Date, message: String) {
+        entries.insert(HelixLaunchEntry(date: date, appKey: appKey, appName: appName, mode: "classic", jit: false, ok: false, message: message), at: 0)
+        entries.sort { $0.date > $1.date }
+        HelixAppStats.failed(appKey)
         persist()
     }
 
@@ -322,7 +338,7 @@ final class HelixHealth: ObservableObject {
     static let shared = HelixHealth()
     @Published private(set) var checks: [HelixCheck] = []
     @Published private(set) var running = false
-    @Published private(set) var migrationNote: String?
+    @Published var migrationNote: String?
 
     var overall: HelixStatus {
         if checks.contains(where: { $0.status == .fail }) { return .fail }
@@ -495,6 +511,7 @@ final class HelixHealth: ObservableObject {
         var lines: [String] = []
         lines.append("Helix \(version) (\(build)) \(source)")
         lines.append("iOS \(UIDevice.current.systemVersion) · \(HelixDevice.model) · \(HelixDevice.bytes(HelixDevice.ramBytes)) RAM")
+        if let ms = HelixStartup.lastMs { lines.append("Startup to Library: \(ms) ms") }
         lines.append("Memory available to Helix now: \(HelixDevice.bytes(HelixDevice.availableBytes)) · thermal: \(HelixDevice.thermal) · low power: \(HelixDevice.lowPower ? "on" : "off")")
         lines.append("")
         lines.append("Setup")

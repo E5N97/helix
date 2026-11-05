@@ -364,7 +364,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } message: {
             Text("It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.")
         }
-        .task { await installFromInbox() }
+        .task { HelixStartup.libraryAppeared(); await installFromInbox() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await installFromInbox() } }
         }
@@ -747,6 +747,11 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 HelixRecents.mark(app.helixId)
                 HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
+                await HelixResign.waitIfSigning(app)
+                if let container = app.uiSelectedContainer {
+                    let box = HelixContainerBox(container)
+                    await Task.detached(priority: .userInitiated) { HelixSnapshots.takeIfDue(box.container) }.value
+                }
                 let began = Date()
                 try await app.runApp()
                 HelixAppStats.started(app.appInfo.relativeBundlePath ?? app.helixId, seconds: -began.timeIntervalSinceNow)
@@ -1535,4 +1540,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
 extension View {
     func apply<V: View>(@ViewBuilder _ block: (Self) -> V) -> V { block(self) }
+}
+
+/// Lets a container be snapshotted off the main thread.
+final class HelixContainerBox: @unchecked Sendable {
+    let container: LCContainer
+    init(_ container: LCContainer) { self.container = container }
 }
