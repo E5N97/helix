@@ -295,12 +295,6 @@ struct HelixHomeView : View, LCAppModelDelegate {
         return all.first { $0.helixId == selectedID } ?? filteredApps.first
     }
 
-    private var helixRecent: [LCAppModel] {
-        filteredApps.filter { recents[$0.helixId] != nil }
-            .sorted { (recents[$0.helixId] ?? .distantPast) > (recents[$1.helixId] ?? .distantPast) }
-            .prefix(10).map { $0 }
-    }
-
     private var helixFavourites: [LCAppModel] {
         filteredApps.filter { HelixStats.shared.favourites.contains($0.helixId) }
     }
@@ -460,20 +454,17 @@ struct HelixHomeView : View, LCAppModelDelegate {
                                 .contentShape(Rectangle())
                                 .onTapGesture { detailApp = app }
                         }
-                        if !helixFavourites.isEmpty {
-                            HelixShelfView(title: "Favourites", apps: helixFavourites, selectedID: $selectedID,
+                        // Every app sits in exactly one shelf: Running, then Favourites, then its group.
+                        if !shelfRunning.isEmpty {
+                            HelixShelfView(title: "Running", apps: shelfRunning, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        if !helixRunning.isEmpty {
-                            HelixShelfView(title: "Running", apps: helixRunning, selectedID: $selectedID,
+                        if !shelfFavourites.isEmpty {
+                            HelixShelfView(title: "Favourites", apps: shelfFavourites, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
-                        if !helixRecent.isEmpty {
-                            HelixShelfView(title: "Recent", apps: helixRecent, selectedID: $selectedID,
-                                           onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
-                        }
-                        ForEach(groupNames(in: filteredApps), id: \.self) { name in
-                            HelixShelfView(title: name, apps: filteredApps.filter { group($0) == name }, selectedID: $selectedID,
+                        ForEach(groupNames(in: shelfRemaining), id: \.self) { name in
+                            HelixShelfView(title: name, apps: shelfRemaining.filter { group($0) == name }, selectedID: $selectedID,
                                            onOpen: { detailApp = $0 }, menu: { helixMenu($0) })
                         }
                         if !shelfRest.isEmpty {
@@ -597,14 +588,23 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
     }
 
-    /// Apps not placed in a collection (or all of them while a filter is chosen or nothing is grouped).
+    private var shelfRunning: [LCAppModel] { helixRunning }
+    private var shelfFavourites: [LCAppModel] { helixFavourites.filter { !$0.isAppRunning } }
+
+    /// Apps not already shown in Running or Favourites.
+    private var shelfRemaining: [LCAppModel] {
+        let placed = Set((shelfRunning + shelfFavourites).map(\.helixId))
+        return filteredApps.filter { !placed.contains($0.helixId) }
+    }
+
+    /// The apps no group claimed.
     private var shelfRest: [LCAppModel] {
-        guard !groupNames(in: filteredApps).isEmpty else { return filteredApps }
-        return filteredApps.filter { group($0) == nil }
+        guard !groupNames(in: shelfRemaining).isEmpty else { return shelfRemaining }
+        return shelfRemaining.filter { group($0) == nil }
     }
 
     private var shelfRestTitle: String {
-        return groupNames(in: filteredApps).isEmpty ? "All apps" : "Other"
+        groupNames(in: shelfRemaining).isEmpty && shelfRunning.isEmpty && shelfFavourites.isEmpty ? "All apps" : "Other"
     }
 
     /// The Library banner: shown for something broken, or when Helix is about to expire.
