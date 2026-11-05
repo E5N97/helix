@@ -101,6 +101,15 @@ struct LCSettingsView: View {
                         }
                     }
                     Button {
+                        sharedModel.panel = .repair
+                    } label: {
+                        HStack {
+                            Label("Library repair", systemImage: "wrench.and.screwdriver")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
                         sharedModel.panel = .welcome
                     } label: {
                         HStack {

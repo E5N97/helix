@@ -299,7 +299,7 @@ extension NSNotification {
 
 /// Full-height cards opened from Settings.
 public enum HelixPanel: String, Identifiable {
-    case storage, data, legal, diagnose, multitask, tweaks, health, device, backups, welcome
+    case storage, data, legal, diagnose, multitask, tweaks, health, device, backups, welcome, repair
     public var id: String { rawValue }
     var title: String {
         switch self {
@@ -313,6 +313,7 @@ public enum HelixPanel: String, Identifiable {
         case .device: "Device and memory"
         case .backups: "Backups"
         case .welcome: "Get started"
+        case .repair: "Library repair"
         }
     }
 }

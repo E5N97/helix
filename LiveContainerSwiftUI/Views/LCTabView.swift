@@ -67,6 +67,7 @@ struct LCTabView: View {
                     case .device: HelixDeviceView()
                     case .backups: HelixBackupsView()
                     case .welcome: HelixWelcomeView()
+                    case .repair: HelixRepairView()
                     }
                 }
                 .id(panel.id)

@@ -53,6 +53,12 @@ run in it.
   fix; per-app launch logs, a redacted **Copy diagnostics**, a Device and memory card, and a signing-expiry watcher.
 - **Backups, save profiles and safe mode.** A backups browser (keeps the latest 2 per app by default), extra save
   profiles per app, adding files and ZIPs to an app, and a safe-mode launch that kicks in after two failed opens.
+- **Library repair.** Finds damaged installs, data left behind by uninstalled apps and temporary files, shows how much
+  space each uses, and cleans them up in one tap.
+- **Checks IPAs before installing.** An encrypted App Store IPA, or one that can't run on this device, is stopped with a
+  plain explanation instead of installing and failing.
+- **To Install folder.** Put IPAs in Helix's **To Install** folder (Files app or AirDrop) and Helix installs them the next
+  time you open it.
 - **A first-run guide.** Three steps from install to your first app.
 - **Cover art and collections.** Your own picture for any app, and named shelves to group them.
 - **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate

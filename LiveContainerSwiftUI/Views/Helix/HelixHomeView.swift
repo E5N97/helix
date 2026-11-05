@@ -74,6 +74,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @State private var askDeleteData = false
     @State private var detailApp: LCAppModel?
     @State private var detailStartsInSettings = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var queueTotal = 0
     @State private var queueIndex = 0
     @State private var homeScreenApp: LCAppModel?
@@ -360,6 +361,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.")
+        }
+        .task { await installFromInbox() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await installFromInbox() } }
         }
         .onChange(of: sharedModel.requestAddApp) { _, want in
             if want { choosingIPA = true; sharedModel.requestAddApp = false }
@@ -846,6 +851,13 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     /// Installs several IPAs one after another, with a running count.
+    /// Installs IPAs waiting in the "To Install" folder (Files app, AirDrop).
+    func installFromInbox() async {
+        guard queueTotal == 0, !installprogressVisible else { return }
+        let files = HelixInbox.pending()
+        if !files.isEmpty { await startInstallQueue(files) }
+    }
+
     func startInstallQueue(_ urls: [URL]) async {
         queueTotal = urls.count
         for (i, url) in urls.enumerated() {
@@ -865,6 +877,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             errorInfo = error.localizedDescription
             errorShow = true
             self.installprogressVisible = false
+            HelixInbox.setAside(fileUrl)
         }
     }
     
@@ -910,6 +923,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         
         guard let newAppInfo = LCAppInfo(bundlePath: appFolderPath.path) else {
             throw "lc.appList.infoPlistCannotReadError".loc
+        }
+        if let problem = HelixInspector.blocker(forAppAt: appFolderPath) {
+            try? fm.removeItem(at: payloadPath)
+            throw problem
         }
 
         var appRelativePath = "\(newAppInfo.bundleIdentifier()!.sanitizeNonACSII()).app"
