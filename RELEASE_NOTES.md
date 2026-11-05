@@ -1,4 +1,46 @@
-## Helix 1.3.1
+## Helix 1.4
+
+Helix now looks after your games while they run: it records how they use the device, explains crashes and memory
+kills, keeps a history of your saves, and gets out of the way when you press Play.
+
+### New
+
+- **Usage (Settings → Usage).** For each app: time played, battery drain per hour, peak temperature, how much of the
+  time it ran warm, and its lowest free memory, compared side by side. The card shows a short summary too. It samples
+  once a minute in the background, so it costs next to nothing, and you can turn it off in Settings.
+- **Crashes and memory kills explained.** If a game crashes, or iOS closes it for using too much memory, Helix tells you
+  the next time you open it ("iOS closed Hercules for memory") and adds it to that app's launch log. Closing a game
+  yourself from the app switcher doesn't count.
+- **Save history.** Before a game starts (at most every 30 minutes) and before an update, Helix copies its save files.
+  Copies are instant and take almost no space until the game changes its files. Roll back from the app's card, and
+  export or import saves from the same screen. It rolls back files; it isn't an emulator save state and doesn't
+  resume mid-game. Older zip backups appear there as "Older backup".
+- **Launch options.** Per app: start in one of the languages it includes, add launch arguments, or set environment
+  variables (handy for ports built with SDL).
+- **Background re-signing.** When SideStore gives you a new certificate, Helix re-signs your apps quietly a few seconds
+  after it opens, checking their frameworks as well as the main file, so pressing Play stays instant.
+
+### Changed
+
+- **Launches are more reliable.** Games opened from a Home Screen icon get 15 seconds to start instead of 3, so a slow
+  cold start no longer drops you in the Library. A launch that never happened can't open a game later by surprise.
+- **Helix draws the Library first** and runs its checks a moment later. Startup time now appears in Copy diagnostics.
+- **The app card is grouped** into Play, Saves and data, and App, instead of one long list.
+- **Before-update backups are instant copies** instead of zip files.
+
+### Fixed
+
+- Usage stopped recording about a minute into a full-screen game. It now records the whole session, from inside the
+  game's own process.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.3.1
 
 A tidier Library, a repair tool for broken installs, and a safer way to add apps.
 
