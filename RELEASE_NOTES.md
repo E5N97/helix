@@ -1,4 +1,36 @@
-## Helix 1.3
+## Helix 1.3.1
+
+A tidier Library, a repair tool for broken installs, and a safer way to add apps.
+
+### New
+
+- **Apps sort themselves into groups.** Helix puts apps into Emulators, Games, Media, Tools or Social on its own, using
+  each app's category, the engine it's built with, controller support and its name. A group appears once it holds two
+  or more apps. Long-press an app and choose **Collection** to move it, make your own group, or set it back to
+  **Automatic**. Turn automatic sorting off in Settings.
+- **Every app appears once.** The Library shows Running, then Favourites, then your groups, then Other. An app is
+  never repeated in a second shelf, and the Recent shelf is gone (it only repeated the others).
+- **Collapsible shelves.** Tap a shelf's header to fold it away. Helix remembers which ones you collapsed.
+- **Library repair.** Settings → Library repair finds damaged installs, data left behind by apps you uninstalled, and
+  temporary files, shows how much space each takes, and cleans them up in one tap. Helix asks before deleting saves.
+- **IPAs are checked before they install.** An encrypted App Store IPA, one with no code for this device, or one that
+  needs a newer iOS is stopped with a plain explanation instead of installing and failing.
+- **To Install folder.** Put IPAs in Helix's **To Install** folder (Files app or AirDrop) and they install the next
+  time you open Helix. One that fails moves to a **Failed** folder so it isn't retried.
+- **Uninstall from the long-press menu.** It used to be only at the bottom of an app's card.
+
+### Fixed
+
+- The Library banner no longer overlaps the app artwork.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.3
 
 Helix is easier to look after: it keeps your saves safe, recovers from bad launches, and gets you started in three steps.
 
