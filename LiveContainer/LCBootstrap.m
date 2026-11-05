@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include "../litehook/src/litehook.h"
 #import "Tweaks/Tweaks.h"
+#import <os/proc.h>
 #include <mach-o/ldsyms.h>
 
 extern char **environ;
@@ -662,6 +663,72 @@ static void exceptionHandler(NSException *exception) {
     }
 }
 
+// MARK: - Helix usage recorder
+//
+// Runs inside the app's own process (full screen and multitask), because Helix's interface isn't running there.
+// One reading a minute on a low-priority background queue, written to a tiny per-session file Helix reads later.
+
+static dispatch_source_t helixUsageTimer;
+static NSMutableDictionary *helixUsageSession;
+static NSString *helixUsageFile;
+
+static NSInteger HelixThermalIndex(void) {
+    switch (NSProcessInfo.processInfo.thermalState) {
+        case NSProcessInfoThermalStateNominal: return 0;
+        case NSProcessInfoThermalStateFair: return 1;
+        case NSProcessInfoThermalStateSerious: return 2;
+        default: return 3;
+    }
+}
+
+static void HelixStartUsageRecorder(NSString *appKey) {
+    id flag = [lcSharedDefaults objectForKey:@"helix.recordUsage"] ?: [lcUserDefaults objectForKey:@"helix.recordUsage"];
+    if (flag && ![flag boolValue]) return;
+    NSString *root = lcAppGroupPath.length ? lcAppGroupPath : [NSString stringWithFormat:@"%s/Documents", getenv("LC_HOME_PATH")];
+    NSString *dir = [root stringByAppendingPathComponent:@"Helix/Usage"];
+    [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *uuid = NSUUID.UUID.UUIDString;
+    helixUsageFile = [dir stringByAppendingPathComponent:[uuid stringByAppendingString:@".plist"]];
+    NSDate *start = NSDate.date;
+    helixUsageSession = [@{
+        @"id": uuid, @"appKey": appKey, @"start": start, @"end": start,
+        @"startBattery": @(-1), @"endBattery": @(-1), @"charged": @NO,
+        @"maxThermal": @(HelixThermalIndex()), @"warmSeconds": @0,
+        @"minFreeMB": @(os_proc_available_memory() / 1048576)
+    } mutableCopy];
+
+    dispatch_queue_t queue = dispatch_queue_create("helix.usage", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_BACKGROUND, 0));
+    helixUsageTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+    // First reading after 3 s (to catch the starting battery level), then once a minute with generous leeway so iOS can batch it.
+    dispatch_source_set_timer(helixUsageTimer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 60 * NSEC_PER_SEC, 20 * NSEC_PER_SEC);
+    __block NSDate *lastTick = start;
+    dispatch_source_set_event_handler(helixUsageTimer, ^{
+        // Battery state is read on the main queue, which the app keeps running; everything else stays here.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIDevice *device = UIDevice.currentDevice;
+            if (!device.batteryMonitoringEnabled) device.batteryMonitoringEnabled = YES;
+            float level = device.batteryLevel;
+            UIDeviceBatteryState state = device.batteryState;
+            dispatch_async(queue, ^{
+                NSDate *now = NSDate.date;
+                NSInteger pct = level < 0 ? -1 : (NSInteger)lroundf(level * 100);
+                NSInteger thermal = HelixThermalIndex();
+                NSMutableDictionary *d = helixUsageSession;
+                if ([d[@"startBattery"] integerValue] < 0) d[@"startBattery"] = @(pct);
+                d[@"endBattery"] = @(pct);
+                d[@"end"] = now;
+                if (state == UIDeviceBatteryStateCharging || state == UIDeviceBatteryStateFull) d[@"charged"] = @YES;
+                d[@"maxThermal"] = @(MAX([d[@"maxThermal"] integerValue], thermal));
+                if (thermal >= 1) d[@"warmSeconds"] = @([d[@"warmSeconds"] doubleValue] + [now timeIntervalSinceDate:lastTick]);
+                d[@"minFreeMB"] = @(MIN([d[@"minFreeMB"] integerValue], (NSInteger)(os_proc_available_memory() / 1048576)));
+                lastTick = now;
+                [d writeToFile:helixUsageFile atomically:YES];
+            });
+        });
+    });
+    dispatch_resume(helixUsageTimer);
+}
+
 int LiveContainerMain(int argc, char *argv[]) {
     lcMainBundle = [NSBundle mainBundle];
     lcUserDefaults = NSUserDefaults.standardUserDefaults;
@@ -805,6 +872,7 @@ int LiveContainerMain(int argc, char *argv[]) {
             lcLaunchURL = launchUrl;
             [lcUserDefaults removeObjectForKey:@"launchAppUrlScheme"];
         }
+        if (selectedApp && !isSideStore) HelixStartUsageRecorder(selectedApp);
         NSString *appError = invokeAppMain(selectedApp, selectedContainer, argc, argv);
         if (appError) {
             if(isLiveProcess) {

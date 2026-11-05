@@ -25,101 +25,58 @@ struct HelixSession: Codable, Identifiable {
     var seconds: Double { max(0, end.timeIntervalSince(start)) }
 }
 
-/// Lets the sampler ask a multitask app whether its window is still open.
-private final class AppBox: @unchecked Sendable {
-    let app: LCAppModel
-    init(_ app: LCAppModel) { self.app = app }
-    func isRunning() async -> Bool { await MainActor.run { app.isAppRunning } }
-}
-
-/// Thread-safe: the sampler runs off the main thread, because a full-screen app owns the main one.
+/// Reads the sessions the app launcher records (LCBootstrap.m, HelixStartUsageRecorder). Recording happens inside
+/// each app's own process, because Helix's interface isn't running while an app is open full screen.
 final class HelixUsageStore: @unchecked Sendable {
     static let shared = HelixUsageStore()
-
-    private let lock = NSLock()
-    private var sessions: [HelixSession] = []
-    private let url: URL = {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Helix")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("usage.json")
-    }()
-    private static let interval: TimeInterval = 60       // one cheap sample a minute
-    private static let writeEvery: TimeInterval = 120    // and a disk write at most every two minutes
-    private var lastWrite = Date.distantPast
+    private init() {
+        // The first version recorded from Helix's interface, which stops when an app opens full screen. Its numbers were wrong.
+        let legacy = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Helix/usage.json")
+        try? FileManager.default.removeItem(at: legacy)
+    }
 
     static var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "helix.recordUsage") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "helix.recordUsage") }
-    }
-
-    private init() {
-        if let data = try? Data(contentsOf: url), let list = try? JSONDecoder().decode([HelixSession].self, from: data) { sessions = list }
-    }
-
-    func all() -> [HelixSession] { lock.lock(); defer { lock.unlock() }; return sessions }
-
-    func clear() {
-        lock.lock(); sessions = []; lock.unlock()
-        try? FileManager.default.removeItem(at: url)
-    }
-
-    private func persistLocked() {
-        if sessions.count > 300 { sessions.removeFirst(sessions.count - 300) }
-        if let data = try? JSONEncoder().encode(sessions) { try? data.write(to: url, options: .atomic) }
-    }
-
-    private static func battery() -> (Int, Bool) {
-        let device = UIDevice.current
-        let level = device.batteryLevel
-        let charging = device.batteryState == .charging || device.batteryState == .full
-        return (level < 0 ? -1 : Int((level * 100).rounded()), charging)
-    }
-
-    private static func thermalIndex() -> Int {
-        switch ProcessInfo.processInfo.thermalState {
-        case .nominal: 0
-        case .fair: 1
-        case .serious: 2
-        default: 3
+        set {
+            UserDefaults.standard.set(newValue, forKey: "helix.recordUsage")
+            LCUtils.appGroupUserDefault.set(newValue, forKey: "helix.recordUsage")   // multitask helper reads this one
         }
     }
 
-    /// Starts recording for an app that is about to launch. For multitask windows pass `isRunning` so recording stops when the window closes.
-    @MainActor func begin(appKey: String, appName: String, watching app: LCAppModel? = nil) {
-        let box = app.map(AppBox.init)
-        guard Self.enabled else { return }
-        UIDevice.current.isBatteryMonitoringEnabled = true
-        let (level, charging) = Self.battery()
-        let session = HelixSession(appKey: appKey, appName: appName, start: Date(), end: Date(), startBattery: level, endBattery: level,
-                                   charged: charging, maxThermal: Self.thermalIndex(), minFreeMB: Int(os_proc_available_memory() / 1_048_576))
-        lock.lock(); sessions.append(session); persistLocked(); lastWrite = Date(); lock.unlock()
-        let id = session.id
-        Task.detached(priority: .background) { [self] in
-            var lastTick = Date()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Self.interval), tolerance: .seconds(20))
-                if !Self.enabled { break }
-                let now = Date()
-                if let box, now.timeIntervalSince(session.start) > 30, !(await box.isRunning()) { break }
-                tick(id: id, elapsed: now.timeIntervalSince(lastTick))
-                lastTick = now
+    /// Where sessions are written: the shared app group (so the multitask helper can write too), or Helix's Documents.
+    private var folders: [URL] {
+        var list: [URL] = []
+        if let group = LCSharedUtils.appGroupPath() { list.append(group.appendingPathComponent("Helix/Usage")) }
+        list.append(LCPath.docPath.appendingPathComponent("Helix/Usage"))
+        return list
+    }
+
+    func all() -> [HelixSession] {
+        let fm = FileManager.default
+        var files: [(URL, Date)] = []
+        for dir in folders {
+            for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] where f.pathExtension == "plist" {
+                files.append((f, (try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast))
             }
         }
+        files.sort { $0.1 > $1.1 }
+        for old in files.dropFirst(300) { try? fm.removeItem(at: old.0) }   // keep the newest 300
+        return files.prefix(300).compactMap { Self.session(from: $0.0) }.sorted { $0.start < $1.start }
     }
 
-    private func tick(id: UUID, elapsed: TimeInterval) {
-        let (level, charging) = Self.battery()
-        let thermal = Self.thermalIndex()
-        let free = Int(os_proc_available_memory() / 1_048_576)
-        lock.lock(); defer { lock.unlock() }
-        guard let i = sessions.firstIndex(where: { $0.id == id }) else { return }
-        sessions[i].end = Date()
-        sessions[i].endBattery = level
-        if charging { sessions[i].charged = true }
-        sessions[i].maxThermal = max(sessions[i].maxThermal, thermal)
-        if thermal >= 1 { sessions[i].warmSeconds += elapsed }
-        sessions[i].minFreeMB = min(sessions[i].minFreeMB, free)
-        if Date().timeIntervalSince(lastWrite) >= Self.writeEvery { persistLocked(); lastWrite = Date() }
+    private static func session(from url: URL) -> HelixSession? {
+        guard let d = NSDictionary(contentsOf: url) as? [String: Any],
+              let key = d["appKey"] as? String, let start = d["start"] as? Date, let end = d["end"] as? Date else { return nil }
+        let name = (key as NSString).deletingPathExtension   // the screen swaps in the app's real name
+        return HelixSession(id: UUID(uuidString: d["id"] as? String ?? "") ?? UUID(), appKey: key, appName: name,
+                            start: start, end: end,
+                            startBattery: d["startBattery"] as? Int ?? -1, endBattery: d["endBattery"] as? Int ?? -1,
+                            charged: d["charged"] as? Bool ?? false, maxThermal: d["maxThermal"] as? Int ?? 0,
+                            warmSeconds: d["warmSeconds"] as? Double ?? 0, minFreeMB: d["minFreeMB"] as? Int ?? Int.max)
+    }
+
+    func clear() {
+        for dir in folders { try? FileManager.default.removeItem(at: dir) }
     }
 
     // MARK: Summaries
@@ -181,7 +138,9 @@ struct HelixUsageView: View {
 
     private var rows: [(name: String, summary: HelixUsageStore.Summary)] {
         Dictionary(grouping: sessions, by: \.appKey).values.map { list in
-            (list.last?.appName ?? "App", HelixUsageStore.summarize(list))
+            let key = list.last?.appKey ?? ""
+            let name = DataManager.shared.model.apps.first { $0.appInfo.relativeBundlePath == key }?.helixName ?? list.last?.appName ?? "App"
+            return (name, HelixUsageStore.summarize(list))
         }
         .sorted { $0.summary.seconds > $1.summary.seconds }
     }
