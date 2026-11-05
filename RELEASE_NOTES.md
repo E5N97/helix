@@ -1,4 +1,46 @@
-## Helix 1.2
+## Helix 1.3
+
+Helix is easier to look after: it keeps your saves safe, recovers from bad launches, and gets you started in three steps.
+
+### New
+
+- **Get started guide.** The first time you open Helix, a three-step card walks you through importing your SideStore
+  certificate, installing StikDebug (optional) and adding your first app. It's always in Settings as **Setup guide**.
+- **Backups browser.** Settings → Backups lists every backup by app with its size and date. Share or delete any of
+  them, or delete them all. Helix keeps the latest **2** per app by default (change it from 1 to 10).
+- **Add files to an app.** On an app's card, **Add files…** copies files, folders or ZIPs into its Documents folder:
+  game data, ROMs, saves.
+- **Save profiles.** **New save profile…** gives an app a second set of saves, empty or copied from the current one,
+  and switches to it.
+- **Safe mode and a crash-loop breaker.** If an app fails to open twice in a row, Helix offers to start it in safe mode:
+  its own tweaks and JIT are switched off for that launch, and your settings come back afterwards. You can also
+  choose **Launch in safe mode** yourself from the card.
+- **Launch stats.** Each app's card shows how many times it was opened, how many launches failed and, for multitask
+  windows, how long it takes to start.
+- **Share report.** Setup and health can export the redacted diagnostics and your last 30 launches as a text file to
+  attach to a GitHub issue. Your team ID, device ID and Apple ID are left out.
+- **Memory headroom.** Device and memory shows how much memory Helix can still use, with plain advice when it's
+  getting low.
+- **Refresh helper.** When Helix is about to expire, Settings has an **Open SideStore** button, and the warning
+  reminds you that refreshing needs SideStore's VPN or the same Wi-Fi as your computer.
+
+### Fixed
+
+- The "Setup and health" label in Settings no longer disappears.
+- An "app bundle not found" error now explains itself instead of showing a raw message.
+
+### Installing
+
+In SideStore, choose **Keep App Extensions (Use Main Profile)** when asked. Helix then costs only **one App ID**.
+The other options register an App ID for every extension.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**). Your apps, data and certificate stay.
+
+---
+
+### Helix 1.2
 
 Helix now checks itself. It tells you when something is wrong, in plain English, and shows you the button that fixes it.
 

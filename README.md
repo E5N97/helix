@@ -51,6 +51,9 @@ run in it.
   that too.
 - **Setup and health.** Helix checks its own setup on launch and explains problems in plain English with a one-tap
   fix; per-app launch logs, a redacted **Copy diagnostics**, a Device and memory card, and a signing-expiry watcher.
+- **Backups, save profiles and safe mode.** A backups browser (keeps the latest 2 per app by default), extra save
+  profiles per app, adding files and ZIPs to an app, and a safe-mode launch that kicks in after two failed opens.
+- **A first-run guide.** Three steps from install to your first app.
 - **Cover art and collections.** Your own picture for any app, and named shelves to group them.
 - **Everything LiveContainer's runtime does.** Apps in their own data containers, JIT-less mode with a certificate
   from SideStore, multitasking windows, tweaks, locked and hidden apps.
@@ -66,6 +69,8 @@ run in it.
 
 1. Download `Helix.ipa` from [Releases](https://github.com/EhsanWaheed/helix/releases/latest) onto your device.
 2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`.
+   When SideStore asks about extensions, choose **Keep App Extensions (Use Main Profile)**: Helix then costs just one
+   of your free App IDs.
 3. Open Helix, go to **Settings → JIT-Less → Import Certificate from SideStore**. This lets apps run without JIT.
 4. Tap **+** to install your apps (an IPA, several IPAs, or a link), then tap **Play**.
 5. For an app that needs JIT, open its card and switch on **Launch with JIT**.
