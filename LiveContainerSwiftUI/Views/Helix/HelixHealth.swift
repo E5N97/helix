@@ -101,6 +101,10 @@ enum HelixExplain {
             return HelixIssue(title: "Multitask helper missing",
                               advice: "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions.")
         }
+        if m.contains("app bundle not found") || m.contains("lcappinfo.plist") {
+            return HelixIssue(title: "Helix can't find that app's files",
+                              advice: "The app may have been removed or only half installed. If it's still in your Library, uninstall it and install the IPA again. Your data is kept unless you choose to delete it.")
+        }
         if m.contains("failed to obtain pid") {
             return HelixIssue(title: "The multitask window couldn't start",
                               advice: "The helper didn't answer. Close Helix completely and try again. If it keeps happening, copy diagnostics from Settings, Setup and health.")
