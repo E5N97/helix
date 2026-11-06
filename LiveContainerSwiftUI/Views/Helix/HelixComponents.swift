@@ -143,6 +143,10 @@ struct HelixSectionBar: View {
                     }
                     .fixedSize()
                     .shadow(color: .black.opacity(0.6), radius: 6)
+                    // A bigger target than the word itself, without changing the layout.
+                    .padding(.vertical, 10).padding(.horizontal, 8)
+                    .contentShape(Rectangle())
+                    .padding(.vertical, -10).padding(.horizontal, -8)
                 }
                 .buttonStyle(.plain)
             }
@@ -165,6 +169,65 @@ struct HelixTopBar<Actions: View>: View {
             HelixSectionBar(tab: $tab)
         }
         .padding(.horizontal, 18)
+        // Taps that miss a button stop here instead of reaching the artwork behind the header.
+        .background {
+            Rectangle().fill(.clear).contentShape(Rectangle()).onTapGesture {}
+                .padding(.bottom, -14)
+        }
+    }
+}
+
+/// Install and update progress, in the console style: what's happening, a real percentage when Helix knows it,
+/// a moving bar when it doesn't, then a clear finish.
+struct HelixInstallHUD: View {
+    let title: String
+    let stage: String
+    let progress: Double
+    let determinate: Bool
+    let result: (ok: Bool, text: String)?
+    @State private var sweep = false
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                if let result {
+                    Image(systemName: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                        .font(.system(size: 26)).foregroundStyle(result.ok ? Helix.ready : .red)
+                        .transition(.scale.combined(with: .opacity))
+                } else if determinate {
+                    Text("\(Int((progress * 100).rounded()))%").font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundStyle(.white)
+                } else {
+                    ProgressView().tint(Helix.cream)
+                }
+            }
+            .frame(width: 44)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(result?.text ?? title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                if result == nil {
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.white.opacity(0.12))
+                            if determinate {
+                                Capsule().fill(Helix.cream).frame(width: max(6, g.size.width * min(1, max(0, progress))))
+                                    .animation(.easeOut(duration: 0.25), value: progress)
+                            } else {
+                                Capsule().fill(Helix.cream.opacity(0.85)).frame(width: g.size.width * 0.3)
+                                    .offset(x: sweep ? g.size.width * 0.7 : 0)
+                                    .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: sweep)
+                            }
+                        }
+                        .clipShape(Capsule())
+                    }
+                    .frame(height: 6)
+                    Text(stage).font(.caption).foregroundStyle(.white.opacity(0.6))
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.1)))
+        .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
+        .onAppear { sweep = true }
     }
 }
 
@@ -500,6 +563,7 @@ struct HelixSlideCard: View {
     let onClose: () -> Void
 
     var startInSettings = false
+    var onUpdate: (() -> Void)? = nil
     @State private var drag: CGFloat = 0
     @State private var shown = false
     @State private var showSettings = false
@@ -674,6 +738,16 @@ struct HelixSlideCard: View {
                             .background(.white.opacity(0.12), in: Circle())
                     }
                     .buttonStyle(HelixPressStyle())
+                    .accessibilityLabel("App settings")
+                    if let onUpdate {
+                        Button(action: onUpdate) {
+                            Image(systemName: "arrow.down.app.fill").font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white).frame(width: 46, height: 46)
+                                .background(.white.opacity(0.12), in: Circle())
+                        }
+                        .buttonStyle(HelixPressStyle())
+                        .accessibilityLabel("Update with a new IPA")
+                    }
                 }
 
                 infoTiles

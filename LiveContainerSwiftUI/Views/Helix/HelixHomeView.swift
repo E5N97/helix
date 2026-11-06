@@ -53,6 +53,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
     
     @State var installOptions: [AppReplaceOption]
     @StateObject var installReplaceAlert = AlertHelper<AppReplaceOption>()
+    @StateObject var updateMismatchAlert = AlertHelper<Bool>()
+    @State private var updateMismatchText = ""
+    @State private var updateTarget: LCAppModel?
+    // Install progress: what's happening, whether the percentage is real, and how it ended.
+    @State private var installTitle = "Installing"
+    @State private var installStage = ""
+    @State private var installDeterminate = true
+    @State private var installResult: (ok: Bool, text: String)?
     
     @State var webViewOpened = false
     @State var webViewURL : URL = URL(string: "about:blank")!
@@ -157,6 +165,18 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }, onDismiss: {
             choosingIPA = false
         })
+        .betterFileImporter(isPresented: Binding(get: { updateTarget != nil }, set: { if !$0 { updateTarget = nil } }),
+                            types: [.ipa, .tipa], multiple: false, callback: { fileUrls in
+            guard let url = fileUrls.first, let target = updateTarget else { return }
+            updateTarget = nil
+            Task { await startInstallApp(url, replacing: target) }
+        }, onDismiss: {
+            updateTarget = nil
+        })
+        .alert("Update with a different app?", isPresented: $updateMismatchAlert.show) {
+            Button("Replace it", role: .destructive) { updateMismatchAlert.close(result: true) }
+            Button("Cancel", role: .cancel) { updateMismatchAlert.close(result: false) }
+        } message: { Text(updateMismatchText) }
         .alert("lc.appList.installation".loc, isPresented: $installReplaceAlert.show) {
             ForEach(installOptions, id: \.self) { installOption in
                 Button(role: installOption.isReplace ? .destructive : nil, action: {
@@ -313,18 +333,15 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 } else {
                     helixPortrait
                 }
-                if installprogressVisible {
-                    VStack(spacing: 6) {
-                        ProgressView(value: Double(installProgressPercentage)).tint(Helix.cream)
-                            .padding(.horizontal, 18).padding(.top, 4)
-                        if queueTotal > 1 {
-                            Text("Installing \(queueIndex) of \(queueTotal)")
-                                .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
-                                .padding(.horizontal, 12).padding(.vertical, 5)
-                                .background(.black.opacity(0.6), in: Capsule())
-                        }
+                if installprogressVisible || installResult != nil {
+                    VStack {
                         Spacer()
+                        HelixInstallHUD(title: queueTotal > 1 ? "\(installTitle) (\(queueIndex) of \(queueTotal))" : installTitle,
+                                        stage: installStage, progress: Double(installProgressPercentage),
+                                        determinate: installDeterminate, result: installResult)
+                            .padding(.horizontal, 18).padding(.bottom, 24)
                     }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                     .allowsHitTesting(false)
                 }
                 if let app = detailApp {
@@ -336,7 +353,12 @@ struct HelixHomeView : View, LCAppModelDelegate {
                         onHomeScreen: { homeScreenApp = app },
                         onUninstall: app.uiIsShared ? nil : { uninstallTarget = app },
                         onClose: { detailApp = nil; detailStartsInSettings = false },
-                        startInSettings: detailStartsInSettings
+                        startInSettings: detailStartsInSettings,
+                        onUpdate: app.uiIsShared ? nil : {
+                            if app.isAppRunning { errorInfo = "Close \(app.helixName) before updating it."; errorShow = true; return }
+                            detailApp = nil; detailStartsInSettings = false
+                            updateTarget = app
+                        }
                     )
                     .id(app.helixId)
                 }
@@ -917,16 +939,31 @@ struct HelixHomeView : View, LCAppModelDelegate {
         queueIndex = 0
     }
 
-    func startInstallApp(_ fileUrl:URL) async {
+    func startInstallApp(_ fileUrl:URL, replacing target: LCAppModel? = nil) async {
+        installTitle = target.map { "Updating \($0.helixName)" } ?? "Installing"
+        installStage = "Getting ready"
+        installDeterminate = false
+        installResult = nil
+        withAnimation(.smooth) { self.installprogressVisible = true }
         do {
-            self.installprogressVisible = true
-            try await installIpaFile(fileUrl)
-            try FileManager.default.removeItem(at: fileUrl)
+            try await installIpaFile(fileUrl, replacing: target)
+            try? FileManager.default.removeItem(at: fileUrl)
         } catch {
             errorInfo = error.localizedDescription
             errorShow = true
             self.installprogressVisible = false
+            finishInstall(ok: false, text: target == nil ? "Couldn't install" : "Couldn't update \(target!.helixName)")
             HelixInbox.setAside(fileUrl)
+        }
+    }
+
+    /// Shows the outcome for a moment, then hides the indicator.
+    private func finishInstall(ok: Bool, text: String) {
+        withAnimation(.smooth) { installResult = (ok, text) }
+        UINotificationFeedbackGenerator().notificationOccurred(ok ? .success : .error)
+        Task {
+            try? await Task.sleep(for: .seconds(ok ? 2 : 3))
+            withAnimation(.smooth) { installResult = nil }
         }
     }
     
@@ -934,8 +971,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         extract(path, destination, progress)
     }
     
-    func installIpaFile(_ url:URL) async throws {
+    func installIpaFile(_ url:URL, replacing target: LCAppModel? = nil) async throws {
         let fm = FileManager()
+        installStage = "Unpacking"
+        installDeterminate = true
         
         let installProgress = Progress.discreteProgress(totalUnitCount: 100)
         self.installProgressPercentage = 0.0
@@ -955,6 +994,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
         guard await decompress(url.path, fm.temporaryDirectory.path, decompressProgress) == 0 else {
             throw "lc.appList.urlFileIsNotIpaError".loc
         }
+        installStage = "Checking"
+        installDeterminate = false
 
         let payloadContents = try fm.contentsOfDirectory(atPath: payloadPath.path)
         var appBundleName : String? = nil
@@ -1007,7 +1048,27 @@ struct HelixHomeView : View, LCAppModelDelegate {
             
         }
         
-        if fm.fileExists(atPath: outputFolder.path) || sameBundleIdApp.count > 0 {
+        var oldAside: URL? = nil
+        if let target, let targetPath = target.appInfo.relativeBundlePath {
+            // Update in place: same folder, same settings, no duplicate.
+            if newAppInfo.bundleIdentifier() != target.appInfo.bundleIdentifier() {
+                updateMismatchText = "This IPA is \(newAppInfo.displayName() ?? "another app") (\(newAppInfo.bundleIdentifier() ?? "unknown")), not \(target.helixName) (\(target.appInfo.bundleIdentifier() ?? "unknown")). Its saves and settings will be kept either way."
+                guard await updateMismatchAlert.open() == true else {
+                    self.installprogressVisible = false
+                    try? fm.removeItem(at: payloadPath)
+                    return
+                }
+            }
+            outputFolder = (target.uiIsShared ? LCPath.lcGroupBundlePath : LCPath.bundlePath).appendingPathComponent(targetPath)
+            appRelativePath = targetPath
+            appToReplace = target
+            HelixBackup.autoBackup(app: target)
+            if fm.fileExists(atPath: outputFolder.path) {
+                let aside = outputFolder.deletingLastPathComponent().appendingPathComponent(".helix-old-\(UUID().uuidString)")
+                try fm.moveItem(at: outputFolder, to: aside)
+                oldAside = aside
+            }
+        } else if fm.fileExists(atPath: outputFolder.path) || sameBundleIdApp.count > 0 {
             appRelativePath = "\(newAppInfo.bundleIdentifier()!)_\(Int(CFAbsoluteTimeGetCurrent())).app"
             
             self.installOptions = [AppReplaceOption(isReplace: false, nameOfFolderToInstall: appRelativePath)]
@@ -1032,11 +1093,19 @@ struct HelixHomeView : View, LCAppModelDelegate {
             appToReplace = installOptionChosen.appToReplace
             if installOptionChosen.isReplace {
                 if let old = appToReplace { HelixBackup.autoBackup(app: old) }
-                try fm.removeItem(at: outputFolder)
+                let aside = outputFolder.deletingLastPathComponent().appendingPathComponent(".helix-old-\(UUID().uuidString)")
+                try fm.moveItem(at: outputFolder, to: aside)
+                oldAside = aside
             }
         }
-        // Move it!
-        try fm.moveItem(at: appFolderPath, to: outputFolder)
+        // Move it! The old copy is only deleted once the new one is in place; if the move fails, it goes back.
+        do {
+            try fm.moveItem(at: appFolderPath, to: outputFolder)
+        } catch {
+            if let oldAside { try? fm.moveItem(at: oldAside, to: outputFolder) }
+            throw error
+        }
+        if let oldAside { try? fm.removeItem(at: oldAside) }
         let finalNewApp = LCAppInfo(bundlePath: outputFolder.path)
         finalNewApp?.relativeBundlePath = appRelativePath
         
@@ -1047,6 +1116,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         
         // patch and sign it
+        installStage = "Signing"
+        installDeterminate = false
         var signError : String? = nil
         var signSuccess = false
         await withUnsafeContinuation({ c in
@@ -1059,6 +1130,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 c.resume()
             }, progressHandler: { signProgress in
                 installProgress.addChild(signProgress!, withPendingUnitCount: 20)
+                DispatchQueue.main.async { self.installDeterminate = true }
             }, forceSign: false)
         })
         
@@ -1098,11 +1170,18 @@ struct HelixHomeView : View, LCAppModelDelegate {
             finalNewApp.classicMode = appToReplace.appInfo.classicMode
             finalNewApp.autoSaveDisabled = false
             finalNewApp.save()
+            // Helix's own launch options live in the app's info file too.
+            for key in ["helixLanguage", "helixArgs", "helixEnv"] {
+                finalNewApp.setHelixOption(appToReplace.appInfo.helixOption(forKey: key), forKey: key)
+            }
         } else {
             // enable SDK version spoof by defalut
             finalNewApp.spoofSDKVersion = true
         }
         finalNewApp.installationDate = Date.now
+        installStage = "Finishing"
+        installDeterminate = false
+        let doneText = appToReplace != nil ? "Updated \(finalNewApp.displayName() ?? "app")" : "Installed \(finalNewApp.displayName() ?? "app")"
         
         DispatchQueue.main.async {
             if let appToReplace {
@@ -1128,6 +1207,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
 
             self.installprogressVisible = false
+            self.finishInstall(ok: signError == nil, text: signError == nil ? doneText : doneText + ", with a signing warning")
         }
     }
     
