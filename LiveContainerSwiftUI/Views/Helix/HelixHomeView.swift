@@ -92,6 +92,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @ObservedObject private var health = HelixHealth.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showSearch = false
+    @FocusState private var searchFocused: Bool
     @State private var scrolled = false
     
     @State private var helpPresent = false
@@ -127,8 +128,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             return apps
         } else {
             return apps.filter { app in
-                app.appInfo.displayName().localizedCaseInsensitiveContains(searchContext.debouncedQuery) ||
-                app.appInfo.bundleIdentifier()!.localizedCaseInsensitiveContains(searchContext.debouncedQuery)
+                HelixHomeView.matches(app, searchContext.debouncedQuery)
             }
         }
     }
@@ -139,12 +139,18 @@ struct HelixHomeView : View, LCAppModelDelegate {
             return apps
         } else {
             return apps.filter { app in
-                app.appInfo.displayName().localizedCaseInsensitiveContains(searchContext.debouncedQuery) ||
-                app.appInfo.bundleIdentifier()!.localizedCaseInsensitiveContains(searchContext.debouncedQuery)
+                HelixHomeView.matches(app, searchContext.debouncedQuery)
             }
         }
     }
     
+    /// Name, bundle ID, version or folder, so a duplicate copy can always be found.
+    static func matches(_ app: LCAppModel, _ q: String) -> Bool {
+        let fields = [app.appInfo.displayName() ?? "", app.appInfo.bundleIdentifier() ?? "",
+                      app.appInfo.version() ?? "", app.appInfo.relativeBundlePath ?? ""]
+        return fields.contains { $0.localizedCaseInsensitiveContains(q) }
+    }
+
     init() {
         _installOptions = State(initialValue: [])
     }
@@ -410,6 +416,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
             if !didAppear { onAppear() }
         }
         .onReceive(HelixInput.shared.events) { handleKey($0) }
+        .task(id: (sharedModel.apps + sharedModel.hiddenApps).map(\.helixId)) {
+            HelixDuplicates.shared.update(sharedModel.apps + sharedModel.hiddenApps)
+            HelixStats.shared.migrateKeys(sharedModel.apps + sharedModel.hiddenApps)
+        }
         .task(id: filteredApps.map(\.helixId)) {
             // Keep a real selection so the first tap on the highlighted tile opens its card.
             let ids = filteredApps.map(\.helixId)
@@ -472,7 +482,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     VStack(alignment: .leading, spacing: 26) {
                         if let app = helixSelected {
                             // The artwork reaches up behind the banner, which sits above the hero.
-                            HelixHero(app: app, topInset: helixBanner != nil ? 48 : 0) { launchApp(app) }
+                            HelixHero(app: app, topInset: (helixBanner != nil ? 48 : 0) + (showSearch ? 48 : 0)) { launchApp(app) }
                                 .contentShape(Rectangle())
                                 .onTapGesture { detailApp = app }
                         }
@@ -548,11 +558,23 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     TextField("Search apps", text: $searchContext.query)
                         .textFieldStyle(.plain).foregroundStyle(.white)
                         .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                    if !searchContext.query.isEmpty {
+                        Button { searchContext.query = "" } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.5))
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Clear search")
+                    }
                 }
                 .padding(.horizontal, 14).frame(height: 38)
                 .background(.black.opacity(0.5), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+                // The whole capsule takes the tap, so nothing behind it (the artwork) can.
+                .contentShape(Capsule())
+                .onTapGesture { searchFocused = true }
                 .padding(.horizontal, 18)
+                .onAppear { searchFocused = true }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -576,7 +598,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         HelixRoundButton(icon: showSearch ? "xmark" : "magnifyingglass") {
             withAnimation(.smooth) {
                 showSearch.toggle()
-                if !showSearch { searchContext.query = "" }
+                if !showSearch { searchContext.query = ""; searchFocused = false }
             }
         }
         Menu {

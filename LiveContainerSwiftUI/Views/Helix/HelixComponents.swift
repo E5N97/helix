@@ -91,9 +91,36 @@ enum HelixIcons {
 }
 
 extension LCAppModel {
-    var helixId: String { appInfo.bundleIdentifier() ?? appInfo.displayName() }
+    /// Unique per install. Two copies of the same app share a bundle ID, so key on the folder instead.
+    var helixId: String { appInfo.relativeBundlePath ?? appInfo.bundleIdentifier() ?? appInfo.displayName() }
+    var helixBundleId: String { appInfo.bundleIdentifier() ?? "" }
     var helixIcon: UIImage { HelixIcons.icon(for: appInfo) }
     var helixName: String { appInfo.displayName() ?? "App" }
+}
+
+/// Bundle IDs installed more than once, so copies can be told apart on tiles and cards.
+@MainActor
+final class HelixDuplicates: ObservableObject {
+    static let shared = HelixDuplicates()
+    @Published private(set) var ids: Set<String> = []
+
+    func update(_ apps: [LCAppModel]) {
+        var seen: [String: Int] = [:]
+        for app in apps where !app.helixBundleId.isEmpty { seen[app.helixBundleId, default: 0] += 1 }
+        let next = Set(seen.filter { $0.value > 1 }.keys)
+        if next != ids { ids = next }
+    }
+
+    /// Short label like "v1.2 · installed 3 Nov" for a duplicate, nil otherwise.
+    func label(for app: LCAppModel) -> String? {
+        guard ids.contains(app.helixBundleId) else { return nil }
+        var parts: [String] = []
+        if let v = app.appInfo.version(), !v.isEmpty { parts.append("v\(v)") }
+        if let d = app.appInfo.installationDate {
+            parts.append("added " + d.formatted(.dateTime.day().month(.abbreviated)))
+        }
+        return parts.isEmpty ? "Copy" : parts.joined(separator: " · ")
+    }
 }
 
 // MARK: - Top bar
@@ -339,6 +366,7 @@ struct HelixHero: View {
 
 struct HelixTile: View {
     @ObservedObject var app: LCAppModel
+    @ObservedObject private var dupes = HelixDuplicates.shared
     let isSelected: Bool
     let action: () -> Void
 
@@ -369,6 +397,12 @@ struct HelixTile: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
                     .lineLimit(1).frame(width: size, alignment: .leading)
+                if let dup = dupes.label(for: app) {
+                    Text(dup)
+                        .font(.system(size: 10, weight: .medium)).foregroundStyle(Helix.cream.opacity(0.75))
+                        .lineLimit(1).frame(width: size, alignment: .leading)
+                        .padding(.top, -4)
+                }
                 Capsule().fill(isSelected ? Helix.cream : .clear).frame(width: size, height: 2)
             }
             .scaleEffect(isSelected ? 1.02 : 1)
@@ -902,6 +936,10 @@ struct HelixSlideCard: View {
 
                 Text(app.appInfo.bundleIdentifier() ?? "")
                     .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
+                if HelixDuplicates.shared.ids.contains(app.helixBundleId) {
+                    Text("Another copy of this app is installed. Each copy has its own folder (\(app.appInfo.relativeBundlePath ?? "?")) and its own saves.")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.4))
+                }
                 }
                 .padding(.horizontal, 22)
             }

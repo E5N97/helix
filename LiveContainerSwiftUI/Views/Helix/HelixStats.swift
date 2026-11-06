@@ -43,6 +43,24 @@ final class HelixStats: ObservableObject {
         UserDefaults.standard.set(Array(favourites), forKey: favKey)
     }
 
+    /// Favourites and launch counts used to be keyed by bundle ID, which two copies of one app share.
+    /// Move them to the per-install key once; the first copy found keeps them.
+    func migrateKeys(_ apps: [LCAppModel]) {
+        let flag = "helix.statsKeys.v2"
+        guard !apps.isEmpty, !UserDefaults.standard.bool(forKey: flag) else { return }
+        var moved = Set<String>()
+        for app in apps {
+            let old = app.helixBundleId, new = app.helixId
+            guard !old.isEmpty, old != new, !moved.contains(old) else { continue }
+            moved.insert(old)
+            if favourites.remove(old) != nil { favourites.insert(new) }
+            if let n = launches.removeValue(forKey: old) { launches[new, default: 0] += n }
+        }
+        UserDefaults.standard.set(Array(favourites), forKey: favKey)
+        UserDefaults.standard.set(launches, forKey: launchKey)
+        UserDefaults.standard.set(true, forKey: flag)
+    }
+
     // MARK: Sizes
 
     func refresh(_ app: LCAppModel, force: Bool = false) async {

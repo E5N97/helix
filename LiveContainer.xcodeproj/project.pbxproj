@@ -194,6 +194,7 @@
 			membershipExceptions = (
 				"AppIconGrey60x60@2x.png",
 				"AppIconGrey76x76@2x~ipad.png",
+				AppIcon.icon,
 				Assets.xcassets,
 				DefaultIcon.png,
 				Localizable.xcstrings,
