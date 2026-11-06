@@ -68,6 +68,8 @@ run in it.
   Copies are instant and take almost no space until the game changes its files. Roll back from the app's card, or export
   and import saves there. It rolls back files; it isn't an emulator save state and doesn't resume mid-game.
 - **Launch options.** Per-app language, launch arguments and environment variables, handy for ports built with SDL.
+- **Update games in place.** Pick a newer IPA from a game's card and it replaces the old one in the same slot, keeping
+  its saves, settings and look, with progress shown as it installs.
 - **Re-signs in the background.** When SideStore gives you a new certificate, Helix re-signs your apps quietly instead of
   making you wait when you press Play.
 - **A first-run guide.** Three steps from install to your first app.

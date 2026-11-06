@@ -1,4 +1,32 @@
-## Helix 1.4
+## Helix 1.4.1
+
+Update games in place, see what an install is doing, and a header that doesn't send taps to the wrong place.
+
+### New
+
+- **Update a game from its card.** The new round button beside the gear on a game's card lets you pick a newer IPA.
+  Helix installs it into the same slot: no duplicate, and the game keeps its saves, settings, JIT and tweak choices,
+  launch options, collection, cover art and favourite. If the IPA turns out to be a different app, Helix asks first.
+  A Save history copy is taken before the update.
+- **Install progress.** Installing or updating shows a card with what's happening (unpacking, checking, signing,
+  finishing), a real percentage where Helix knows it and a moving bar where it doesn't, then a clear finish or
+  failure.
+
+### Fixed
+
+- **Pressing Settings could open the game card.** Taps that just missed a header button went through to the game
+  artwork behind it. The header now catches them, and the Library and Settings tabs are easier to hit.
+- **Replacing an app is safer.** The old copy is kept until the new one is fully in place, so a failed update leaves
+  the game as it was.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.4
 
 Helix now looks after your games while they run: it records how they use the device, explains crashes and memory
 kills, keeps a history of your saves, and gets out of the way when you press Play.
