@@ -44,13 +44,41 @@ final class HelixInput {
                 if pressed, HelixControllerLayout.current != .off { self?.events.send(key) }
             }
         }
-        for dir in [pad.dpad, pad.leftThumbstick] {
-            bindDir(dir.left, .left); bindDir(dir.right, .right); bindDir(dir.up, .up); bindDir(dir.down, .down)
-        }
+        bindDir(pad.dpad.left, .left); bindDir(pad.dpad.right, .right); bindDir(pad.dpad.up, .up); bindDir(pad.dpad.down, .down)
+        bindStick(pad.leftThumbstick)
         bind(pad.buttonA, .bottom)
         bind(pad.buttonB, .right)
         bind(pad.buttonX, .left)
         bind(pad.buttonY, .top)
+    }
+
+    /// The stick springs back past centre when released, which reads as a short push the other way.
+    /// So: fire only on a firm push, re-arm only once it's back near centre, and for a moment after
+    /// that ignore the opposite direction (the overshoot).
+    private func bindStick(_ stick: GCControllerDirectionPad) {
+        let fire: Float = 0.6, rearm: Float = 0.25
+        let overshootWindow: TimeInterval = 0.2
+        var armed = true
+        var last: HelixKey?
+        var centredAt = Date.distantPast
+        stick.valueChangedHandler = { [weak self] _, x, y in
+            guard HelixControllerLayout.current != .off else { return }
+            let mag = max(abs(x), abs(y))
+            if !armed {
+                if mag < rearm { armed = true; centredAt = Date() }
+                return
+            }
+            guard mag > fire else { return }
+            let key: HelixKey = abs(x) >= abs(y) ? (x > 0 ? .right : .left) : (y > 0 ? .up : .down)
+            if let last, Date().timeIntervalSince(centredAt) < overshootWindow, key == Self.opposite(last) { return }
+            armed = false
+            last = key
+            self?.events.send(key)
+        }
+    }
+
+    private static func opposite(_ k: HelixKey) -> HelixKey? {
+        switch k { case .left: .right; case .right: .left; case .up: .down; case .down: .up; default: nil }
     }
 
     /// Call once at launch so controllers connected before the UI appears are picked up.

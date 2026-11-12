@@ -1,4 +1,22 @@
-## Helix 1.4.2
+## Helix 1.4.3
+
+Steadier analog stick navigation, plus everything from 1.4.2: a Liquid Glass icon, the real days left from
+SideStore, a dismissable expiry banner, and fixes for duplicate apps and search.
+
+### Fixed
+
+- **The analog stick could bounce the selection back.** Releasing the stick let it spring past centre, which read
+  as a short push the other way. The stick now needs a firm push, re-arms only once it's back near centre, and
+  ignores that spring-back, so it moves one step like the D-pad.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.4.2
 
 A Liquid Glass icon, an expiry countdown you can trust, and fixes for duplicate apps and search.
 
