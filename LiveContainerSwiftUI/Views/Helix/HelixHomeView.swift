@@ -92,6 +92,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @ObservedObject private var health = HelixHealth.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showSearch = false
+    @State private var bannerDismissTick = 0
     @FocusState private var searchFocused: Bool
     @State private var scrolled = false
     
@@ -541,6 +542,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
                         Spacer(minLength: 0)
                         Text("Fix").fontWeight(.bold)
                         Image(systemName: "chevron.right").font(.caption2.weight(.bold))
+                        if banner.status == .warn {
+                            // Its own tap target inside the banner, so it doesn't open Health.
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+                                .frame(width: 30, height: 38).contentShape(Rectangle())
+                                .onTapGesture {
+                                    if let e = HelixSigning.expiry {
+                                        UserDefaults.standard.set(e.timeIntervalSince1970, forKey: "helix.expiryBannerDismissedFor")
+                                    }
+                                    withAnimation(.smooth) { bannerDismissTick += 1 }
+                                }
+                                .accessibilityLabel("Dismiss")
+                                .padding(.trailing, -8)
+                        }
                     }
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(banner.status.color)
@@ -651,10 +666,20 @@ struct HelixHomeView : View, LCAppModelDelegate {
         groupNames(in: shelfRemaining).isEmpty && shelfRunning.isEmpty && shelfFavourites.isEmpty ? "All apps" : "Other"
     }
 
+    /// Dismissing the expiry warning holds until the expiry date changes (a refresh) or the last 24 hours.
+    private var expiryBannerDismissed: Bool {
+        _ = bannerDismissTick
+        guard let e = HelixSigning.expiry else { return false }
+        let dismissedFor = UserDefaults.standard.double(forKey: "helix.expiryBannerDismissedFor")
+        return abs(dismissedFor - e.timeIntervalSince1970) < 60 && e.timeIntervalSinceNow > 86_400
+    }
+
     /// The Library banner: shown for something broken, or when Helix is about to expire.
     private var helixBanner: (status: HelixStatus, text: String)? {
         if let fail = health.checks.first(where: { $0.status == .fail }) { return (.fail, "\(fail.title) needs attention") }
-        if let sign = health.checks.first(where: { $0.id == "sign" && $0.status == .warn }) { return (.warn, "Helix expires soon: refresh it in SideStore") }
+        if health.checks.contains(where: { $0.id == "sign" && $0.status == .warn }), !expiryBannerDismissed {
+            return (.warn, "Helix expires soon: refresh it in SideStore")
+        }
         return nil
     }
 

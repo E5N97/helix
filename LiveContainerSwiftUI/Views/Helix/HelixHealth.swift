@@ -220,14 +220,66 @@ enum HelixSigning {
         return (try? PropertyListSerialization.propertyList(from: xml, options: [], format: nil)) as? [String: Any]
     }
 
-    static var expiry: Date? { profile?["ExpirationDate"] as? Date }
+    /// The profile baked into the app. SideStore's refresh installs a new profile on the device
+    /// without reinstalling Helix, so this one goes stale after the first refresh.
+    static var bundledExpiry: Date? { profile?["ExpirationDate"] as? Date }
+
+    private struct StoreSnapshot: Decodable {
+        struct Item: Decodable { var bundleIdentifier: String; var expirationDate: Date; var refreshedDate: Date? }
+        var allApps: [Item]?
+        var activeApps: [Item]?
+    }
+
+    /// What SideStore itself knows: it writes widget_data.json (for its widget) into the app group
+    /// Helix shares, with each app's current expiry. Read once per call; it's a ~1 KB file.
+    static var storeRecord: (expiry: Date, refreshed: Date?)? {
+        let mine = Bundle.main.bundleIdentifier ?? ""
+        let team = LCSharedUtils.teamIdentifier() ?? ""
+        for group in ["group.com.SideStore.SideStore.\(team)", "group.com.rileytestut.AltStore.\(team)", LCSharedUtils.appGroupID() ?? ""] {
+            guard !group.isEmpty,
+                  let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+                  let data = try? Data(contentsOf: dir.appendingPathComponent("widget_data.json")),
+                  let snap = try? JSONDecoder().decode(StoreSnapshot.self, from: data) else { continue }
+            let items = (snap.allApps ?? []) + (snap.activeApps ?? [])
+            // SideStore records the original ID (com.E5N97.helix); the installed one has the team ID appended.
+            if let item = items.filter({ mine == $0.bundleIdentifier || mine.hasPrefix($0.bundleIdentifier + ".") })
+                .max(by: { $0.expirationDate < $1.expirationDate }) {
+                return (item.expirationDate, item.refreshedDate)
+            }
+        }
+        return nil
+    }
+
+    /// The later of the two: a refresh only ever moves expiry forward.
+    static var expiry: Date? {
+        let dates = [bundledExpiry, storeRecord?.expiry].compactMap { $0 }
+        return dates.max()
+    }
+
+    /// Where the date came from, for the health detail.
+    static var expirySource: String {
+        if let store = storeRecord?.expiry, store >= (bundledExpiry ?? .distantPast) { return "from SideStore" }
+        return "from the install profile"
+    }
 
     static var daysLeft: Int? {
         guard let expiry else { return nil }
-        return Int(ceil(expiry.timeIntervalSinceNow / 86_400))
+        // Whole days left, like SideStore shows; 1 until it actually runs out, then 0.
+        let left = expiry.timeIntervalSinceNow
+        return left <= 0 ? 0 : max(1, Int(left / 86_400))
     }
 
     static let reminderKey = "helix.expiryReminder"
+
+    /// Call on each health run: if a refresh moved the expiry, move the reminders with it.
+    static func rescheduleIfMoved() async {
+        guard remindersOn, let e = expiry else { return }
+        let key = "helix.expiryScheduledFor"
+        if abs(UserDefaults.standard.double(forKey: key) - e.timeIntervalSince1970) > 60 {
+            UserDefaults.standard.set(e.timeIntervalSince1970, forKey: key)
+            await scheduleReminders()
+        }
+    }
     static var remindersOn: Bool { UserDefaults.standard.bool(forKey: reminderKey) }
 
     /// Schedules a reminder a day before, and a few hours before, Helix expires.
@@ -445,8 +497,9 @@ final class HelixHealth: ObservableObject {
                                        detail: "Expires \(days == 1 ? "within a day" : "in \(days) days") (\(date)). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.", fix: .openSideStore))
             } else {
                 list.append(HelixCheck(id: "sign", title: "Helix signing", status: .ok,
-                                       detail: "Expires in \(days) days (\(date)).", fix: nil))
+                                       detail: "Expires in \(days) days (\(date)), \(HelixSigning.expirySource).", fix: nil))
             }
+            Task { await HelixSigning.rescheduleIfMoved() }
         }
 
         checks = list

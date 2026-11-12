@@ -1,4 +1,34 @@
-## Helix 1.4.1
+## Helix 1.4.2
+
+A Liquid Glass icon, an expiry countdown you can trust, and fixes for duplicate apps and search.
+
+### New
+
+- **Liquid Glass app icon.** The helix is now a layered icon that iOS renders in glass, with light, dark, clear and
+  tinted versions. The strands weave over and under each other.
+- **Dismiss the expiry banner.** The "Helix expires soon" banner has a close button. It stays away until Helix is
+  refreshed or there's less than a day left.
+
+### Fixed
+
+- **Wrong days left after refreshing in SideStore.** SideStore refreshes Helix by installing a new profile without
+  reinstalling the app, so Helix kept counting down from the day it was installed. It now reads the real date from
+  SideStore, so the banner, Settings, Health and reminders agree with SideStore after a refresh.
+- **A second copy of an app could vanish.** Two installs of the same app (same bundle ID) clashed, so one hid or
+  showed in the wrong place depending on the sort. Each copy now shows on its own, labelled with its version and
+  install date.
+- **Tapping the search field opened a game.** The tap went through to the artwork behind it. The field now takes the
+  tap, opens ready to type, has a clear button and pushes the artwork down. Search also matches version and folder,
+  so you can find a specific copy.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.4.1
 
 Update games in place, see what an install is doing, and a header that doesn't send taps to the wrong place.
 
