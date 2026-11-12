@@ -340,6 +340,16 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 } else {
                     helixPortrait
                 }
+                if !landscape || detailApp != nil {
+                    VStack {
+                        Spacer()
+                        HelixControllerHints(items: detailApp != nil
+                            ? [(.select, "Play"), (.left, "Previous / next game"), (.back, "Back")]
+                            : [(.select, "Play"), (.details, "Details"), (.left, "Browse")])
+                            .padding(.bottom, 14)
+                    }
+                    .animation(.smooth, value: detailApp?.helixId)
+                }
                 if installprogressVisible || installResult != nil {
                     VStack {
                         Spacer()
@@ -698,11 +708,24 @@ struct HelixHomeView : View, LCAppModelDelegate {
     /// Controller input, only while the Library is in front.
     private func handleKey(_ key: HelixKey) {
         guard sharedModel.selectedTab == .library, sheetView == nil, !choosingIPA else { return }
-        if detailApp != nil {
-            if key == .back { detailApp = nil; detailStartsInSettings = false }
+        let apps = filteredApps
+        if let open = detailApp {
+            switch key {
+            case .back: detailApp = nil; detailStartsInSettings = false
+            case .select: launchApp(open)
+            case .left, .right:
+                // Step to the neighbouring game without closing the card.
+                guard let j = apps.firstIndex(where: { $0.helixId == open.helixId }) else { return }
+                let k = key == .left ? max(j - 1, 0) : min(j + 1, apps.count - 1)
+                guard k != j else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                selectedID = apps[k].helixId
+                detailStartsInSettings = false
+                detailApp = apps[k]
+            default: break
+            }
             return
         }
-        let apps = filteredApps
         guard !apps.isEmpty else { return }
         let i = apps.firstIndex { $0.helixId == selectedID } ?? 0
         switch key {

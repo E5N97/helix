@@ -477,6 +477,7 @@ struct HelixShelfView<Menu: View>: View {
 // MARK: - Cover Flow (landscape)
 
 struct HelixCoverFlow<Menu: View, Bar: View>: View {
+    @ObservedObject private var input = HelixInput.shared
     let apps: [LCAppModel]
     @Binding var selectedID: String?
     let onPlay: (LCAppModel) -> Void
@@ -552,8 +553,12 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
 
                     Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
-                        hint("play.fill", "Play") { if let current { onPlay(current) } }
-                        hint("ellipsis", "Details") { if let current { onDetails(current) } }
+                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.controller != nil) { if let current { onPlay(current) } }
+                        hint(HelixInput.shared.glyph(for: .details) ?? "ellipsis", "Details", controller: HelixInput.shared.controller != nil) { if let current { onDetails(current) } }
+                        if HelixInput.shared.controller != nil, let move = HelixInput.shared.glyph(for: .left) {
+                            hint(move, "Browse", controller: true) {}
+                                .allowsHitTesting(false)
+                        }
                     }
                     .padding(.top, 6)
                     .padding(.bottom, 10)
@@ -568,15 +573,54 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         }
     }
 
-    private func hint(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+    private func hint(_ icon: String, _ title: String, controller: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(Helix.ink)
-                    .frame(width: 22, height: 22).background(Helix.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text(title).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.75))
+                if controller {
+                    // The controller's own button symbol, large enough to read from the sofa.
+                    Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Helix.cream)
+                } else {
+                    Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(Helix.ink)
+                        .frame(width: 22, height: 22).background(Helix.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(controller ? 0.9 : 0.75))
             }
         }
         .buttonStyle(HelixPressStyle())
+    }
+}
+
+// MARK: - Controller hints
+
+/// A row of "button → action" hints using the connected controller's own symbols.
+/// Shows nothing when no controller is connected.
+struct HelixControllerHints: View {
+    @ObservedObject private var input = HelixInput.shared
+    let items: [(HelixKey, String)]
+
+    var body: some View {
+        if input.controller != nil, HelixControllerLayout.current != .off {
+            HStack(spacing: 16) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    if let glyph = input.glyph(for: item.0) {
+                        HStack(spacing: 6) {
+                            Image(systemName: glyph)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(Helix.cream)
+                            Text(item.1)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16).frame(height: 40)
+            .background(.black.opacity(0.6), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+            .transition(.opacity.combined(with: .move(edge: .bottom)))
+            .accessibilityElement(children: .combine)
+            .allowsHitTesting(false)
+        }
     }
 }
 

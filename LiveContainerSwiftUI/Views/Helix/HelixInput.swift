@@ -8,18 +8,63 @@
 
 import GameController
 import Combine
+import SwiftUI
 
 enum HelixKey { case left, right, up, down, select, details, back }
 
-final class HelixInput {
+final class HelixInput: ObservableObject {
     static let shared = HelixInput()
     let events = PassthroughSubject<HelixKey, Never>()
+    /// The controller in use, so hints can show its real button symbols. Nil when none is connected.
+    @Published private(set) var controller: GCController?
 
     private init() {
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] note in
             if let c = note.object as? GCController { self?.attach(c) }
+            self?.refresh()
+        }
+        NotificationCenter.default.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
         }
         GCController.controllers().forEach(attach)
+        refresh()
+    }
+
+    private func refresh() {
+        controller = GCController.current ?? GCController.controllers().first { $0.extendedGamepad != nil }
+    }
+
+    /// The physical button for an action under the chosen layout.
+    private func button(for key: HelixKey) -> GCControllerButtonInput? {
+        guard let pad = controller?.extendedGamepad else { return nil }
+        switch (HelixControllerLayout.current, key) {
+        case (.off, _): return nil
+        case (.standard, .select): return pad.buttonA
+        case (.standard, .details): return pad.buttonX
+        case (.standard, .back): return pad.buttonB
+        case (.nintendo, .select): return pad.buttonB
+        case (.nintendo, .details): return pad.buttonY
+        case (.nintendo, .back): return pad.buttonA
+        default: return nil
+        }
+    }
+
+    /// SF Symbol for the action as printed on this controller (A, ✕, B...). Nil with no controller.
+    func glyph(for key: HelixKey) -> String? {
+        guard controller != nil, HelixControllerLayout.current != .off else { return nil }
+        switch key {
+        case .left, .right: return "dpad.left.filled"
+        case .up, .down: return "dpad.up.filled"
+        default:
+            let name = button(for: key)?.sfSymbolsName ?? fallback(key)
+            // Prefer the filled version so it reads at small sizes.
+            if !name.hasSuffix(".fill"), UIImage(systemName: name + ".fill") != nil { return name + ".fill" }
+            return name
+        }
+    }
+
+    private func fallback(_ key: HelixKey) -> String {
+        switch key { case .select: "a.circle"; case .back: "b.circle"; case .details: "x.circle"; default: "circle" }
     }
 
     private func attach(_ controller: GCController) {
