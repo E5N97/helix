@@ -1,4 +1,23 @@
-## Helix 1.4.3
+## Helix 1.4.4
+
+Use a controller on a game's card, and hints that show your controller's own buttons.
+
+### New
+
+- **Controller on the game card.** A plays, B goes back, and left/right steps to the previous or next game
+  without closing the card.
+- **Clearer controller hints.** Hints show the buttons as printed on your controller (A on Xbox, Cross on
+  PlayStation, and the Nintendo layout if you chose it), larger and brighter. They appear in the Library,
+  Cover Flow and the card, and only while a controller is connected.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.4.3
 
 Steadier analog stick navigation, plus everything from 1.4.2: a Liquid Glass icon, the real days left from
 SideStore, a dismissable expiry banner, and fixes for duplicate apps and search.
