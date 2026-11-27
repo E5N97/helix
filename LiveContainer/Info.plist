@@ -4,6 +4,8 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>MusicHapticsSupported</key>
+	<true/>
 	<key>CFBundleDisplayName</key>
 	<string>Helix</string>
 	<key>CFBundleDocumentTypes</key>
@@ -223,6 +225,11 @@
 		<string>nearby-interaction</string>
 		<string>remote-notification</string>
 		<string>voip</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.E5N97.helix.bgtask.*</string>
 	</array>
 	<key>UIDeviceFamily</key>
 	<array>

@@ -19,3 +19,4 @@ build*/
 archive.xcarchive/
 Payload/
 *.ipa
+Dependencies/OpenSSL.xcframework

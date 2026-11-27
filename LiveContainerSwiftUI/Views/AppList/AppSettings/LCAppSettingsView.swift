@@ -119,6 +119,8 @@ struct LCAppSettingsView: View {
             
             
             Section {
+                Toggle("Helper process support", isOn: $model.uiHelperProcessesSupport)
+                    .disabled(model.uiIs32bit)
                 if model.uiIsJITNeeded, !model.uiIs32bit {
                     HStack {
                         Text("Custom script")
@@ -264,6 +266,9 @@ struct LCAppSettingsView: View {
                 DisclosureGroup("Advanced") {
                     Toggle("Fix file picker", isOn: $model.uiFixFilePickerNew)
                     Toggle("Fix local notifications", isOn: $model.uiFixLocalNotification)
+                    if #available(iOS 26.0, *) {
+                        Toggle("Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
+                    }
                     Toggle("Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
                     Toggle("Hide Helix from the app", isOn: $model.uiHideLiveContainer)
                     Toggle("Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)

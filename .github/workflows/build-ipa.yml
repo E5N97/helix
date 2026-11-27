@@ -37,6 +37,10 @@ jobs:
           ref: main
           path: tools
 
+      # OpenSSL is a prebuilt xcframework now (upstream LiveContainer dropped the submodule).
+      - name: Fetch dependencies
+        run: bash .github/prepare_dependencies.sh
+
       - name: Pick the newest Xcode
         run: |
           ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
