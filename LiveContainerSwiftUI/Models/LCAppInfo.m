@@ -384,11 +384,14 @@
             self.classicMode = YES;
             self.spoofSDKVersion = YES;
         }
-        error = [self patchGuestExtensions];
-        if (error) {
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-            completetionHandler(NO, error);
-            return;
+        // Helix: extensions are only needed for "Helper process support". A bad one (still encrypted,
+        // no arm64, no executable) must not stop the game itself installing, so note it and carry on.
+        NSString *extensionError = [self patchGuestExtensions];
+        if (extensionError) {
+            NSLog(@"[Helix] Skipped app extension patching: %@", extensionError);
+            info[@"LCExtensionPatchError"] = extensionError;
+        } else {
+            [info removeObjectForKey:@"LCExtensionPatchError"];
         }
         info[@"LCPatchRevision"] = @(currentPatchRev);
         forceSign = true;
@@ -457,7 +460,9 @@
 
         // copy remove rename
         NSString *executable = plist[@"CFBundleExecutable"];
+        if (![executable isKindOfClass:NSString.class] || executable.length == 0) continue;
         NSString *path = [bundlePath stringByAppendingPathComponent:executable];
+        if (![fm fileExistsAtPath:path]) continue;
         NSString *temporaryPath = [path stringByAppendingString:@".lcpatch"];
         NSError *fileError = nil;
         [fm removeItemAtPath:temporaryPath error:nil];
