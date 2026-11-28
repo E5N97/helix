@@ -1,4 +1,29 @@
-## Helix 1.4.4
+## Helix 1.5.0
+
+The latest LiveContainer improvements, merged into Helix, plus a sturdier install for games with app extensions.
+
+### New
+
+- **Helper process support.** A per-app toggle (**App Settings → Helper process support**) for games and apps
+  that start helper processes. Off by default.
+- **Fix background tasks.** A per-app toggle on iOS 26 and later (**App Settings → Advanced**) for apps that
+  schedule background tasks. Off by default.
+- **Launch App shortcut** rebuilt on the newer Shortcuts system, with better handling of the app link.
+
+### Fixed
+
+- **A broken or still-encrypted app extension no longer stops a game installing or updating.** Helix skips that
+  extension and carries on, which is common with decrypted IPAs.
+- Upstream fixes to multitask launching, shared settings and app folder names.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. Existing games aren't re-patched.
+
+---
+
+### Helix 1.4.4
 
 Use a controller on a game's card, and hints that show your controller's own buttons.
 
