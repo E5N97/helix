@@ -35,11 +35,12 @@ enum HelixStatus {
 
 /// What the "Fix" button does. Most problems can only be fixed in SideStore, so most fixes take you there or explain how.
 enum HelixFix {
-    case importCertificate, getStikDebug, openSideStore
+    case importCertificate, setUpJIT, getStikDebug, openSideStore
 
     var title: String {
         switch self {
         case .importCertificate: "Go to Settings"
+        case .setUpJIT: "Set up JIT"
         case .getStikDebug: "Get StikDebug"
         case .openSideStore: "Open SideStore"
         }
@@ -50,6 +51,8 @@ enum HelixFix {
         case .importCertificate:
             DataManager.shared.model.panel = nil
             DataManager.shared.model.selectedTab = .settings
+        case .setUpJIT:
+            DataManager.shared.model.panel = .jit
         case .getStikDebug:
             UIApplication.shared.open(URL(string: "https://github.com/StikDebug/StikDebug")!)
         case .openSideStore:
@@ -94,8 +97,10 @@ enum HelixExplain {
         }
         if m.contains("jit was not enabled") {
             return HelixIssue(title: "This app needs JIT",
-                              advice: "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and make sure StikDebug is installed.",
-                              fix: .getStikDebug)
+                              advice: HelixDebugger.isReady
+                                ? "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log."
+                                : "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and set up JIT in Settings → JIT.",
+                              fix: .setUpJIT)
         }
         if m.contains("liveprocess extension not found") || m.contains("keep extensions") {
             return HelixIssue(title: "Multitask helper missing",
@@ -483,10 +488,14 @@ final class HelixHealth: ObservableObject {
         if HelixDebugger.isReady {
             list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
                                    detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected.", fix: nil))
+        } else if !stik {
+            list.append(HelixCheck(id: "jit", title: "JIT", status: .warn,
+                                   detail: "Not set up. You only need it for apps that use JIT, such as emulators. Import a pairing file or pair this device in Settings → JIT.",
+                                   fix: .setUpJIT))
         } else {
         list.append(HelixCheck(id: "jit", title: "StikDebug (for JIT)",
                                status: stik ? .ok : .warn,
-                               detail: stik ? "Found. Apps with Launch with JIT can start hands-off."
+                               detail: stik ? "Found. Apps with Launch with JIT use it. Set up built-in JIT in Settings → JIT to do without it."
                                             : "Not found. You only need it for apps that use JIT, such as emulators.",
                                fix: stik ? nil : .getStikDebug))
         }

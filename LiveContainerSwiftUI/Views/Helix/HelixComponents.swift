@@ -295,7 +295,9 @@ struct HelixHero: View {
     var topInset: CGFloat = 0
     let onPlay: () -> Void
 
-    private var subline: String {
+    private var subline: String { Self.subline(app, stats) }
+
+    static func subline(_ app: LCAppModel, _ stats: HelixStats) -> String {
         var parts: [String] = []
         if let v = app.appInfo.version() { parts.append("v\(v)") }
         if let size = stats.sizes[app.helixId], size.total > 0 { parts.append(HelixStats.bytes(size.total)) }
@@ -478,6 +480,8 @@ struct HelixShelfView<Menu: View>: View {
 
 struct HelixCoverFlow<Menu: View, Bar: View>: View {
     @ObservedObject private var input = HelixInput.shared
+    @ObservedObject private var stats = HelixStats.shared
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let apps: [LCAppModel]
     @Binding var selectedID: String?
     let onPlay: (LCAppModel) -> Void
@@ -490,15 +494,20 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
 
     var body: some View {
         GeometryReader { g in
-            let card = min(g.size.height * 0.5, 240.0)
+            // iPad: a bigger shelf with a proper info block under it.
+            let wide = sizeClass == .regular && g.size.width > 900
+            let card = wide ? min(g.size.height * 0.36, 330.0) : min(g.size.height * 0.5, 240.0)
             ZStack {
                 Helix.ink.ignoresSafeArea()
+                if wide, let current { HelixBackdrop(seed: current.helixId) }
                 if let current {
                     Color.clear
                         .overlay {
                             Image(uiImage: current.helixIcon)
                                 .resizable().scaledToFill()
-                                .blur(radius: 46).opacity(0.42)
+                                .blur(radius: wide ? 80 : 46)
+                                .saturation(wide ? 1.5 : 1)
+                                .opacity(wide ? 0.3 : 0.42)
                         }
                         .clipped()
                         .id(current.helixId)
@@ -551,26 +560,84 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     .frame(height: card + 12)
                     .frame(maxHeight: .infinity)
 
+                    if wide, let current {
+                        wideInfo(current)
+                    } else {
                     Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
-                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.controller != nil) { if let current { onPlay(current) } }
-                        hint(HelixInput.shared.glyph(for: .details) ?? "ellipsis", "Details", controller: HelixInput.shared.controller != nil) { if let current { onDetails(current) } }
-                        if HelixInput.shared.controller != nil, let move = HelixInput.shared.glyph(for: .left) {
+                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.showsHints) { if let current { onPlay(current) } }
+                        hint(HelixInput.shared.glyph(for: .details) ?? "ellipsis", "Details", controller: HelixInput.shared.showsHints) { if let current { onDetails(current) } }
+                        if HelixInput.shared.showsHints, let move = HelixInput.shared.glyph(for: .left) {
                             hint(move, "Browse", controller: true) {}
                                 .allowsHitTesting(false)
                         }
                     }
                     .padding(.top, 6)
                     .padding(.bottom, 10)
+                    }
                 }
             }
             .animation(.easeInOut(duration: 0.35), value: current?.helixId)
+            .task(id: current?.helixId) { if let current { await stats.refresh(current) } }
             .onChange(of: position) { _, id in if let id { selectedID = id } }
             .onChange(of: selectedID) { _, id in
                 if let id, id != position { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = id } }
             }
             .onAppear { position = selectedID ?? apps.first?.helixId }
         }
+    }
+
+    /// iPad: name, details and full-size buttons under the shelf.
+    private func wideInfo(_ app: LCAppModel) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Circle().fill(Helix.ready).frame(width: 7, height: 7)
+                Text(app.isAppRunning ? "RUNNING" : "READY TO PLAY")
+                    .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
+            }
+            Text(app.helixName).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+            Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+            HStack(spacing: 12) {
+                Button { onPlay(app) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill")
+                        Text(app.isAppRunning ? "Resume" : "Play")
+                        if input.showsHints, let g = input.glyph(for: .select) { Image(systemName: g).opacity(0.6) }
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .padding(.horizontal, 34).frame(height: 50)
+                    .foregroundStyle(Helix.ink)
+                    .background(Helix.cream, in: Capsule())
+                }
+                .buttonStyle(HelixPressStyle())
+                Button { onDetails(app) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "ellipsis")
+                        Text("Details")
+                        if input.showsHints, let g = input.glyph(for: .details) { Image(systemName: g).opacity(0.6) }
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .padding(.horizontal, 28).frame(height: 50)
+                    .foregroundStyle(.white)
+                    .background(.white.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
+                }
+                .buttonStyle(HelixPressStyle())
+            }
+            .padding(.top, 8)
+            if input.showsHints, let move = input.glyph(for: .left) {
+                HStack(spacing: 6) {
+                    Image(systemName: move).font(.system(size: 15, weight: .semibold))
+                    Text("Browse").font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.top, 4)
+            }
+        }
+        .id(app.helixId)
+        .transition(.opacity)
+        .padding(.top, 8)
+        .padding(.bottom, 36)
     }
 
     private func hint(_ icon: String, _ title: String, controller: Bool = false, action: @escaping () -> Void) -> some View {
@@ -599,7 +666,7 @@ struct HelixControllerHints: View {
     let items: [(HelixKey, String)]
 
     var body: some View {
-        if input.controller != nil, HelixControllerLayout.current != .off {
+        if input.showsHints {
             HStack(spacing: 16) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     if let glyph = input.glyph(for: item.0) {
@@ -876,7 +943,7 @@ struct HelixSlideCard: View {
                     if app.uiIsJITNeeded {
                         Divider().overlay(.white.opacity(0.08))
                         HStack {
-                            Text("StikDebug script").foregroundStyle(.white)
+                            Text("JIT script").foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
                                 ForEach(HelixJITScript.allCases.filter { $0 != .custom || hasCustomScript }) { Text($0.title).tag($0) }
@@ -1128,7 +1195,7 @@ struct HelixSlideCard: View {
         guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "Couldn't read that file."; return }
         app.jitLaunchScriptJs = data.base64EncodedString()
         app.jitScript = .custom
-        notice = "Script imported. \(app.helixName) will use it with StikDebug."
+        notice = "Script imported. \(app.helixName) will use it for JIT."
     }
 
     private var hasCustomScript: Bool { !(app.jitLaunchScriptJs ?? "").isEmpty }

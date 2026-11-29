@@ -230,7 +230,6 @@ struct HelixWelcomeView: View {
 
     private func status(_ id: String) -> HelixStatus? { health.checks.first { $0.id == id }?.status }
     private var certOK: Bool { status("cert") == .ok }
-    private var stikOK: Bool { status("jit") == .ok }
 
     var body: some View {
         ScrollView {
@@ -241,10 +240,10 @@ struct HelixWelcomeView: View {
                      button: certOK ? nil : "Go to Settings") {
                     sharedModel.panel = nil; sharedModel.selectedTab = .settings
                 }
-                step(2, "Install StikDebug (optional)", done: stikOK,
-                     text: "Only for apps that need JIT, such as emulators. Helix starts it for you.",
-                     button: stikOK ? nil : "Get StikDebug") {
-                    UIApplication.shared.open(URL(string: "https://github.com/StikDebug/StikDebug")!)
+                step(2, "Set up JIT (optional)", done: HelixDebugger.isReady,
+                     text: "Only for apps that need JIT, such as emulators. Pair this device in Settings → JIT, with LocalDevVPN from the App Store.",
+                     button: HelixDebugger.isReady ? nil : "Set up JIT") {
+                    sharedModel.panel = .jit
                 }
                 step(3, "Add your first app", done: !sharedModel.apps.isEmpty,
                      text: "Pick an IPA from Files. Helix installs it and it appears in your Library.",

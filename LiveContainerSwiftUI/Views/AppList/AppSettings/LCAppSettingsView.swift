@@ -172,7 +172,7 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
 
-                    Text("Optional: use your own JavaScript instead of the StikDebug script chosen on the app\'s card.")
+                    Text("Optional: use your own JavaScript instead of the JIT script chosen on the app\'s card.")
             }
 .listRowBackground(Helix.panel)
 

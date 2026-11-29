@@ -2,8 +2,9 @@
 //  HelixInput.swift
 //  Helix
 //
-//  Game-controller navigation for the Library: D-pad or left stick to move,
-//  A to play, X for the card, B to go back. Only fires while Helix is in front.
+//  Game-controller and keyboard navigation for the Library: D-pad, left stick or
+//  arrow keys to move; A or Return to play; X or Space for the card; B or Escape
+//  to go back. Only fires while Helix is in front.
 //
 
 import GameController
@@ -17,6 +18,13 @@ final class HelixInput: ObservableObject {
     let events = PassthroughSubject<HelixKey, Never>()
     /// The controller in use, so hints can show its real button symbols. Nil when none is connected.
     @Published private(set) var controller: GCController?
+    /// A hardware keyboard (Magic Keyboard, Smart Keyboard) is attached.
+    @Published private(set) var keyboard = false
+
+    /// Show button hints: a controller is connected (and not turned off), or a keyboard is.
+    var showsHints: Bool { (controller != nil && HelixControllerLayout.current != .off) || keyboard }
+
+    private var repeatTimer: Timer?
 
     private init() {
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] note in
@@ -28,6 +36,59 @@ final class HelixInput: ObservableObject {
         }
         GCController.controllers().forEach(attach)
         refresh()
+        NotificationCenter.default.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { [weak self] note in
+            if let k = note.object as? GCKeyboard { self?.attachKeyboard(k) }
+        }
+        NotificationCenter.default.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            self?.keyboard = GCKeyboard.coalesced != nil
+            self?.stopRepeat()
+        }
+        if let k = GCKeyboard.coalesced { attachKeyboard(k) }
+    }
+
+    // MARK: Keyboard
+
+    private func attachKeyboard(_ board: GCKeyboard) {
+        keyboard = true
+        board.keyboardInput?.keyChangedHandler = { [weak self] _, _, code, pressed in
+            guard let self else { return }
+            let key: HelixKey?
+            switch code {
+            case .leftArrow: key = .left
+            case .rightArrow: key = .right
+            case .upArrow: key = .up
+            case .downArrow: key = .down
+            case .returnOrEnter, .keypadEnter: key = .select
+            case .spacebar: key = .details
+            case .escape: key = .back
+            default: key = nil
+            }
+            guard let key else { return }
+            DispatchQueue.main.async {
+                guard pressed else { self.stopRepeat(); return }
+                // Typing in a text field (search, settings) keeps its keys.
+                guard !Self.isEditingText else { return }
+                self.events.send(key)
+                // Hold an arrow to keep moving, like a keyboard does.
+                guard [.left, .right, .up, .down].contains(key) else { return }
+                self.stopRepeat()
+                self.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                    self?.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.11, repeats: true) { [weak self] _ in
+                        guard !Self.isEditingText else { return }
+                        self?.events.send(key)
+                    }
+                }
+            }
+        }
+    }
+
+    private func stopRepeat() {
+        repeatTimer?.invalidate()
+        repeatTimer = nil
+    }
+
+    private static var isEditingText: Bool {
+        HelixFirstResponder.current is UITextInput
     }
 
     private func refresh() {
@@ -51,7 +112,7 @@ final class HelixInput: ObservableObject {
 
     /// SF Symbol for the action as printed on this controller (A, ✕, B...). Nil with no controller.
     func glyph(for key: HelixKey) -> String? {
-        guard controller != nil, HelixControllerLayout.current != .off else { return nil }
+        guard controller != nil, HelixControllerLayout.current != .off else { return keyboard ? keyGlyph(key) : nil }
         switch key {
         case .left, .right: return "dpad.left.filled"
         case .up, .down: return "dpad.up.filled"
@@ -60,6 +121,15 @@ final class HelixInput: ObservableObject {
             // Prefer the filled version so it reads at small sizes.
             if !name.hasSuffix(".fill"), UIImage(systemName: name + ".fill") != nil { return name + ".fill" }
             return name
+        }
+    }
+
+    private func keyGlyph(_ key: HelixKey) -> String {
+        switch key {
+        case .left, .right, .up, .down: "arrowkeys"
+        case .select: "return"
+        case .details: "space"
+        case .back: "escape"
         }
     }
 
@@ -128,4 +198,19 @@ final class HelixInput: ObservableObject {
 
     /// Call once at launch so controllers connected before the UI appears are picked up.
     func start() { _ = Self.shared }
+}
+
+/// Finds the current first responder (UIKit has no public accessor).
+private final class HelixFirstResponder: NSObject {
+    private static weak var found: UIResponder?
+    static var current: UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.helixReportFirstResponder), to: nil, from: nil, for: nil)
+        return found
+    }
+    fileprivate static func report(_ r: UIResponder) { found = r }
+}
+
+private extension UIResponder {
+    @objc func helixReportFirstResponder() { HelixFirstResponder.report(self) }
 }

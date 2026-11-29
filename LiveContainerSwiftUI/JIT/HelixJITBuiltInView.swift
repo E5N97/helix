@@ -100,6 +100,7 @@ struct HelixJITSettingsView: View {
     @State private var testing = false
     @State private var result: String?
     @State private var lastLog = String(HelixDebugger.lastLog.suffix(6000))
+    @ObservedObject private var pairing = HelixPairing.shared
 
     var body: some View {
         Form {
@@ -112,9 +113,25 @@ struct HelixJITSettingsView: View {
             } footer: {
                 Text(hasPairing
                      ? "Helix enables JIT itself, so you don't need StikDebug installed. Games open full screen as usual. Turn this off to use StikDebug instead."
-                     : "Import your pairing file to let Helix enable JIT itself, without StikDebug.")
+                     : "Pair this device below to let Helix enable JIT itself, without StikDebug.")
             }
             .listRowBackground(Helix.panel)
+
+            Section {
+                pairingRow
+            } header: {
+                Text("Pair this device")
+            } footer: {
+                Text("Needs iOS or iPadOS 27. Developer Mode must be on (it is if you use SideStore). Pairing again after a passcode change or reset is normal.")
+            }
+            .listRowBackground(Helix.panel)
+            .onChange(of: pairing.phase) { _, phase in
+                if phase == .done {
+                    hasPairing = true
+                    enabled = HelixDebugger.isEnabled
+                    lastLog = String(HelixDebugger.lastLog.suffix(6000))
+                }
+            }
 
             Section {
                 HStack {
@@ -149,8 +166,10 @@ struct HelixJITSettingsView: View {
                         hasPairing = false
                     }
                 }
+            } header: {
+                Text("Or use a pairing file")
             } footer: {
-                Text("Use the same pairing file as SideStore or StikDebug (StikDebug's is in Files → On My iPhone → StikDebug). Keep it private: it lets apps talk to this iPhone's developer services.")
+                Text("Use the same pairing file as SideStore or StikDebug (StikDebug's is in Files → On My iPhone → StikDebug). Keep it private: it lets apps talk to this device's developer services.")
             }
             .listRowBackground(Helix.panel)
 
@@ -204,6 +223,43 @@ struct HelixJITSettingsView: View {
             case .failure(let error):
                 result = error.localizedDescription
             }
+        }
+    }
+
+    @ViewBuilder private var pairingRow: some View {
+        switch pairing.phase {
+        case .idle:
+            Button { pairing.start() } label: { Label(hasPairing ? "Pair again" : "Pair this device", systemImage: "link") }
+        case .waiting, .connected:
+            VStack(alignment: .leading, spacing: 8) {
+                HStack { ProgressView(); Text(pairing.phase == .connected ? "Connected. Getting the code…" : "Waiting for Settings…").foregroundStyle(.secondary) }
+                step(1, "Leave Helix and open Settings.")
+                step(2, "Go to Privacy & Security → Developer Mode.")
+                step(3, "Tap Pair with \(pairing.hostname).")
+                step(4, "Enter the code Helix shows here and in a notification.")
+            }
+            Button("Cancel", role: .cancel) { pairing.cancel() }
+        case .pin(let pin):
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Enter this code in Settings").font(.footnote).foregroundStyle(.secondary)
+                Text(pin).font(.system(size: 40, weight: .bold, design: .monospaced)).tracking(6).foregroundStyle(Helix.cream)
+                    .textSelection(.enabled)
+            }
+            Button("Cancel", role: .cancel) { pairing.cancel() }
+        case .done:
+            Label("Paired. Built-in JIT is ready.", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+            Button("Done") { pairing.reset() }
+        case .failed(let message):
+            Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(.orange)
+            Button("Try again") { pairing.reset(); pairing.start() }
+        }
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(n)").font(.footnote.weight(.bold)).foregroundStyle(Helix.ink)
+                .frame(width: 20, height: 20).background(Helix.cream, in: Circle())
+            Text(text).font(.subheadline)
         }
     }
 
