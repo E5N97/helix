@@ -10,6 +10,21 @@
 import Foundation
 import SwiftUI
 
+/// Who turns on JIT for one app: Helix itself (default) or StikDebug.
+enum HelixJITMethod: String, CaseIterable, Identifiable {
+    case builtIn, stikDebug
+    var id: String { rawValue }
+    var title: String { self == .builtIn ? "Built-in" : "StikDebug" }
+
+    private static func key(_ app: String) -> String { "helix.jit.method.\(app)" }
+    static func stored(for app: String) -> HelixJITMethod {
+        UserDefaults.standard.string(forKey: key(app)).flatMap(HelixJITMethod.init(rawValue:)) ?? .builtIn
+    }
+    static func store(_ value: HelixJITMethod, for app: String) {
+        UserDefaults.standard.set(value.rawValue, forKey: key(app))
+    }
+}
+
 enum HelixJITScript: String, CaseIterable, Identifiable {
     /// StikDebug's bundled universal.js (works for most apps on iOS 26+).
     case universal

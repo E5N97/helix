@@ -1,4 +1,22 @@
-## Helix 1.6.2
+## Helix 1.6.3
+
+Per-game JIT choice, a "JIT on" bubble, and a tidier helper.
+
+### New
+
+- **Choose JIT per game.** On a game's card, **JIT via** picks **Built-in** or **StikDebug** for that game alone,
+  for games that get on better with StikDebug. Everything else stays on built-in.
+- **"JIT on" bubble.** When built-in JIT attaches, a small Liquid Glass bubble shows "*Game* · JIT on" at the
+  bottom of the game for a couple of seconds.
+
+### Fixed
+
+- When a game closed while built-in JIT was still attached, the helper kept running in the background. It now
+  stops as soon as the game closes.
+
+---
+
+### Helix 1.6.2
 
 Steadier built-in JIT.
 

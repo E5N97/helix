@@ -18,6 +18,12 @@ class LCAppModel: ObservableObject, Hashable {
     }
     var jitScriptParam: String? { jitScript.param(custom: jitLaunchScriptJs) }
 
+    /// Built-in JIT unless this app is set to use StikDebug.
+    var jitMethod: HelixJITMethod {
+        get { HelixJITMethod.stored(for: appInfo.relativeBundlePath ?? "") }
+        set { objectWillChange.send(); HelixJITMethod.store(newValue, for: appInfo.relativeBundlePath ?? "") }
+    }
+
     /// Keeps the screen on while this app runs (handy for games played with a controller).
     var keepAwake: Bool {
         get { UserDefaults.standard.bool(forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
@@ -369,7 +375,7 @@ class LCAppModel: ObservableObject, Hashable {
 #endif
         // Built-in JIT: launch full screen as usual; Helix's helper attaches as the debugger.
         var builtInJIT = false
-        if jitNeeded && HelixDebugger.isReady {
+        if jitNeeded && HelixDebugger.isReady && jitMethod == .builtIn {
             guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {
                 UserDefaults.standard.removeObject(forKey: "selected")
                 return

@@ -258,8 +258,15 @@ final class HelixJITEngine: @unchecked Sendable {
         let getPid: @convention(block) () -> Int = { Int(pid) }
         let sendCommand: @convention(block) (String?) -> String? = { [weak context] command in
             guard let command else { return "" }
-            do { return try self.send(command, debugProxy) ?? "" }
-            catch {
+            do {
+                let reply = try self.send(command, debugProxy) ?? ""
+                // W = the game exited, X = it was killed. Nothing left to debug: end the script.
+                if reply.hasPrefix("W") || reply.hasPrefix("X") {
+                    log("The game closed. Helper finished.")
+                    if let context { context.exception = JSValue(object: "game exited", in: context) }
+                }
+                return reply
+            } catch {
                 if let context { context.exception = JSValue(object: error.localizedDescription, in: context) }
                 return ""
             }
@@ -284,7 +291,7 @@ final class HelixJITEngine: @unchecked Sendable {
         context.setObject(resumeApp, forKeyedSubscript: "resume_app" as NSString)
         context.setObject(screenshot, forKeyedSubscript: "take_screenshot" as NSString)
         context.evaluateScript(source)
-        if let exception = context.exception { log("Script error: \(exception)") }
+        if let exception = context.exception, exception.toString() != "game exited" { log("Script error: \(exception)") }
     }
 
     /// Bulk "M<addr>,1:69" writes, one per 16 KB page, which make the region usable for JIT.

@@ -330,6 +330,71 @@ NSString *LCRunGuestExtension(NSDictionary *request, int argc, char *argv[], cha
     return nil;
 }
 
+// A small Liquid Glass bubble at the bottom of the game: "<Game> · JIT on". Added to the
+// game's own key window for a moment (no extra window, so orientation and focus are untouched).
+static void helixShowJITBubble(void) {
+    UIWindow *host = nil;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
+        host = ((UIWindowScene *)scene).keyWindow ?: ((UIWindowScene *)scene).windows.firstObject;
+        if (host) break;
+    }
+    if (!host) return;
+
+    NSString *name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
+    UIVisualEffect *effect;
+    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+    else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
+    UIVisualEffectView *pill = [[UIVisualEffectView alloc] initWithEffect:effect];
+    pill.translatesAutoresizingMaskIntoConstraints = NO;
+    pill.userInteractionEnabled = NO;
+    pill.layer.cornerRadius = 20;
+    pill.layer.cornerCurve = kCACornerCurveContinuous;
+    pill.clipsToBounds = YES;
+
+    UIImageView *bolt = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"bolt.fill"]];
+    bolt.tintColor = UIColor.systemYellowColor;
+    bolt.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold];
+    UILabel *label = [UILabel new];
+    label.text = name.length ? [NSString stringWithFormat:@"%@ · JIT on", name] : @"JIT on";
+    label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    label.textColor = UIColor.labelColor;
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[bolt, label]];
+    row.spacing = 7;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [pill.contentView addSubview:row];
+    [host addSubview:pill];
+    [NSLayoutConstraint activateConstraints:@[
+        [row.leadingAnchor constraintEqualToAnchor:pill.contentView.leadingAnchor constant:16],
+        [row.trailingAnchor constraintEqualToAnchor:pill.contentView.trailingAnchor constant:-16],
+        [row.centerYAnchor constraintEqualToAnchor:pill.contentView.centerYAnchor],
+        [pill.heightAnchor constraintEqualToConstant:40],
+        [pill.centerXAnchor constraintEqualToAnchor:host.centerXAnchor],
+        [pill.bottomAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.bottomAnchor constant:-20],
+    ]];
+    pill.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    pill.alpha = 0;
+    pill.transform = CGAffineTransformMakeScale(0.92, 0.92);
+    [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.8 initialSpringVelocity:0 options:0 animations:^{
+        pill.alpha = 1;
+        pill.transform = CGAffineTransformIdentity;
+    } completion:^(BOOL done) {
+        [UIView animateWithDuration:0.3 delay:2.4 options:0 animations:^{
+            pill.alpha = 0;
+            pill.transform = CGAffineTransformMakeScale(0.96, 0.96);
+        } completion:^(BOOL finished) { [pill removeFromSuperview]; }];
+    }];
+}
+
+static void helixScheduleJITBubble(void) {
+    __block id token = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        [NSNotificationCenter.defaultCenter removeObserver:token];
+        // Give the game a moment to put its window up.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixShowJITBubble(); });
+    }];
+}
+
 // Built-in JIT. Helix can't debug itself, so its LiveProcess helper runs invisibly
 // as the debugger (loading the JIT code from LiveContainerSwiftUI) and attaches to
 // this process. The game waits here until the debugger has attached.
@@ -376,7 +441,10 @@ static NSString *helixStartBuiltInJIT(void) {
     for (int i = 0; i < 300 && !checkJITEnabled() && !ended; i++) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
     }
-    if (checkJITEnabled()) return nil;
+    if (checkJITEnabled()) {
+        helixScheduleJITBubble();
+        return nil;
+    }
     return ended ? @"Helix's JIT helper stopped before JIT was on. Settings → JIT → Last JIT log shows why."
                  : @"Helix couldn't turn on JIT in time. Make sure LocalDevVPN is connected, then try again. Settings → JIT → Last JIT log shows details.";
 }

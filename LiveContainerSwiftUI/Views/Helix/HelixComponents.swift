@@ -941,6 +941,18 @@ struct HelixSlideCard: View {
                         .padding(.horizontal, 16).frame(minHeight: 52)
                     }
                     if app.uiIsJITNeeded {
+                        if HelixDebugger.isReady {
+                            Divider().overlay(.white.opacity(0.08))
+                            HStack {
+                                Text("JIT via").foregroundStyle(.white)
+                                Spacer()
+                                Picker("", selection: Binding(get: { app.jitMethod }, set: { app.jitMethod = $0 })) {
+                                    ForEach(HelixJITMethod.allCases) { Text($0.title).tag($0) }
+                                }
+                                .tint(Helix.cream)
+                            }
+                            .padding(.horizontal, 16).frame(minHeight: 52)
+                        }
                         Divider().overlay(.white.opacity(0.08))
                         HStack {
                             Text("JIT script").foregroundStyle(.white)
