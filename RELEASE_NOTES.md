@@ -1,4 +1,35 @@
-## Helix 1.5.0
+## Helix 1.6.0
+
+JIT built into Helix, no StikDebug needed. Games still launch full screen. Plus Magic Keyboard support and a roomier iPad layout.
+
+### New
+
+- **Built-in JIT.** Helix turns on JIT itself, so you can delete StikDebug and get its SideStore slot back. Games
+  that need JIT launch full screen as usual: Helix's helper runs invisibly in the background as the debugger.
+  Needs LocalDevVPN (free on the App Store) connected.
+- **Pair without a computer.** In **Settings → JIT**, tap **Pair this device**, then in Settings go to
+  **Privacy & Security → Developer Mode → Pair with Helix** and enter the code Helix shows. You can also import a
+  pairing file from StikDebug or SideStore instead.
+- **Magic Keyboard.** Arrow keys move through your Library, Return plays, Space opens the card and Escape goes
+  back. Hold an arrow to keep moving. Key hints appear while a keyboard is connected.
+- **iPad layout.** In landscape on iPad, Cover Flow has bigger art, a backdrop tinted from the game, and the
+  name, details and full-size Play and Details buttons underneath.
+- **JIT log.** Settings → JIT shows what happened the last time JIT was turned on, with a Copy button, for when
+  something goes wrong.
+
+### Changed
+
+- Setup and health, and the setup guide, now point to built-in JIT instead of StikDebug. StikDebug still works if
+  you turn built-in JIT off.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. Built-in JIT uses the helper extension, so keep extensions.
+
+---
+
+### Helix 1.5.0
 
 The latest LiveContainer improvements, merged into Helix, plus a sturdier install for games with app extensions.
 
