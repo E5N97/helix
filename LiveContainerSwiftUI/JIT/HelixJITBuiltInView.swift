@@ -101,7 +101,6 @@ struct HelixJITSettingsView: View {
     @State private var result: String?
     @State private var lastLog = String(HelixDebugger.lastLog.suffix(6000))
     @State private var showFileOptions = false
-    @AppStorage("helix.jit.floatingButton") private var floatingButton = false
     @State private var showLog = false
     @ObservedObject private var pairing = HelixPairing.shared
 
@@ -138,16 +137,6 @@ struct HelixJITSettingsView: View {
                     enabled = HelixDebugger.isEnabled
                     test()   // check the connection straight away, so you know it's ready
                 }
-            }
-
-            // 3. In-game button
-            if hasPairing {
-                Section {
-                    Toggle("JIT button in games", isOn: $floatingButton)
-                } footer: {
-                    Text("A small bolt button floats over games launched with built-in JIT. Tap it to re-enable JIT if a game drops it after a while, without restarting. Drag it to either edge.")
-                }
-                .listRowBackground(Helix.panel)
             }
 
             // 4. Connection

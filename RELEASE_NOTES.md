@@ -1,4 +1,13 @@
-## Helix 1.6.5
+## Helix 1.6.6
+
+### Changed
+
+- **Removed the in-game JIT button.** Games handle touches themselves, so the button never received taps. To
+  get JIT back after a game drops it, relaunch the game from Helix. The "*Game* · JIT on" bubble stays.
+
+---
+
+### Helix 1.6.5
 
 Re-enable JIT without restarting the game.
 

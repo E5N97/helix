@@ -397,7 +397,6 @@ static void helixShowJITBubble(void) {
     helixShowPill(name.length ? [NSString stringWithFormat:@"%@ · JIT on", name] : @"JIT on", @"bolt.fill", UIColor.systemYellowColor);
 }
 
-static void helixInstallJITButton(void);
 
 static void helixScheduleJITBubble(void) {
     __block id token = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
@@ -405,7 +404,6 @@ static void helixScheduleJITBubble(void) {
         // Give the game a moment to put its window up.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             helixShowJITBubble();
-            helixInstallJITButton();
         });
     }];
 }
@@ -500,95 +498,6 @@ BOOL helixReattachJIT(NSData *script) {
         helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
     }
     return YES;
-}
-
-// MARK: Floating JIT button (Settings → JIT → JIT button in games)
-
-@interface HelixJITButtonTarget : NSObject
-@end
-@implementation HelixJITButtonTarget
-- (void)drag:(UIPanGestureRecognizer *)pan {
-    UIView *b = pan.view, *host = b.superview;
-    if (!host) return;
-    CGPoint t = [pan translationInView:host];
-    b.center = CGPointMake(b.center.x + t.x, b.center.y + t.y);
-    [pan setTranslation:CGPointZero inView:host];
-    if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
-        UIEdgeInsets safe = host.safeAreaInsets;
-        CGFloat half = b.bounds.size.width / 2, inset = 12;
-        CGFloat x = b.center.x < host.bounds.size.width / 2 ? safe.left + inset + half : host.bounds.size.width - safe.right - inset - half;
-        CGFloat y = MIN(MAX(b.center.y, safe.top + inset + half), host.bounds.size.height - safe.bottom - inset - half);
-        [UIView animateWithDuration:0.3 delay:0 usingSpringWithDamping:0.8 initialSpringVelocity:0 options:0 animations:^{ b.center = CGPointMake(x, y); } completion:nil];
-        [lcUserDefaults setObject:@{ @"right": @(x > host.bounds.size.width / 2), @"y": @(y / MAX(host.bounds.size.height, 1)) } forKey:@"helix.jit.buttonPosition"];
-    }
-}
-@end
-
-static UIButton *helixJITButton;
-static HelixJITButtonTarget *helixJITButtonTarget;
-
-static UIWindow *helixGameWindow(void) {
-    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
-        UIWindow *w = ((UIWindowScene *)scene).keyWindow ?: ((UIWindowScene *)scene).windows.firstObject;
-        if (w) return w;
-    }
-    return nil;
-}
-
-static void helixInstallJITButton(void) {
-    if (helixJITButton || ![lcUserDefaults boolForKey:@"helix.jit.floatingButton"]) return;
-    UIWindow *host = helixGameWindow();
-    if (!host) return;
-
-    UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    if (@available(iOS 26.0, *)) {
-        UIButtonConfiguration *config = [UIButtonConfiguration glassButtonConfiguration];
-        config.image = [UIImage systemImageNamed:@"bolt.fill"];
-        config.baseForegroundColor = UIColor.systemYellowColor;
-        config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
-        b.configuration = config;
-    } else {
-        [b setImage:[UIImage systemImageNamed:@"bolt.fill"] forState:UIControlStateNormal];
-        b.tintColor = UIColor.systemYellowColor;
-        b.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.7];
-        b.layer.cornerRadius = 22;
-    }
-    b.frame = CGRectMake(0, 0, 44, 44);
-    b.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-    b.accessibilityLabel = @"Helix JIT";
-    __weak UIButton *weakB = b;
-    b.menu = [UIMenu menuWithTitle:@"Helix" children:@[
-        [UIAction actionWithTitle:@"Re-enable JIT" image:[UIImage systemImageNamed:@"bolt.fill"] identifier:nil handler:^(UIAction *a) {
-            helixReattachJIT(nil);
-        }],
-        [UIAction actionWithTitle:@"Hide until next launch" image:[UIImage systemImageNamed:@"eye.slash"] identifier:nil handler:^(UIAction *a) {
-            [weakB removeFromSuperview];
-            helixJITButton = nil;
-        }],
-    ]];
-    b.showsMenuAsPrimaryAction = YES;
-    helixJITButtonTarget = [HelixJITButtonTarget new];
-    [b addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:helixJITButtonTarget action:@selector(drag:)]];
-
-    NSDictionary *pos = [lcUserDefaults dictionaryForKey:@"helix.jit.buttonPosition"];
-    UIEdgeInsets safe = host.safeAreaInsets;
-    BOOL right = pos ? [pos[@"right"] boolValue] : YES;
-    CGFloat y = pos ? [pos[@"y"] doubleValue] * host.bounds.size.height : host.bounds.size.height * 0.4;
-    b.center = CGPointMake(right ? host.bounds.size.width - safe.right - 34 : safe.left + 34, y);
-    b.alpha = 0;
-    [host addSubview:b];
-    [UIView animateWithDuration:0.3 animations:^{ b.alpha = 1; }];
-    helixJITButton = b;
-
-    // Games put up their own windows and full-screen views; keep the button on top.
-    [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *timer) {
-        UIButton *btn = helixJITButton;
-        if (!btn) { [timer invalidate]; return; }   // hidden by the user
-        UIWindow *w = helixGameWindow();
-        if (w && btn.superview != w) [w addSubview:btn];
-        [btn.superview bringSubviewToFront:btn];
-    }];
 }
 
 static NSString *helixStartBuiltInJIT(void) {
