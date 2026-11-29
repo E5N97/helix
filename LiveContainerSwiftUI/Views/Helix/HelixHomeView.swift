@@ -1585,6 +1585,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
     
     func jitLaunch(withPID pid: Int, withScript script: String? = nil, appName: String) async {
+        if HelixDebugger.isReady {
+            await HelixBuiltInJIT.shared.attach(pid: pid, script: script)
+            return
+        }
         await MainActor.run {
             if let url = HelixJIT.stikDebugURL(bundleID: Bundle.main.bundleIdentifier!, pid: pid, script: script) {
                 UIApplication.shared.open(url)

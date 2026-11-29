@@ -335,6 +335,13 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     if([[lcUserDefaults objectForKey:@"LCWaitForDebugger"] boolValue]) {
         sleep(100);
     }
+    // Built-in JIT: Helix attaches from the main app once this process has a PID.
+    // Wait for it, so the game doesn't hit a JIT request with no debugger attached.
+    if (getenv("HELIX_WAIT_FOR_JIT")) {
+        unsetenv("HELIX_WAIT_FOR_JIT");
+        for (int i = 0; i < 300 && !checkJITEnabled(); i++) usleep(1000*100);
+        if (!checkJITEnabled()) return @"Helix couldn't enable JIT in time. Make sure LocalDevVPN is connected, then try again.";
+    }
     if (!LCSharedUtils.certificatePassword && !isSideStore) {
 #if !TARGET_OS_SIMULATOR
         if(@available(iOS 26.0 ,*))  {

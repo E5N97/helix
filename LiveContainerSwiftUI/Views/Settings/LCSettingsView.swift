@@ -103,6 +103,16 @@ struct LCSettingsView: View {
                         }
                     }
                     Button {
+                        sharedModel.panel = .jit
+                    } label: {
+                        HStack {
+                            Label("JIT", systemImage: "bolt")
+                            Spacer()
+                            Text(HelixDebugger.isReady ? "Built-in" : "StikDebug").foregroundStyle(.secondary).font(.footnote)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
                         sharedModel.panel = .usage
                     } label: {
                         HStack {

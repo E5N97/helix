@@ -368,7 +368,16 @@ class LCAppModel: ObservableObject, Hashable {
         jitNeeded = false
 #endif
         if jitNeeded {
-            if multitask, #available(iOS 17.4, *) {
+            // Built-in JIT: Helix is the debugger, so the game has to run in the helper process.
+            let builtInJIT = HelixDebugger.isReady
+            if builtInJIT {
+                guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {
+                    UserDefaults.standard.removeObject(forKey: "selected")
+                    return
+                }
+                UserDefaults.standard.set(true, forKey: "helix.jit.waitForDebugger")
+            }
+            if multitask || builtInJIT, #available(iOS 17.4, *) {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pidNumber, error in
                         if let error {

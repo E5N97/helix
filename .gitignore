@@ -20,3 +20,4 @@ archive.xcarchive/
 Payload/
 *.ipa
 Dependencies/OpenSSL.xcframework
+Dependencies/idevice

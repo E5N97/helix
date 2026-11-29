@@ -69,6 +69,7 @@ struct LCTabView: View {
                     case .welcome: HelixWelcomeView()
                     case .repair: HelixRepairView()
                     case .usage: HelixUsageView()
+                    case .jit: HelixJITSettingsView()
                     }
                 }
                 .id(panel.id)
@@ -96,6 +97,7 @@ struct LCTabView: View {
             }
         }
         .overlay { HelixJITCard() }
+        .overlay { HelixBuiltInJITCard() }
         .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)
         .preferredColorScheme(.dark)
         .tint(Helix.cream)

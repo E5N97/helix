@@ -1,0 +1,465 @@
+//
+//  HelixDebugger.swift
+//  Helix
+//
+//  Built-in JIT: Helix attaches the debugger itself instead of handing off to
+//  StikDebug. It talks to this iPhone's developer services over the LocalDevVPN
+//  loopback (10.7.0.1) with the pairing file you import, mounts the Developer
+//  Disk Image when needed, and runs the same JIT scripts StikDebug uses.
+//
+//  The game runs in the LiveProcess helper (a separate process), and Helix's main
+//  app is the debugger, because a process can't debug itself.
+//
+//  Ported from StikDebug (AGPL-3.0, https://github.com/StikDebug/StikDebug),
+//  built on idevice (https://github.com/jkcoxson/idevice).
+//
+
+import Foundation
+import JavaScriptCore
+import Network
+#if !targetEnvironment(simulator)
+import idevice
+#endif
+
+// MARK: - Settings and pairing file
+
+enum HelixDebugger {
+    static let enabledKey = "helix.builtinJIT.enabled"
+    static let vpnAddress = "10.7.0.1"
+
+    static var directory: URL {
+        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Helix/JIT", isDirectory: true)
+    }
+    static var pairingFileURL: URL { directory.appendingPathComponent("pairingFile.plist") }
+    static var ddiDirectory: URL { directory.appendingPathComponent("DDI", isDirectory: true) }
+
+    static var hasPairingFile: Bool { FileManager.default.fileExists(atPath: pairingFileURL.path) }
+
+    /// On unless you turned it off; only used once a pairing file is imported.
+    static var isEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
+    }
+
+    /// Built-in JIT handles launches only when it's on and has a pairing file.
+    static var isReady: Bool {
+#if targetEnvironment(simulator)
+        false
+#else
+        isEnabled && hasPairingFile
+#endif
+    }
+
+    static func importPairingFile(from url: URL) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: url)
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              !plist.isEmpty else {
+            throw HelixDebuggerError("That file isn't a pairing file.")
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try data.write(to: pairingFileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var target = pairingFileURL
+        try? target.setResourceValues(values)
+    }
+
+    static func removePairingFile() {
+        try? FileManager.default.removeItem(at: pairingFileURL)
+    }
+
+    /// The bundled script for a "name:<file>" parameter, decoded data for base64,
+    /// or nil for attach only.
+    static func scriptData(for param: String?) -> Data? {
+        guard let param, !param.isEmpty else { return nil }
+        if param.hasPrefix("name:") {
+            let name = (String(param.dropFirst(5)) as NSString).deletingPathExtension
+            let bundle = Bundle(for: HelixJITEngine.self)
+            guard let url = bundle.url(forResource: name, withExtension: "js") ?? bundle.url(forResource: name, withExtension: "js", subdirectory: "Scripts") else { return nil }
+            return try? Data(contentsOf: url)
+        }
+        return Data(base64Encoded: param)
+    }
+
+    /// True on devices with TXM, where JIT scripts are required (every iOS 27
+    /// device except the 2018 iPad Pro 12.9" 3rd gen variants).
+    static var hasTXM: Bool {
+        var info = utsname()
+        uname(&info)
+        let model = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
+        return model != "iPad8,11" && model != "iPad8,12"
+    }
+}
+
+struct HelixDebuggerError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+// MARK: - Engine
+
+final class HelixJITEngine: @unchecked Sendable {
+    static let shared = HelixJITEngine()
+    typealias Log = (String) -> Void
+
+    private init() {}
+
+    /// Checks the VPN, pairing file and disk image. Mounts the disk image (downloading
+    /// it the first time) when it isn't mounted yet. Blocking: call off the main thread.
+    func prepare(log: Log) throws {
+#if targetEnvironment(simulator)
+        throw HelixDebuggerError("Built-in JIT only works on a real device.")
+#else
+        guard HelixDebugger.hasPairingFile else { throw HelixDebuggerError("Import your pairing file first (Settings → JIT).") }
+        log("Connecting to this iPhone…")
+        if try isDiskImageMounted() {
+            log("Developer disk image is mounted.")
+            return
+        }
+        log("Downloading the developer disk image…")
+        try downloadDiskImage(log: log)
+        log("Mounting the developer disk image…")
+        try withTunnel(label: "HelixDDI") { adapter, handshake in
+            var assets: OpaquePointer?
+            if let e = cryptex1_assets_load(HelixDebugger.ddiDirectory.path, &assets) { throw consume(e, "Couldn't load the disk image") }
+            guard let assets else { throw HelixDebuggerError("Couldn't load the disk image.") }
+            defer { cryptex1_assets_free(assets) }
+            if let e = cryptexd_install_ddi(adapter, handshake, assets, nil) { throw consume(e, "Couldn't mount the disk image") }
+        }
+        log("Developer disk image is mounted.")
+#endif
+    }
+
+    /// Attaches to `pid`, runs the script (or attaches and detaches when there's none),
+    /// and returns when the script finishes. Blocking: call on a background thread.
+    func attach(pid: Int32, script: Data?, log: @escaping Log) throws {
+#if targetEnvironment(simulator)
+        throw HelixDebuggerError("Built-in JIT only works on a real device.")
+#else
+        try withTunnel(label: "HelixDebug") { adapter, handshake in
+            var remoteServer: OpaquePointer?
+            var debugProxy: OpaquePointer?
+            defer {
+                if let debugProxy { debug_proxy_free(debugProxy) }
+                if let remoteServer { remote_server_free(remoteServer) }
+            }
+            if let e = remote_server_connect_rsd(adapter, handshake, &remoteServer) { throw consume(e, "Couldn't reach the debugger service") }
+            if let e = debug_proxy_connect_rsd(adapter, handshake, &debugProxy) { throw consume(e, "Couldn't start the debugger") }
+            guard let debugProxy else { throw HelixDebuggerError("Couldn't start the debugger.") }
+
+            debug_proxy_send_ack(debugProxy)
+            debug_proxy_send_ack(debugProxy)
+            _ = try? send("QStartNoAckMode", debugProxy)
+            debug_proxy_set_ack_mode(debugProxy, 0)
+
+            if let script, let source = String(data: script, encoding: .utf8) {
+                let heartbeat = Heartbeat(engine: self, log: log)
+                do { try heartbeat.start() } catch { log("Heartbeat didn't start: \(error.localizedDescription)") }
+                defer { heartbeat.stop() }
+                runScript(source, pid: pid, debugProxy: debugProxy, log: log)
+                var interrupt: UInt8 = 0x03
+                if let e = debug_proxy_send_raw(debugProxy, &interrupt, 1) { log(consume(e, "Interrupt failed").localizedDescription) }
+                usleep(500)
+            } else {
+                let reply = try send("vAttach;\(String(UInt32(bitPattern: pid), radix: 16))", debugProxy) ?? ""
+                log("Attached (\(reply.prefix(24)))")
+            }
+            _ = try? send("D", debugProxy)
+            log("Debugger detached.")
+        }
+#endif
+    }
+
+#if !targetEnvironment(simulator)
+    // MARK: Script runtime (same functions StikDebug's scripts call)
+
+    private func runScript(_ source: String, pid: Int32, debugProxy: OpaquePointer, log: @escaping Log) {
+        guard let context = JSContext() else { return }
+        let getPid: @convention(block) () -> Int = { Int(pid) }
+        let sendCommand: @convention(block) (String?) -> String? = { [weak context] command in
+            guard let command else { return "" }
+            do { return try self.send(command, debugProxy) ?? "" }
+            catch {
+                if let context { context.exception = JSValue(object: error.localizedDescription, in: context) }
+                return ""
+            }
+        }
+        let prepareRegion: @convention(block) (UInt64, UInt64) -> String = { [weak context] start, size in
+            do { try self.writeJITPages(start: start, size: size, debugProxy) ; return "OK" }
+            catch {
+                if let context { context.exception = JSValue(object: error.localizedDescription, in: context) }
+                return ""
+            }
+        }
+        let logFn: @convention(block) (String) -> Void = { log($0) }
+        let hasTXM: @convention(block) () -> Bool = { HelixDebugger.hasTXM }
+        let resumeApp: @convention(block) () -> String = { "OK" }   // the game is already in front, inside Helix
+        let screenshot: @convention(block) (String?) -> String? = { _ in nil }
+
+        context.setObject(getPid, forKeyedSubscript: "get_pid" as NSString)
+        context.setObject(sendCommand, forKeyedSubscript: "send_command" as NSString)
+        context.setObject(prepareRegion, forKeyedSubscript: "prepare_memory_region" as NSString)
+        context.setObject(logFn, forKeyedSubscript: "log" as NSString)
+        context.setObject(hasTXM, forKeyedSubscript: "hasTXM" as NSString)
+        context.setObject(resumeApp, forKeyedSubscript: "resume_app" as NSString)
+        context.setObject(screenshot, forKeyedSubscript: "take_screenshot" as NSString)
+        context.evaluateScript(source)
+        if let exception = context.exception { log("Script error: \(exception)") }
+    }
+
+    /// Bulk "M<addr>,1:69" writes, one per 16 KB page, which make the region usable for JIT.
+    private func writeJITPages(start: UInt64, size: UInt64, _ debugProxy: OpaquePointer) throws {
+        let page: UInt64 = 16_384
+        let count = size == 0 ? 0 : Int((size - 1) / page + 1)
+        func hex(_ v: UInt8) -> UInt8 { v < 10 ? v + 48 : v + 87 }
+        var buffer = [UInt8](repeating: 0, count: count * 19)
+        var address = start
+        for i in 0..<count {
+            let s = i * 19
+            buffer[s] = 36; buffer[s + 1] = 77                                  // "$M"
+            for n in 0..<9 { buffer[s + 2 + n] = hex(UInt8((address >> UInt64((8 - n) * 4)) & 0xf)) }
+            buffer[s + 11] = 44; buffer[s + 12] = 49; buffer[s + 13] = 58      // ",1:"
+            buffer[s + 14] = 54; buffer[s + 15] = 57; buffer[s + 16] = 35      // "69#"
+            var sum: UInt8 = 0
+            for j in (s + 1)..<(s + 16) { sum &+= buffer[j] }
+            buffer[s + 17] = hex(sum >> 4); buffer[s + 18] = hex(sum & 0xf)
+            address += page
+        }
+        for batch in stride(from: 0, to: count, by: 128) {
+            let n = min(128, count - batch)
+            let e = buffer.withUnsafeBytes { raw in
+                debug_proxy_send_raw(debugProxy, raw.bindMemory(to: UInt8.self).baseAddress!.advanced(by: batch * 19), UInt(n * 19))
+            }
+            if let e { throw consume(e, "JIT page write failed") }
+            for _ in 0..<n {
+                var response: UnsafeMutablePointer<CChar>?
+                let e = debug_proxy_read_response(debugProxy, &response)
+                if let response { idevice_string_free(response) }
+                if let e { throw consume(e, "JIT page write failed") }
+            }
+        }
+    }
+
+    // MARK: Plumbing
+
+    private func send(_ command: String, _ debugProxy: OpaquePointer) throws -> String? {
+        guard let handle = debugserver_command_new(command, nil, 0) else { throw HelixDebuggerError("Couldn't build debugger command.") }
+        var response: UnsafeMutablePointer<CChar>?
+        let e = debug_proxy_send_command(debugProxy, handle, &response)
+        debugserver_command_free(handle)
+        defer { if let response { idevice_string_free(response) } }
+        if let e { throw consume(e, "Debugger command failed") }
+        return response.map { String(cString: $0) }
+    }
+
+    fileprivate func consume(_ e: UnsafeMutablePointer<IdeviceFfiError>, _ fallback: String) -> NSError {
+        let code = Int(e.pointee.code)
+        let detail = e.pointee.message.map { String(cString: $0) }
+        idevice_error_free(e)
+        return NSError(domain: "Helix.JIT", code: code, userInfo: [NSLocalizedDescriptionKey: detail.map { "\(fallback): \($0)" } ?? fallback])
+    }
+
+    /// Opens a fresh RemotePairing tunnel over the VPN for one piece of work.
+    fileprivate func withTunnel<T>(label: String, _ body: (OpaquePointer, OpaquePointer) throws -> T) throws -> T {
+        var pairing: OpaquePointer?
+        if let e = rp_pairing_file_read(HelixDebugger.pairingFileURL.path, &pairing) { throw consume(e, "Couldn't read the pairing file") }
+        guard let pairing else { throw HelixDebuggerError("Couldn't read the pairing file.") }
+        defer { rp_pairing_file_free(pairing) }
+
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        _ = HelixDebugger.vpnAddress.withCString { inet_pton(AF_INET, $0, &addr.sin_addr) }
+        addr.sin_port = PairingPort.resolve().bigEndian
+
+        var adapter: OpaquePointer?
+        var handshake: OpaquePointer?
+        let e = label.withCString { name in
+            withUnsafePointer(to: &addr) { p in
+                p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    tunnel_create_rppairing($0, socklen_t(MemoryLayout<sockaddr_in>.size), name, pairing, nil, nil, &adapter, &handshake)
+                }
+            }
+        }
+        defer {
+            if let handshake { rsd_handshake_free(handshake) }
+            if let adapter { adapter_free(adapter) }
+        }
+        if let e {
+            let err = consume(e, "Couldn't connect")
+            throw HelixDebuggerError("\(err.localizedDescription)\n\nIs LocalDevVPN connected?")
+        }
+        guard let adapter, let handshake else { throw HelixDebuggerError("Couldn't connect. Is LocalDevVPN connected?") }
+        return try body(adapter, handshake)
+    }
+
+    private func isDiskImageMounted() throws -> Bool {
+        try withTunnel(label: "HelixDDICheck") { adapter, handshake in
+            var installed: UnsafeMutablePointer<InstalledCryptexC>?
+            defer { cryptexd_free_installed_cryptex(installed) }
+            if let e = cryptexd_installed_ddi(adapter, handshake, &installed) {
+                _ = consume(e, "")
+            } else if installed != nil {
+                return true
+            }
+            var client: OpaquePointer?
+            if let e = image_mounter_connect_rsd(adapter, handshake, &client) { throw consume(e, "Couldn't check the disk image") }
+            guard let client else { return false }
+            defer { image_mounter_free(client) }
+            var devices: UnsafeMutablePointer<plist_t?>?
+            var count = 0
+            if let e = image_mounter_copy_devices(client, &devices, &count) { throw consume(e, "Couldn't check the disk image") }
+            if let devices {
+                for i in 0..<count { plist_free(devices[i]) }
+                idevice_data_free(UnsafeMutableRawPointer(devices).assumingMemoryBound(to: UInt8.self), UInt(count * MemoryLayout<plist_t?>.stride))
+            }
+            return count > 0
+        }
+    }
+
+    private func downloadDiskImage(log: Log) throws {
+        let base = "https://github.com/doronz88/DeveloperDiskImage/raw/refs/heads/main/PersonalizedImages/Xcode_iOS_DDI_Cryptex/"
+        let files = ["BuildManifest.plist", "Image.dmg", "Image.dmg.trustcache", "Image.dmg.cryptex_info", "Image.dmg.root_hash"]
+        try FileManager.default.createDirectory(at: HelixDebugger.ddiDirectory, withIntermediateDirectories: true)
+        for name in files {
+            let dest = HelixDebugger.ddiDirectory.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: dest.path) { continue }
+            log("Downloading \(name)…")
+            let done = DispatchSemaphore(value: 0)
+            var failure: Error?
+            URLSession.shared.downloadTask(with: URL(string: base + name)!) { tmp, response, error in
+                defer { done.signal() }
+                if let error { failure = error; return }
+                guard let tmp, let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    failure = HelixDebuggerError("Download of \(name) failed."); return
+                }
+                do { try FileManager.default.moveItem(at: tmp, to: dest) } catch { failure = error }
+            }.resume()
+            done.wait()
+            if let failure { throw failure }
+        }
+    }
+#endif
+}
+
+#if !targetEnvironment(simulator)
+// MARK: - Heartbeat (keeps the debug session from timing out)
+
+private final class Heartbeat: @unchecked Sendable {
+    private let engine: HelixJITEngine
+    private let log: HelixJITEngine.Log
+    private let lock = NSLock()
+    private var stopping = false
+    private let started = DispatchSemaphore(value: 0)
+    private let stopped = DispatchSemaphore(value: 0)
+    private var startError: Error?
+
+    init(engine: HelixJITEngine, log: @escaping HelixJITEngine.Log) {
+        self.engine = engine
+        self.log = log
+    }
+
+    func start() throws {
+        Thread.detachNewThread { [self] in run() }
+        started.wait()
+        if let startError { throw startError }
+    }
+
+    func stop() {
+        lock.lock(); stopping = true; lock.unlock()
+        _ = stopped.wait(timeout: .now() + 4)
+    }
+
+    private var shouldStop: Bool { lock.lock(); defer { lock.unlock() }; return stopping }
+
+    private func run() {
+        defer { stopped.signal() }
+        do {
+            try engine.withTunnel(label: "HelixHeartbeat") { adapter, handshake in
+                var client: OpaquePointer?
+                if let e = heartbeat_connect_rsd(adapter, handshake, &client) { throw engine.consume(e, "Heartbeat failed") }
+                guard let client else { throw HelixDebuggerError("Heartbeat failed.") }
+                defer { heartbeat_client_free(client) }
+                started.signal()
+                var interval: UInt64 = 2
+                while !shouldStop {
+                    var suggested: UInt64 = 0
+                    if let e = heartbeat_get_marco(client, interval, &suggested) {
+                        let message = engine.consume(e, "Heartbeat").localizedDescription
+                        if message.contains("SleepyTime") { break }
+                        interval = 2
+                        continue
+                    }
+                    if shouldStop { break }
+                    interval = min(max(suggested, 1), 3)
+                    if let e = heartbeat_send_polo(client) { _ = engine.consume(e, "") }
+                }
+            }
+        } catch {
+            startError = error
+            started.signal()
+        }
+    }
+}
+#endif
+
+// MARK: - RemotePairing port (found over Bonjour on the loopback, else the default)
+
+private final class PairingPort: @unchecked Sendable {
+    static let fallback: UInt16 = 49152
+
+    private let queue = DispatchQueue(label: "helix.jit.port")
+    private let done = DispatchSemaphore(value: 0)
+    private var browser: NWBrowser?
+    private var connection: NWConnection?
+    private var port: UInt16?
+    private var finished = false
+
+    static func resolve(timeout: TimeInterval = 4) -> UInt16 {
+        let worker = PairingPort()
+        worker.queue.async { worker.browse() }
+        _ = worker.done.wait(timeout: .now() + timeout)
+        return worker.queue.sync { worker.finish(); return worker.port ?? fallback }
+    }
+
+    private func browse() {
+        let params = NWParameters.tcp
+        params.includePeerToPeer = true
+        let browser = NWBrowser(for: .bonjour(type: "_remotepairing._tcp", domain: "local."), using: params)
+        self.browser = browser
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            guard let self, !self.finished, self.connection == nil else { return }
+            let services = results.filter { if case .service = $0.endpoint { return true }; return false }
+            guard let pick = services.first(where: { $0.interfaces.contains { $0.name.hasPrefix("lo") } }) ?? services.first else { return }
+            let connection = NWConnection(to: pick.endpoint, using: params)
+            self.connection = connection
+            connection.stateUpdateHandler = { [weak self, weak connection] state in
+                guard let self, let connection, !self.finished else { return }
+                switch state {
+                case .ready, .waiting:
+                    if case .hostPort(_, let p) = connection.currentPath?.remoteEndpoint, p.rawValue != 0 {
+                        self.port = p.rawValue
+                        self.finish()
+                    }
+                case .failed: self.finish()
+                default: break
+                }
+            }
+            connection.start(queue: self.queue)
+        }
+        browser.stateUpdateHandler = { [weak self] state in if case .failed = state { self?.finish() } }
+        browser.start(queue: queue)
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        browser?.cancel()
+        connection?.cancel()
+        done.signal()
+    }
+}

@@ -68,6 +68,7 @@ int LiveProcessMain(int argc, char *argv[]) {
     [lcUserDefaults setObject:appInfo[@"launchAppUrlScheme"] forKey:@"launchAppUrlScheme"];
     [lcUserDefaults setObject:appInfo[@"selected"] forKey:@"selected"];
     [lcUserDefaults setObject:appInfo[@"selectedContainer"] forKey:@"selectedContainer"];
+    if ([appInfo[@"helixWaitForJIT"] boolValue]) setenv("HELIX_WAIT_FOR_JIT", "1", 1);
     
     bool access = false;
     NSArray* bookmarks = appInfo[@"bookmarks"];

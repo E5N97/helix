@@ -480,11 +480,16 @@ final class HelixHealth: ObservableObject {
 
         // 4. JIT provider
         let stik = UIApplication.shared.canOpenURL(URL(string: "stikjit://")!)
+        if HelixDebugger.isReady {
+            list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
+                                   detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected.", fix: nil))
+        } else {
         list.append(HelixCheck(id: "jit", title: "StikDebug (for JIT)",
                                status: stik ? .ok : .warn,
                                detail: stik ? "Found. Apps with Launch with JIT can start hands-off."
                                             : "Not found. You only need it for apps that use JIT, such as emulators.",
                                fix: stik ? nil : .getStikDebug))
+        }
 
         // 5. Signing expiry
         if let days = HelixSigning.daysLeft, let expiry = HelixSigning.expiry {

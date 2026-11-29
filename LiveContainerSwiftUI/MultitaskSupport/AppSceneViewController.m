@@ -70,6 +70,11 @@
     if(launchAppUrlScheme) {
         [userInfo setValue:launchAppUrlScheme forKey:@"launchAppUrlScheme"];
     }
+    // Built-in JIT: the game waits for Helix's debugger before it starts.
+    if([NSUserDefaults.standardUserDefaults boolForKey:@"helix.jit.waitForDebugger"]) {
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"helix.jit.waitForDebugger"];
+        userInfo[@"helixWaitForJIT"] = @YES;
+    }
     
     NSURL *docURL = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject;
     if ([NSUserDefaults.standardUserDefaults boolForKey:@"LCSharePrivateDataWithLiveProcess"]) {
