@@ -237,15 +237,15 @@ final class HelixJITEngine: @unchecked Sendable {
                 do { try heartbeat.start() } catch { log("Heartbeat didn't start: \(error.localizedDescription)") }
                 defer { heartbeat.stop() }
                 runScript(source, pid: pid, debugProxy: debugProxy, log: log)
+                // The script usually detaches itself; then there's nothing left to interrupt.
                 var interrupt: UInt8 = 0x03
-                if let e = debug_proxy_send_raw(debugProxy, &interrupt, 1) { log(consume(e, "Interrupt failed").localizedDescription) }
+                if let e = debug_proxy_send_raw(debugProxy, &interrupt, 1) { _ = consume(e, "") }
                 usleep(500)
             } else {
                 let reply = try send("vAttach;\(String(UInt32(bitPattern: pid), radix: 16))", debugProxy) ?? ""
                 log("Attached (\(reply.prefix(24)))")
             }
             _ = try? send("D", debugProxy)
-            log("Debugger detached.")
         }
 #endif
     }

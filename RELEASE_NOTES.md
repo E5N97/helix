@@ -1,4 +1,24 @@
-## Helix 1.6.0
+## Helix 1.6.1
+
+A simpler Settings → JIT.
+
+### Changed
+
+- **Clearer pairing.** Settings → JIT now starts with the steps to pair this device:
+  *Settings → Privacy & Security → scroll to the bottom → Developer Mode → Pair with Helix*, then type the code.
+  While pairing, an **Open Settings** button takes you there, and the code shows large.
+- **Ready in one go.** After pairing, Helix checks the connection straight away, so there's no separate test.
+- **Less clutter.** Once paired, the screen shows one "Paired" line. Pairing files and the JIT log are folded
+  away until you need them.
+- **StikDebug as a fallback.** Turn off **Built-in JIT** to use StikDebug instead, as before.
+
+### Fixed
+
+- The JIT log no longer shows a harmless "Interrupt failed" line after a session ends.
+
+---
+
+### Helix 1.6.0
 
 JIT built into Helix, no StikDebug needed. Games still launch full screen. Plus Magic Keyboard support and a roomier iPad layout.
 
