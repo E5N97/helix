@@ -362,6 +362,17 @@ static NSString *helixStartBuiltInJIT(void) {
     [helixJITExtension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
         if (!identifier) ended = YES;
     }];
+    // NSExtension suspends its extension whenever the host resigns active or goes to the
+    // background (another window focused, an alert, Control Centre). The debugger must keep
+    // running whatever the game's state, so stop it listening, now and once UIKit is up.
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center removeObserver:helixJITExtension];
+    for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification, UIApplicationDidBecomeActiveNotification]) {
+        __block id token = [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            [NSNotificationCenter.defaultCenter removeObserver:helixJITExtension];
+            [NSNotificationCenter.defaultCenter removeObserver:token];
+        }];
+    }
     for (int i = 0; i < 300 && !checkJITEnabled() && !ended; i++) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
     }

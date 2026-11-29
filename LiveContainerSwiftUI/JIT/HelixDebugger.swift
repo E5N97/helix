@@ -651,6 +651,28 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     thread.stackSize = 4 << 20
     thread.qualityOfService = .userInitiated
     thread.start()
-    done.wait()
+
+    // An extension with nothing on screen can be suspended by iOS. Ask for time to finish
+    // and hold it while the game still needs the debugger.
+    let finished = DispatchSemaphore(value: 0)
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "Helix JIT debugger") { expired in
+        if expired {
+            HelixDebugger.log("Helper: iOS is ending the helper's background time.")
+            return
+        }
+        finished.wait()
+    }
+
+    // Leave a trail while waiting, so a suspended helper shows up in the log.
+    let started = Date()
+    var lastBeat = Date()
+    while done.wait(timeout: .now() + 1) == .timedOut {
+        let elapsed = Date().timeIntervalSince(started)
+        if elapsed < 60, Date().timeIntervalSince(lastBeat) >= 5 {
+            lastBeat = Date()
+            HelixDebugger.log("Helper still attached (\(Int(elapsed))s).")
+        }
+    }
+    finished.signal()
     exit(0)
 }
