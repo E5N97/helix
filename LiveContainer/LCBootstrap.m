@@ -18,6 +18,7 @@
 #import "Tweaks/Tweaks.h"
 #import <os/proc.h>
 #include <mach-o/ldsyms.h>
+#include <notify.h>
 
 extern char **environ;
 static int (*appMain)(int, char**, char**);
@@ -332,7 +333,7 @@ NSString *LCRunGuestExtension(NSDictionary *request, int argc, char *argv[], cha
 
 // A small Liquid Glass bubble at the bottom of the game: "<Game> · JIT on". Added to the
 // game's own key window for a moment (no extra window, so orientation and focus are untouched).
-static void helixShowJITBubble(void) {
+static void helixShowPill(NSString *text, NSString *symbol, UIColor *tint) {
     UIWindow *host = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
@@ -341,7 +342,6 @@ static void helixShowJITBubble(void) {
     }
     if (!host) return;
 
-    NSString *name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
     UIVisualEffect *effect;
     if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
     else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
@@ -352,11 +352,11 @@ static void helixShowJITBubble(void) {
     pill.layer.cornerCurve = kCACornerCurveContinuous;
     pill.clipsToBounds = YES;
 
-    UIImageView *bolt = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"bolt.fill"]];
-    bolt.tintColor = UIColor.systemYellowColor;
+    UIImageView *bolt = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol]];
+    bolt.tintColor = tint;
     bolt.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold];
     UILabel *label = [UILabel new];
-    label.text = name.length ? [NSString stringWithFormat:@"%@ · JIT on", name] : @"JIT on";
+    label.text = text;
     label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     label.textColor = UIColor.labelColor;
     UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[bolt, label]];
@@ -387,11 +387,26 @@ static void helixShowJITBubble(void) {
     }];
 }
 
+static NSString *helixGameName(void) {
+    NSString *name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
+    return name ?: @"";
+}
+
+static void helixShowJITBubble(void) {
+    NSString *name = helixGameName();
+    helixShowPill(name.length ? [NSString stringWithFormat:@"%@ · JIT on", name] : @"JIT on", @"bolt.fill", UIColor.systemYellowColor);
+}
+
+static void helixInstallJITButton(void);
+
 static void helixScheduleJITBubble(void) {
     __block id token = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         [NSNotificationCenter.defaultCenter removeObserver:token];
         // Give the game a moment to put its window up.
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixShowJITBubble(); });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            helixShowJITBubble();
+            helixInstallJITButton();
+        });
     }];
 }
 
@@ -399,14 +414,13 @@ static void helixScheduleJITBubble(void) {
 // as the debugger (loading the JIT code from LiveContainerSwiftUI) and attaches to
 // this process. The game waits here until the debugger has attached.
 static NSExtension *helixJITExtension;
-static NSString *helixStartBuiltInJIT(void) {
-    NSDictionary *pending = [lcUserDefaults dictionaryForKey:@"helix.jit.pending"];
-    if (!pending) return nil;
-    [lcUserDefaults removeObjectForKey:@"helix.jit.pending"];
-    NSDate *date = pending[@"date"];
-    if (![date isKindOfClass:NSDate.class] || -date.timeIntervalSinceNow > 120) return nil;
-    if (checkJITEnabled()) return nil;
+static BOOL helixJITHelperRunning;
+static pid_t helixJITHelperPid;
+static BOOL helixAwaitingReattach;
 
+/// Starts the helper invisibly with `info` (pairing, script, port). With `wait`, blocks until
+/// this process is being debugged or the helper ends; returns an error message, or nil.
+static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
     NSString *extID = [[@"com.E5N97.helix" stringByAppendingPathExtension:LCSharedUtils.teamIdentifier] stringByAppendingPathExtension:@"LiveProcess"];
     NSError *error = nil;
     helixJITExtension = [NSExtension extensionWithIdentifier:extID error:&error];
@@ -415,17 +429,21 @@ static NSString *helixStartBuiltInJIT(void) {
     }
     helixJITExtension.preferredLanguages = @[];
     NSMutableDictionary *info = pending.mutableCopy;
-    info[@"customPayloadDylib"] = [NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"LiveContainerSwiftUI.framework/LiveContainerSwiftUI"];
+    info[@"customPayloadDylib"] = [NSUserDefaults.lcMainBundle.privateFrameworksPath stringByAppendingPathComponent:@"LiveContainerSwiftUI.framework/LiveContainerSwiftUI"];
     info[@"customPayloadEntry"] = @"helix_jit_helper_main";
     info[@"helixJITPid"] = @(getpid());
     NSExtensionItem *item = [NSExtensionItem new];
     item.userInfo = info;
 
     __block BOOL ended = NO;
-    [helixJITExtension setRequestCancellationBlock:^(NSUUID *uuid, NSError *e) { ended = YES; }];
-    [helixJITExtension setRequestInterruptionBlock:^(NSUUID *uuid) { ended = YES; }];
+    helixJITHelperRunning = YES;
+    [helixJITExtension setRequestCancellationBlock:^(NSUUID *uuid, NSError *e) { ended = YES; helixJITHelperRunning = NO; }];
+    [helixJITExtension setRequestInterruptionBlock:^(NSUUID *uuid) { ended = YES; helixJITHelperRunning = NO; }];
+    helixJITHelperPid = 0;
+    NSExtension *ext = helixJITExtension;
     [helixJITExtension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
-        if (!identifier) ended = YES;
+        if (!identifier) { ended = YES; helixJITHelperRunning = NO; }
+        else helixJITHelperPid = [ext pidForRequestIdentifier:identifier];
     }];
     // NSExtension suspends its extension whenever the host resigns active or goes to the
     // background (another window focused, an alert, Control Centre). The debugger must keep
@@ -438,15 +456,151 @@ static NSString *helixStartBuiltInJIT(void) {
             [NSNotificationCenter.defaultCenter removeObserver:token];
         }];
     }
+    if (!wait) return nil;
     for (int i = 0; i < 300 && !checkJITEnabled() && !ended; i++) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
     }
-    if (checkJITEnabled()) {
-        helixScheduleJITBubble();
-        return nil;
-    }
+    if (checkJITEnabled()) return nil;
     return ended ? @"Helix's JIT helper stopped before JIT was on. Settings → JIT → Last JIT log shows why."
                  : @"Helix couldn't turn on JIT in time. Make sure LocalDevVPN is connected, then try again. Settings → JIT → Last JIT log shows details.";
+}
+
+BOOL helixJITHelperIsRunning(void) {
+    // The extension callbacks don't always fire when the helper exits; check the process too.
+    if (helixJITHelperRunning && helixJITHelperPid > 0 && kill(helixJITHelperPid, 0) != 0) helixJITHelperRunning = NO;
+    return helixJITHelperRunning;
+}
+
+/// Re-attaches the debugger to this running game (no relaunch). For games that drop JIT
+/// after a while, from the floating JIT button or the game's own "enable JIT" link.
+BOOL helixReattachJIT(NSData *script) {
+    if (helixJITHelperIsRunning()) {
+        helixShowPill(@"JIT is still attached", @"bolt.fill", UIColor.systemYellowColor);
+        return YES;
+    }
+    NSString *app = [lcUserDefaults stringForKey:@"helix.running.app"];
+    NSDictionary *pending = [NSClassFromString(@"LCSharedUtils") helixPendingForApp:app script:script];
+    if (!pending) return NO;
+    // Only the attach confirmation shows "JIT on".
+    static int token = 0;
+    if (!token) {
+        notify_register_dispatch("com.E5N97.helix.jit.attached", &token, dispatch_get_main_queue(), ^(int t) {
+            if (!helixAwaitingReattach) return;
+            helixAwaitingReattach = NO;
+            helixShowJITBubble();
+        });
+    }
+    helixAwaitingReattach = YES;
+    NSString *error = helixStartJITHelper(pending, NO);
+    if (error) {
+        helixAwaitingReattach = NO;
+        helixShowPill(@"Couldn't re-enable JIT", @"exclamationmark.triangle.fill", UIColor.systemOrangeColor);
+        NSLog(@"[Helix JIT] %@", error);
+    } else {
+        helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+    }
+    return YES;
+}
+
+// MARK: Floating JIT button (Settings → JIT → JIT button in games)
+
+@interface HelixJITButtonTarget : NSObject
+@end
+@implementation HelixJITButtonTarget
+- (void)drag:(UIPanGestureRecognizer *)pan {
+    UIView *b = pan.view, *host = b.superview;
+    if (!host) return;
+    CGPoint t = [pan translationInView:host];
+    b.center = CGPointMake(b.center.x + t.x, b.center.y + t.y);
+    [pan setTranslation:CGPointZero inView:host];
+    if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
+        UIEdgeInsets safe = host.safeAreaInsets;
+        CGFloat half = b.bounds.size.width / 2, inset = 12;
+        CGFloat x = b.center.x < host.bounds.size.width / 2 ? safe.left + inset + half : host.bounds.size.width - safe.right - inset - half;
+        CGFloat y = MIN(MAX(b.center.y, safe.top + inset + half), host.bounds.size.height - safe.bottom - inset - half);
+        [UIView animateWithDuration:0.3 delay:0 usingSpringWithDamping:0.8 initialSpringVelocity:0 options:0 animations:^{ b.center = CGPointMake(x, y); } completion:nil];
+        [lcUserDefaults setObject:@{ @"right": @(x > host.bounds.size.width / 2), @"y": @(y / MAX(host.bounds.size.height, 1)) } forKey:@"helix.jit.buttonPosition"];
+    }
+}
+@end
+
+static UIButton *helixJITButton;
+static HelixJITButtonTarget *helixJITButtonTarget;
+
+static UIWindow *helixGameWindow(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
+        UIWindow *w = ((UIWindowScene *)scene).keyWindow ?: ((UIWindowScene *)scene).windows.firstObject;
+        if (w) return w;
+    }
+    return nil;
+}
+
+static void helixInstallJITButton(void) {
+    if (helixJITButton || ![lcUserDefaults boolForKey:@"helix.jit.floatingButton"]) return;
+    UIWindow *host = helixGameWindow();
+    if (!host) return;
+
+    UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+    if (@available(iOS 26.0, *)) {
+        UIButtonConfiguration *config = [UIButtonConfiguration glassButtonConfiguration];
+        config.image = [UIImage systemImageNamed:@"bolt.fill"];
+        config.baseForegroundColor = UIColor.systemYellowColor;
+        config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+        b.configuration = config;
+    } else {
+        [b setImage:[UIImage systemImageNamed:@"bolt.fill"] forState:UIControlStateNormal];
+        b.tintColor = UIColor.systemYellowColor;
+        b.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.7];
+        b.layer.cornerRadius = 22;
+    }
+    b.frame = CGRectMake(0, 0, 44, 44);
+    b.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    b.accessibilityLabel = @"Helix JIT";
+    __weak UIButton *weakB = b;
+    b.menu = [UIMenu menuWithTitle:@"Helix" children:@[
+        [UIAction actionWithTitle:@"Re-enable JIT" image:[UIImage systemImageNamed:@"bolt.fill"] identifier:nil handler:^(UIAction *a) {
+            helixReattachJIT(nil);
+        }],
+        [UIAction actionWithTitle:@"Hide until next launch" image:[UIImage systemImageNamed:@"eye.slash"] identifier:nil handler:^(UIAction *a) {
+            [weakB removeFromSuperview];
+            helixJITButton = nil;
+        }],
+    ]];
+    b.showsMenuAsPrimaryAction = YES;
+    helixJITButtonTarget = [HelixJITButtonTarget new];
+    [b addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:helixJITButtonTarget action:@selector(drag:)]];
+
+    NSDictionary *pos = [lcUserDefaults dictionaryForKey:@"helix.jit.buttonPosition"];
+    UIEdgeInsets safe = host.safeAreaInsets;
+    BOOL right = pos ? [pos[@"right"] boolValue] : YES;
+    CGFloat y = pos ? [pos[@"y"] doubleValue] * host.bounds.size.height : host.bounds.size.height * 0.4;
+    b.center = CGPointMake(right ? host.bounds.size.width - safe.right - 34 : safe.left + 34, y);
+    b.alpha = 0;
+    [host addSubview:b];
+    [UIView animateWithDuration:0.3 animations:^{ b.alpha = 1; }];
+    helixJITButton = b;
+
+    // Games put up their own windows and full-screen views; keep the button on top.
+    [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *timer) {
+        UIButton *btn = helixJITButton;
+        if (!btn) { [timer invalidate]; return; }   // hidden by the user
+        UIWindow *w = helixGameWindow();
+        if (w && btn.superview != w) [w addSubview:btn];
+        [btn.superview bringSubviewToFront:btn];
+    }];
+}
+
+static NSString *helixStartBuiltInJIT(void) {
+    NSDictionary *pending = [lcUserDefaults dictionaryForKey:@"helix.jit.pending"];
+    if (!pending) return nil;
+    [lcUserDefaults removeObjectForKey:@"helix.jit.pending"];
+    NSDate *date = pending[@"date"];
+    if (![date isKindOfClass:NSDate.class] || -date.timeIntervalSinceNow > 120) return nil;
+    if (checkJITEnabled()) return nil;
+    NSString *error = helixStartJITHelper(pending, YES);
+    if (!error) helixScheduleJITBubble();
+    return error;
 }
 
 static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContainer, int argc, char *argv[]) {

@@ -5,6 +5,8 @@
 @import MachO;
 
 extern NSUserDefaults *lcUserDefaults;
+extern BOOL helixJITHelperIsRunning(void);
+extern BOOL helixReattachJIT(NSData *script);
 extern NSString *lcAppUrlScheme;
 extern NSBundle *lcMainBundle;
 
@@ -184,17 +186,36 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     return [NSFileManager.defaultManager fileExistsAtPath:[self helixPairingPath]];
 }
 
+/// The script a game uses: its own (if it sent one), or the bundled script chosen on its card.
++ (NSData *)helixScriptForApp:(NSString *)app {
+    NSString *choice = [lcUserDefaults stringForKey:[@"helix.jit.script." stringByAppendingString:app]] ?: @"universal";
+    if ([choice isEqualToString:@"none"]) return nil;
+    if ([choice isEqualToString:@"app"]) {
+        NSString *own = [lcUserDefaults stringForKey:[@"helix.jit.appScript." stringByAppendingString:app]];
+        if (own) return [[NSData alloc] initWithBase64EncodedString:own options:0];
+    }
+    NSString *name = [choice isEqualToString:@"legacy"] ? @"legacy.js" : @"universal.js";
+    NSString *dir = [NSUserDefaults.lcMainBundle.privateFrameworksPath stringByAppendingPathComponent:@"LiveContainerSwiftUI.framework"];
+    return [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:name]];
+}
+
++ (NSDictionary *)helixPendingForApp:(NSString *)app script:(NSData *)script {
+    if (!app.length || ![self helixBuiltInJITReady]) return nil;
+    NSData *pairing = [NSData dataWithContentsOfFile:[self helixPairingPath]];
+    if (!pairing) return nil;
+    NSMutableDictionary *pending = [@{ @"date": NSDate.date, @"helixPairing": pairing } mutableCopy];
+    NSData *chosen = script.length ? script : [self helixScriptForApp:app];
+    if (chosen.length) pending[@"helixScript"] = chosen;
+    id port = [lcUserDefaults objectForKey:@"helix.jit.port"];
+    if (port) pending[@"helixPort"] = port;
+    return pending;
+}
+
 + (BOOL)helixHandleJITRequestURL:(NSURL *)url {
     if (![url.scheme.lowercaseString isEqualToString:@"stikjit"] || ![self helixBuiltInJITReady]) return NO;
     if (getenv("LP_HOME_PATH")) return NO;   // a multitask window: leave it to StikDebug
     NSString *app = [lcUserDefaults stringForKey:@"helix.running.app"];
     if (!app.length) return NO;
-    // A game that asks on every launch mustn't relaunch in a loop.
-    NSDate *last = [lcUserDefaults objectForKey:@"helix.jit.requestRelaunchAt"];
-    if ([last isKindOfClass:NSDate.class] && -last.timeIntervalSinceNow < 90) {
-        NSLog(@"[Helix JIT] %@ asked for JIT again right after a relaunch; not relaunching.", app);
-        return YES;
-    }
     // This game is set to use StikDebug: let the request through.
     if ([[lcUserDefaults stringForKey:[@"helix.jit.method." stringByAppendingString:app]] isEqualToString:@"stikDebug"]) return NO;
 
@@ -212,12 +233,22 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
         if (saved) script = [[NSData alloc] initWithBase64EncodedString:saved options:0];
     }
 
-    NSData *pairing = [NSData dataWithContentsOfFile:[self helixPairingPath]];
-    if (!pairing) return NO;
-    NSMutableDictionary *pending = [@{ @"date": NSDate.date, @"helixPairing": pairing } mutableCopy];
-    if (script.length) pending[@"helixScript"] = script;
-    id port = [lcUserDefaults objectForKey:@"helix.jit.port"];
-    if (port) pending[@"helixPort"] = port;
+    // The helper has finished (the game dropped JIT, or asked again later): re-attach to
+    // this running game in place, no relaunch.
+    if (!helixJITHelperIsRunning()) {
+        NSLog(@"[Helix JIT] %@ asked for JIT; re-attaching in place.", app);
+        return helixReattachJIT(script);
+    }
+
+    // The helper is still attached (the game ignored it): relaunch with the game's own script.
+    // A game that asks on every launch mustn't relaunch in a loop.
+    NSDate *last = [lcUserDefaults objectForKey:@"helix.jit.requestRelaunchAt"];
+    if ([last isKindOfClass:NSDate.class] && -last.timeIntervalSinceNow < 90) {
+        NSLog(@"[Helix JIT] %@ asked for JIT again right after a relaunch; not relaunching.", app);
+        return YES;
+    }
+    NSDictionary *pending = [self helixPendingForApp:app script:script];
+    if (!pending) return NO;
     [lcUserDefaults setObject:pending forKey:@"helix.jit.pending"];
 
     // Relaunch this game with built-in JIT (the helper attaches with the game's script).

@@ -648,7 +648,16 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     let done = DispatchSemaphore(value: 0)
     let thread = Thread {
         do {
-            try HelixJITEngine.shared.attach(pid: pid, script: script) { HelixDebugger.log($0) }
+            var announced = false
+            try HelixJITEngine.shared.attach(pid: pid, script: script) { line in
+                HelixDebugger.log(line)
+                // Tell the game the debugger is on (it shows the "JIT on" bubble after a re-attach).
+                if !announced, line.hasPrefix("attach_response") || line.hasPrefix("Attached") {
+                    announced = true
+                    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                         CFNotificationName("com.E5N97.helix.jit.attached" as CFString), nil, nil, true)
+                }
+            }
             HelixDebugger.log("JIT session finished.")
         } catch {
             HelixDebugger.log("JIT failed: \(error.localizedDescription)")

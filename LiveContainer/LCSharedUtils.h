@@ -11,6 +11,8 @@
 + (BOOL)helixHandleJITRequestURL:(NSURL *)url;
 /// True when Helix's built-in JIT is set up (so games can be told "StikDebug" is available).
 + (BOOL)helixBuiltInJITReady;
+/// What the JIT helper needs (pairing, script, port) for a game; nil if JIT isn't set up.
++ (NSDictionary *)helixPendingForApp:(NSString *)app script:(NSData *)script;
 + (BOOL)launchToGuestAppWithURL:(NSURL *)url;
 + (void)setWebPageUrlForNextLaunch:(NSString*)urlString;
 + (BOOL)isLCSchemeInUse:(NSString*)lc;

@@ -1,4 +1,21 @@
-## Helix 1.6.4
+## Helix 1.6.5
+
+Re-enable JIT without restarting the game.
+
+### New
+
+- **JIT button in games.** Turn on **Settings → JIT → JIT button in games** for a small Liquid Glass bolt button
+  over games launched with built-in JIT. Tap it and choose **Re-enable JIT** if a game drops JIT after a while.
+  Helix re-attaches to the running game, with no restart. Drag the button to either edge, or hide it until the
+  next launch.
+- **A game's own "enable JIT" works in place.** When a game uses its built-in option to ask StikDebug for JIT,
+  Helix now re-attaches built-in JIT to the running game instead of relaunching it. It only relaunches when the
+  helper is still attached and the game ignored it.
+- A "*Game* · JIT on" bubble confirms each re-attach, once the debugger is actually attached.
+
+---
+
+### Helix 1.6.4
 
 Built-in JIT now runs a game's own JIT script.
 
