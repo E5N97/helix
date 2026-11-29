@@ -1,4 +1,18 @@
-## Helix 1.6.1
+## Helix 1.6.2
+
+Steadier built-in JIT.
+
+### Fixed
+
+- **JIT could stop partway through a launch.** iOS paused Helix's JIT helper whenever the game stopped being the
+  active app (another window focused on iPad, an alert, Control Centre), which could leave a game without JIT.
+  The helper now keeps running until the game is done with it.
+- The JIT log notes every few seconds that the helper is still attached, so a stalled launch is easy to tell
+  apart from a game that's still setting up.
+
+---
+
+### Helix 1.6.1
 
 A simpler Settings → JIT.
 
