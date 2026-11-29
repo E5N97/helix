@@ -1,4 +1,15 @@
-## Helix 1.6.6
+## Helix 1.6.7
+
+### Fixed
+
+- **JIT for apps that reserve a lot of memory (Henge, Kronos).** When an app's JIT region was placed above
+  64 GB in its address space, built-in JIT wrote its preparation to the wrong addresses (the top digit of the
+  address was dropped), so the region looked ready but crashed when used. Every page is now prepared at its
+  real address, and any page that fails shows in the JIT log.
+
+---
+
+### Helix 1.6.6
 
 ### Changed
 

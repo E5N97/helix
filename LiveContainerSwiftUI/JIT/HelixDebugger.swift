@@ -295,35 +295,40 @@ final class HelixJITEngine: @unchecked Sendable {
     }
 
     /// Bulk "M<addr>,1:69" writes, one per 16 KB page, which make the region usable for JIT.
+    /// The address is written in full: a fixed 9-digit form (as in StikDebug) drops the top
+    /// digit of addresses at or above 0x1000000000, so regions that apps reserve high up
+    /// (Henge and Kronos land at 0x70_0000_0000) were never prepared and faulted on execute.
     private func writeJITPages(start: UInt64, size: UInt64, _ debugProxy: OpaquePointer) throws {
         let page: UInt64 = 16_384
         let count = size == 0 ? 0 : Int((size - 1) / page + 1)
-        func hex(_ v: UInt8) -> UInt8 { v < 10 ? v + 48 : v + 87 }
-        var buffer = [UInt8](repeating: 0, count: count * 19)
-        var address = start
+        var packets: [[UInt8]] = []
+        packets.reserveCapacity(count)
         for i in 0..<count {
-            let s = i * 19
-            buffer[s] = 36; buffer[s + 1] = 77                                  // "$M"
-            for n in 0..<9 { buffer[s + 2 + n] = hex(UInt8((address >> UInt64((8 - n) * 4)) & 0xf)) }
-            buffer[s + 11] = 44; buffer[s + 12] = 49; buffer[s + 13] = 58      // ",1:"
-            buffer[s + 14] = 54; buffer[s + 15] = 57; buffer[s + 16] = 35      // "69#"
-            var sum: UInt8 = 0
-            for j in (s + 1)..<(s + 16) { sum &+= buffer[j] }
-            buffer[s + 17] = hex(sum >> 4); buffer[s + 18] = hex(sum & 0xf)
-            address += page
+            let payload = Array("M\(String(start + UInt64(i) * page, radix: 16)),1:69".utf8)
+            let sum = payload.reduce(UInt8(0)) { $0 &+ $1 }
+            packets.append([36] + payload + Array(String(format: "#%02x", sum).utf8))   // $payload#cs
         }
+        var failures = 0
+        var firstFailure: String?
         for batch in stride(from: 0, to: count, by: 128) {
             let n = min(128, count - batch)
-            let e = buffer.withUnsafeBytes { raw in
-                debug_proxy_send_raw(debugProxy, raw.bindMemory(to: UInt8.self).baseAddress!.advanced(by: batch * 19), UInt(n * 19))
-            }
+            let bytes = packets[batch..<(batch + n)].flatMap { $0 }
+            let e = bytes.withUnsafeBufferPointer { debug_proxy_send_raw(debugProxy, $0.baseAddress, UInt($0.count)) }
             if let e { throw consume(e, "JIT page write failed") }
-            for _ in 0..<n {
+            for j in 0..<n {
                 var response: UnsafeMutablePointer<CChar>?
                 let e = debug_proxy_read_response(debugProxy, &response)
+                let reply = response.map { String(cString: $0) } ?? ""
                 if let response { idevice_string_free(response) }
                 if let e { throw consume(e, "JIT page write failed") }
+                if reply != "OK" {
+                    failures += 1
+                    if firstFailure == nil { firstFailure = "page \(batch + j) at 0x\(String(start + UInt64(batch + j) * page, radix: 16)): \(reply.isEmpty ? "no reply" : reply)" }
+                }
             }
+        }
+        if failures > 0 {
+            throw HelixDebuggerError("\(failures) of \(count) JIT pages couldn't be prepared (first: \(firstFailure ?? "?")).")
         }
     }
 
