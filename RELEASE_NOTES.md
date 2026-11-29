@@ -1,4 +1,19 @@
-## Helix 1.6.3
+## Helix 1.6.4
+
+Built-in JIT now runs a game's own JIT script.
+
+### New
+
+- **Games that bring their own JIT script.** Some games, like Henge, ask StikDebug for JIT and send their own
+  script with the request. Helix now catches that request, saves the script for the game, and relaunches it with
+  built-in JIT running that script, with no StikDebug needed. From then on the game's **JIT script** setting
+  shows **App's own** and its launches use it automatically.
+- Games can still see StikDebug as available once built-in JIT is set up, so their StikDebug option keeps
+  working after you delete StikDebug.
+
+---
+
+### Helix 1.6.3
 
 Per-game JIT choice, a "JIT on" bubble, and a tidier helper.
 

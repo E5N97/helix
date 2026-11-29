@@ -16,7 +16,15 @@ class LCAppModel: ObservableObject, Hashable {
         get { HelixJITScript.stored(for: appInfo.relativeBundlePath ?? "", hasCustom: !(jitLaunchScriptJs ?? "").isEmpty) }
         set { objectWillChange.send(); HelixJITScript.store(newValue, for: appInfo.relativeBundlePath ?? "") }
     }
-    var jitScriptParam: String? { jitScript.param(custom: jitLaunchScriptJs) }
+    var jitScriptParam: String? {
+        if jitScript == .app, let own = appOwnJITScript { return own }
+        return jitScript.param(custom: jitLaunchScriptJs)
+    }
+
+    /// The script this app sent when it asked StikDebug for JIT (base64), if Helix caught one.
+    var appOwnJITScript: String? {
+        UserDefaults.standard.string(forKey: "helix.jit.appScript.\(appInfo.relativeBundlePath ?? "")")
+    }
 
     /// Built-in JIT unless this app is set to use StikDebug.
     var jitMethod: HelixJITMethod {

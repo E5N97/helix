@@ -6,6 +6,11 @@
 + (NSURL*) appGroupPath;
 + (NSString *)certificatePassword;
 + (BOOL)launchToGuestAppWithClassicMode:(NSUInteger)classicMode;
+/// Built-in JIT: a running game asked StikDebug for JIT with its own script. Saves the
+/// script for that game and relaunches it with Helix's built-in JIT. NO if not handled.
++ (BOOL)helixHandleJITRequestURL:(NSURL *)url;
+/// True when Helix's built-in JIT is set up (so games can be told "StikDebug" is available).
++ (BOOL)helixBuiltInJITReady;
 + (BOOL)launchToGuestAppWithURL:(NSURL *)url;
 + (void)setWebPageUrlForNextLaunch:(NSString*)urlString;
 + (BOOL)isLCSchemeInUse:(NSString*)lc;

@@ -613,6 +613,10 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
 }
 
 - (void)hook_openURL:(NSURL *)url options:(NSDictionary<NSString *,id> *)options completionHandler:(void (^)(_Bool))completion {
+    if([NSClassFromString(@"LCSharedUtils") helixHandleJITRequestURL:url]) {
+        if(completion) completion(YES);
+        return;
+    }
     if(NSUserDefaults.isSideStore && ![url.scheme isEqualToString:@"helix"]) {
         [self hook_openURL:url options:options completionHandler:completion];
         return;
@@ -632,6 +636,8 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     }
 }
 - (BOOL)hook_canOpenURL:(NSURL *) url {
+    // Built-in JIT answers StikDebug's links, so games keep offering that option.
+    if([url.scheme.lowercaseString isEqualToString:@"stikjit"] && [NSClassFromString(@"LCSharedUtils") helixBuiltInJITReady]) return YES;
     return canAppOpenItself(url) || shouldRedirectOpenURLToHost(url) || [self hook_canOpenURL:url];
 }
 
@@ -699,6 +705,10 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
 }
 
 - (void)hook_openURL:(NSURL *)url options:(UISceneOpenExternalURLOptions *)options completionHandler:(void (^)(BOOL success))completion {
+    if([NSClassFromString(@"LCSharedUtils") helixHandleJITRequestURL:url]) {
+        if(completion) completion(YES);
+        return;
+    }
     BOOL openSelf = canAppOpenItself(url);
     BOOL redirectToHost = shouldRedirectOpenURLToHost(url);
     if(openSelf || redirectToHost) {

@@ -30,6 +30,8 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
     case universal
     /// StikDebug's bundled legacy.js, for apps that still use the old protocol.
     case legacy
+    /// The script the app itself sent when it asked for JIT (captured by Helix).
+    case app
     /// The JavaScript file you imported for this app.
     case custom
     /// No script: attach only (for devices without TXM/SPTM).
@@ -41,6 +43,7 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
         switch self {
         case .universal: "Universal"
         case .legacy: "Legacy"
+        case .app: "App's own"
         case .custom: "Imported file"
         case .none: "No script"
         }
@@ -50,6 +53,7 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
         switch self {
         case .universal: "Recommended. Works for most apps."
         case .legacy: "For apps built for the older script."
+        case .app: "The script this app sent when it asked for JIT."
         case .custom: "Sends the JavaScript file you imported."
         case .none: "Attach only. No script is sent."
         }
@@ -72,6 +76,7 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
         switch self {
         case .universal: return "name:universal.js"
         case .legacy: return "name:legacy.js"
+        case .app: return "name:universal.js"   // resolved by LCAppModel.jitScriptParam
         case .custom:
             if let base64, !base64.isEmpty { return base64 }
             return "name:universal.js"   // nothing imported: fall back rather than send nothing

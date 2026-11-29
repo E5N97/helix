@@ -454,6 +454,9 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     if([[lcUserDefaults objectForKey:@"LCWaitForDebugger"] boolValue]) {
         sleep(100);
     }
+    // Which game is running, so a JIT request from it can relaunch the same game.
+    [lcUserDefaults setObject:selectedApp forKey:@"helix.running.app"];
+    if (selectedContainer) [lcUserDefaults setObject:selectedContainer forKey:@"helix.running.container"];
     // Built-in JIT: start Helix's helper as the debugger and wait for it to attach.
     NSString *jitError = helixStartBuiltInJIT();
     if (jitError) return jitError;

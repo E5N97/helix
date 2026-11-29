@@ -958,7 +958,7 @@ struct HelixSlideCard: View {
                             Text("JIT script").foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
-                                ForEach(HelixJITScript.allCases.filter { $0 != .custom || hasCustomScript }) { Text($0.title).tag($0) }
+                                ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
                             }
                             .tint(Helix.cream)
                         }

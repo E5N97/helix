@@ -172,6 +172,75 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     return YES;
 }
 
++ (NSString *)helixPairingPath {
+    const char *home = getenv("LC_HOME_PATH");
+    NSString *base = home ? @(home) : NSHomeDirectory();
+    return [base stringByAppendingPathComponent:@"Library/Helix/JIT/pairingFile.plist"];
+}
+
++ (BOOL)helixBuiltInJITReady {
+    id enabled = [lcUserDefaults objectForKey:@"helix.builtinJIT.enabled"];
+    if (enabled && ![enabled boolValue]) return NO;
+    return [NSFileManager.defaultManager fileExistsAtPath:[self helixPairingPath]];
+}
+
++ (BOOL)helixHandleJITRequestURL:(NSURL *)url {
+    if (![url.scheme.lowercaseString isEqualToString:@"stikjit"] || ![self helixBuiltInJITReady]) return NO;
+    if (getenv("LP_HOME_PATH")) return NO;   // a multitask window: leave it to StikDebug
+    NSString *app = [lcUserDefaults stringForKey:@"helix.running.app"];
+    if (!app.length) return NO;
+    // A game that asks on every launch mustn't relaunch in a loop.
+    NSDate *last = [lcUserDefaults objectForKey:@"helix.jit.requestRelaunchAt"];
+    if ([last isKindOfClass:NSDate.class] && -last.timeIntervalSinceNow < 90) {
+        NSLog(@"[Helix JIT] %@ asked for JIT again right after a relaunch; not relaunching.", app);
+        return YES;
+    }
+    // This game is set to use StikDebug: let the request through.
+    if ([[lcUserDefaults stringForKey:[@"helix.jit.method." stringByAppendingString:app]] isEqualToString:@"stikDebug"]) return NO;
+
+    NSString *scriptBase64 = nil;
+    for (NSURLQueryItem *item in [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO].queryItems) {
+        if ([item.name isEqualToString:@"script-data"]) scriptBase64 = item.value;
+    }
+    NSData *script = scriptBase64 ? [[NSData alloc] initWithBase64EncodedString:scriptBase64 options:NSDataBase64DecodingIgnoreUnknownCharacters] : nil;
+    if (script.length) {
+        // Remember the game's own script; its launches use it from now on.
+        [lcUserDefaults setObject:[script base64EncodedStringWithOptions:0] forKey:[@"helix.jit.appScript." stringByAppendingString:app]];
+        [lcUserDefaults setObject:@"app" forKey:[@"helix.jit.script." stringByAppendingString:app]];
+    } else {
+        NSString *saved = [lcUserDefaults stringForKey:[@"helix.jit.appScript." stringByAppendingString:app]];
+        if (saved) script = [[NSData alloc] initWithBase64EncodedString:saved options:0];
+    }
+
+    NSData *pairing = [NSData dataWithContentsOfFile:[self helixPairingPath]];
+    if (!pairing) return NO;
+    NSMutableDictionary *pending = [@{ @"date": NSDate.date, @"helixPairing": pairing } mutableCopy];
+    if (script.length) pending[@"helixScript"] = script;
+    id port = [lcUserDefaults objectForKey:@"helix.jit.port"];
+    if (port) pending[@"helixPort"] = port;
+    [lcUserDefaults setObject:pending forKey:@"helix.jit.pending"];
+
+    // Relaunch this game with built-in JIT (the helper attaches with the game's script).
+    [lcUserDefaults setObject:app forKey:@"selected"];
+    NSString *container = [lcUserDefaults stringForKey:@"helix.running.container"];
+    if (container) [lcUserDefaults setObject:container forKey:@"selectedContainer"];
+    [lcUserDefaults setObject:NSDate.date forKey:@"helix.selectedDate"];
+    [lcUserDefaults setObject:NSDate.date forKey:@"helix.jit.requestRelaunchAt"];
+    [lcUserDefaults synchronize];
+    NSLog(@"[Helix JIT] %@ asked StikDebug for JIT; relaunching with built-in JIT and its own script.", app);
+    NSURL *log = [[self appGroupPath] URLByAppendingPathComponent:@"Helix/JIT.log"];
+    if (log) {
+        NSString *name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: app.lastPathComponent;
+        NSString *line = [NSString stringWithFormat:@"[%@] %@ asked for JIT with %@. Relaunching with built-in JIT.\n",
+                          [NSDateFormatter localizedStringFromDate:NSDate.date dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle],
+                          name, script.length ? @"its own script" : @"no script"];
+        [NSFileManager.defaultManager createDirectoryAtURL:log.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+        [[line dataUsingEncoding:NSUTF8StringEncoding] writeToURL:log atomically:YES];
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{ [self launchToGuestAppWithClassicMode:0]; });
+    return YES;
+}
+
 + (BOOL)launchToGuestAppWithURL:(NSURL *)url {
     NSURLComponents* components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
     if(![components.host isEqualToString:@"livecontainer-launch"]) return NO;

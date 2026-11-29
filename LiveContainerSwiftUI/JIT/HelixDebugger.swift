@@ -382,6 +382,7 @@ final class HelixJITEngine: @unchecked Sendable {
         }
         guard let adapter, let handshake else { throw HelixDebuggerError("Couldn't connect. Is LocalDevVPN connected?") }
         HelixDebugger.lastResolvedPort = port.port
+        if HelixDebugger.portOverride == nil { UserDefaults.standard.set(Int(port.port), forKey: "helix.jit.port") }
         return try body(adapter, handshake)
     }
 
