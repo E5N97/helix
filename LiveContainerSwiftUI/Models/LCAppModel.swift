@@ -367,17 +367,18 @@ class LCAppModel: ObservableObject, Hashable {
 #if targetEnvironment(simulator)
         jitNeeded = false
 #endif
-        if jitNeeded {
-            // Built-in JIT: Helix is the debugger, so the game has to run in the helper process.
-            let builtInJIT = HelixDebugger.isReady
-            if builtInJIT {
-                guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {
-                    UserDefaults.standard.removeObject(forKey: "selected")
-                    return
-                }
-                UserDefaults.standard.set(true, forKey: "helix.jit.waitForDebugger")
+        // Built-in JIT: launch full screen as usual; Helix's helper attaches as the debugger.
+        var builtInJIT = false
+        if jitNeeded && HelixDebugger.isReady {
+            guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {
+                UserDefaults.standard.removeObject(forKey: "selected")
+                return
             }
-            if multitask || builtInJIT, #available(iOS 17.4, *) {
+            HelixDebugger.setPendingLaunch(script: jitScriptParam)
+            builtInJIT = true
+        }
+        if jitNeeded && !builtInJIT {
+            if multitask, #available(iOS 17.4, *) {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pidNumber, error in
                         if let error {
@@ -398,7 +399,7 @@ class LCAppModel: ObservableObject, Hashable {
                 // Non-multitask JIT flow remains unchanged
                 await delegate?.jitLaunch(withScript: jitScriptParam ?? "", appName: self.appInfo.displayName(), classicMode: classicMode)
             }
-        } else if multitask, #available(iOS 16.0, *) {
+        } else if multitask && !builtInJIT, #available(iOS 16.0, *) {
             try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())
         } else {
             if #available(iOS 26.0, *), FileManager.default.fileExists(atPath: "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE") {

@@ -330,18 +330,54 @@ NSString *LCRunGuestExtension(NSDictionary *request, int argc, char *argv[], cha
     return nil;
 }
 
+// Built-in JIT. Helix can't debug itself, so its LiveProcess helper runs invisibly
+// as the debugger (loading the JIT code from LiveContainerSwiftUI) and attaches to
+// this process. The game waits here until the debugger has attached.
+static NSExtension *helixJITExtension;
+static NSString *helixStartBuiltInJIT(void) {
+    NSDictionary *pending = [lcUserDefaults dictionaryForKey:@"helix.jit.pending"];
+    if (!pending) return nil;
+    [lcUserDefaults removeObjectForKey:@"helix.jit.pending"];
+    NSDate *date = pending[@"date"];
+    if (![date isKindOfClass:NSDate.class] || -date.timeIntervalSinceNow > 120) return nil;
+    if (checkJITEnabled()) return nil;
+
+    NSString *extID = [[@"com.E5N97.helix" stringByAppendingPathExtension:LCSharedUtils.teamIdentifier] stringByAppendingPathExtension:@"LiveProcess"];
+    NSError *error = nil;
+    helixJITExtension = [NSExtension extensionWithIdentifier:extID error:&error];
+    if (!helixJITExtension) {
+        return [NSString stringWithFormat:@"Helix couldn't start its JIT helper (%@). Reinstall Helix in SideStore and keep app extensions.", error.localizedDescription ?: @"not found"];
+    }
+    helixJITExtension.preferredLanguages = @[];
+    NSMutableDictionary *info = pending.mutableCopy;
+    info[@"customPayloadDylib"] = [NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"LiveContainerSwiftUI.framework/LiveContainerSwiftUI"];
+    info[@"customPayloadEntry"] = @"helix_jit_helper_main";
+    info[@"helixJITPid"] = @(getpid());
+    NSExtensionItem *item = [NSExtensionItem new];
+    item.userInfo = info;
+
+    __block BOOL ended = NO;
+    [helixJITExtension setRequestCancellationBlock:^(NSUUID *uuid, NSError *e) { ended = YES; }];
+    [helixJITExtension setRequestInterruptionBlock:^(NSUUID *uuid) { ended = YES; }];
+    [helixJITExtension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
+        if (!identifier) ended = YES;
+    }];
+    for (int i = 0; i < 300 && !checkJITEnabled() && !ended; i++) {
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+    }
+    if (checkJITEnabled()) return nil;
+    return ended ? @"Helix's JIT helper stopped before JIT was on. Settings → JIT → Last JIT log shows why."
+                 : @"Helix couldn't turn on JIT in time. Make sure LocalDevVPN is connected, then try again. Settings → JIT → Last JIT log shows details.";
+}
+
 static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContainer, int argc, char *argv[]) {
     NSString *appError = nil;
     if([[lcUserDefaults objectForKey:@"LCWaitForDebugger"] boolValue]) {
         sleep(100);
     }
-    // Built-in JIT: Helix attaches from the main app once this process has a PID.
-    // Wait for it, so the game doesn't hit a JIT request with no debugger attached.
-    if (getenv("HELIX_WAIT_FOR_JIT")) {
-        unsetenv("HELIX_WAIT_FOR_JIT");
-        for (int i = 0; i < 300 && !checkJITEnabled(); i++) usleep(1000*100);
-        if (!checkJITEnabled()) return @"Helix couldn't enable JIT in time. Make sure LocalDevVPN is connected, then try again.";
-    }
+    // Built-in JIT: start Helix's helper as the debugger and wait for it to attach.
+    NSString *jitError = helixStartBuiltInJIT();
+    if (jitError) return jitError;
     if (!LCSharedUtils.certificatePassword && !isSideStore) {
 #if !TARGET_OS_SIMULATOR
         if(@available(iOS 26.0 ,*))  {

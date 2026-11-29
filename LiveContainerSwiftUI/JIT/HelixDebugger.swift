@@ -31,7 +31,50 @@ enum HelixDebugger {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Helix/JIT", isDirectory: true)
     }
-    static var pairingFileURL: URL { directory.appendingPathComponent("pairingFile.plist") }
+    static var pairingFileURL: URL { pairingFileOverride ?? directory.appendingPathComponent("pairingFile.plist") }
+
+    // Set in the helper process, which has its own container.
+    static var pairingFileOverride: URL?
+    static var portOverride: UInt16?
+    /// The RemotePairing port that last worked, handed to the helper.
+    static var lastResolvedPort: UInt16?
+
+    /// Log shared between Helix and its helper, so failures on device can be read back.
+    static var logURL: URL? { LCSharedUtils.appGroupPath()?.appendingPathComponent("Helix/JIT.log") }
+
+    static func log(_ line: String, reset: Bool = false) {
+        NSLog("[Helix JIT] %@", line)
+        guard let url = logURL else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let stamp = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
+        let data = Data("[\(stamp)] \(line)\n".utf8)
+        if reset || !FileManager.default.fileExists(atPath: url.path) {
+            try? data.write(to: url)
+            return
+        }
+        if let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size > 256_000 { return }
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        }
+    }
+
+    static var lastLog: String {
+        guard let url = logURL, let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
+        return text
+    }
+
+    /// Hands the next full-screen launch what the helper needs. Read once, by the game
+    /// process at startup (see helixStartBuiltInJIT in LCBootstrap.m).
+    static func setPendingLaunch(script: String?) {
+        var pending: [String: Any] = ["date": Date()]
+        if let data = try? Data(contentsOf: pairingFileURL) { pending["helixPairing"] = data }
+        if let data = scriptData(for: script) { pending["helixScript"] = data }
+        if let port = lastResolvedPort { pending["helixPort"] = Int(port) }
+        UserDefaults.standard.set(pending, forKey: "helix.jit.pending")
+        log("Launching with built-in JIT (\(script.map { $0.hasPrefix("name:") ? String($0.dropFirst(5)) : "imported script" } ?? "no script")).")
+    }
     static var ddiDirectory: URL { directory.appendingPathComponent("DDI", isDirectory: true) }
 
     static var hasPairingFile: Bool { FileManager.default.fileExists(atPath: pairingFileURL.path) }
@@ -141,12 +184,14 @@ final class HelixJITEngine: @unchecked Sendable {
 
     /// Checks the VPN, pairing file and disk image. Mounts the disk image (downloading
     /// it the first time) when it isn't mounted yet. Blocking: call off the main thread.
-    func prepare(log: Log) throws {
+    func prepare(log report: @escaping Log) throws {
 #if targetEnvironment(simulator)
         throw HelixDebuggerError("Built-in JIT only works on a real device.")
 #else
         guard HelixDebugger.hasPairingFile else { throw HelixDebuggerError("Import your pairing file first (Settings → JIT).") }
-        log("Connecting to this iPhone…")
+        let log: Log = { line in HelixDebugger.log(line); report(line) }
+        HelixDebugger.log("Preparing (\(HelixDebugger.pairingKind) pairing file).", reset: true)
+        log("Connecting…")
         if try isDiskImageMounted() {
             log("Developer disk image is mounted.")
             return
@@ -306,7 +351,7 @@ final class HelixJITEngine: @unchecked Sendable {
         guard let pairing else { throw HelixDebuggerError("Couldn't read the pairing file.") }
         defer { rp_pairing_file_free(pairing) }
 
-        let port = PairingPort.resolve()
+        let port = HelixDebugger.portOverride.map { PairingPort.Result(port: $0, source: "from Helix", localNetworkDenied: false) } ?? PairingPort.resolve()
         var addr = Self.vpnSocketAddress(port: port.port)
 
         var adapter: OpaquePointer?
@@ -329,6 +374,7 @@ final class HelixJITEngine: @unchecked Sendable {
             throw HelixDebuggerError("\(err.localizedDescription)\n\n\(hint)")
         }
         guard let adapter, let handshake else { throw HelixDebuggerError("Couldn't connect. Is LocalDevVPN connected?") }
+        HelixDebugger.lastResolvedPort = port.port
         return try body(adapter, handshake)
     }
 
@@ -565,4 +611,46 @@ private final class PairingPort: @unchecked Sendable {
         connection?.cancel()
         done.signal()
     }
+}
+
+// MARK: - Helper entry point
+//
+// Runs inside the LiveProcess helper, which LCBootstrap starts with a custom payload
+// (this framework) while the game waits. Attaches to the game and stays until the
+// script finishes, then exits.
+
+@_cdecl("helix_jit_helper_main")
+public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: OpaquePointer?, _ apple: OpaquePointer?) -> Int32 {
+    let handler: AnyObject? = NSClassFromString("LiveProcessHandler")
+    let info = handler?.perform(NSSelectorFromString("retrievedAppInfo"))?.takeUnretainedValue() as? [String: Any] ?? [:]
+    guard let pid = (info["helixJITPid"] as? NSNumber)?.int32Value, let pairing = info["helixPairing"] as? Data else {
+        HelixDebugger.log("Helper: missing launch details.")
+        return 1
+    }
+    let pairingURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("pairingFile.plist")
+    do { try pairing.write(to: pairingURL, options: .atomic) } catch {
+        HelixDebugger.log("Helper: couldn't stage the pairing file: \(error.localizedDescription)")
+        return 1
+    }
+    HelixDebugger.pairingFileOverride = pairingURL
+    if let port = (info["helixPort"] as? NSNumber)?.uint16Value { HelixDebugger.portOverride = port }
+    let script = info["helixScript"] as? Data
+
+    HelixDebugger.log("Helper started. Attaching to the game (pid \(pid)).")
+    let done = DispatchSemaphore(value: 0)
+    let thread = Thread {
+        do {
+            try HelixJITEngine.shared.attach(pid: pid, script: script) { HelixDebugger.log($0) }
+            HelixDebugger.log("JIT session finished.")
+        } catch {
+            HelixDebugger.log("JIT failed: \(error.localizedDescription)")
+        }
+        try? FileManager.default.removeItem(at: pairingURL)
+        done.signal()
+    }
+    thread.stackSize = 4 << 20
+    thread.qualityOfService = .userInitiated
+    thread.start()
+    done.wait()
+    exit(0)
 }

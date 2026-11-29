@@ -8,12 +8,13 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One built-in JIT launch: get ready before the game starts, then attach once it has a PID.
+/// Gets built-in JIT ready before a full-screen launch. Helix then restarts into the
+/// game, and its helper attaches as the debugger (see helixStartBuiltInJIT).
 @MainActor
 final class HelixBuiltInJIT: ObservableObject {
     static let shared = HelixBuiltInJIT()
 
-    enum Phase: Equatable { case preparing, attaching, failed(String) }
+    enum Phase: Equatable { case preparing, failed(String) }
 
     @Published private(set) var appName: String?
     @Published private(set) var phase: Phase = .preparing
@@ -32,38 +33,13 @@ final class HelixBuiltInJIT: ObservableObject {
                 try HelixJITEngine.shared.prepare { line in Task { @MainActor in HelixBuiltInJIT.shared.status = line } }
             }.value
             status = "Starting \(appName)…"
+            // Helix restarts into the game; if that doesn't happen, don't leave the card up.
+            Task { try? await Task.sleep(for: .seconds(6)); close() }
             return true
         } catch {
             await fail(error.localizedDescription)
             return false
         }
-    }
-
-    /// Attaches to the game. The card closes once the debugger is attached; the script
-    /// keeps running in the background until the game tells it it's done.
-    func attach(pid: Int, script: String?) {
-        phase = .attaching
-        status = "Enabling JIT…"
-        let data = HelixDebugger.scriptData(for: script)
-        let thread = Thread {
-            do {
-                try HelixJITEngine.shared.attach(pid: Int32(pid), script: data) { line in
-                    NSLog("[Helix JIT] %@", line)
-                    if line.hasPrefix("attach_response") || line.hasPrefix("Attached") {
-                        Task { @MainActor in HelixBuiltInJIT.shared.close() }
-                    }
-                }
-                Task { @MainActor in HelixBuiltInJIT.shared.close() }
-            } catch {
-                let message = error.localizedDescription
-                Task { @MainActor in await HelixBuiltInJIT.shared.fail(message) }
-            }
-        }
-        thread.stackSize = 4 << 20
-        thread.qualityOfService = .userInitiated
-        thread.start()
-        // A custom script may never print an attach line; don't leave the card up.
-        Task { try? await Task.sleep(for: .seconds(8)); close() }
     }
 
     func close() {
@@ -123,6 +99,7 @@ struct HelixJITSettingsView: View {
     @State private var importing = false
     @State private var testing = false
     @State private var result: String?
+    @State private var lastLog = String(HelixDebugger.lastLog.suffix(6000))
 
     var body: some View {
         Form {
@@ -134,7 +111,7 @@ struct HelixJITSettingsView: View {
                 .disabled(!hasPairing)
             } footer: {
                 Text(hasPairing
-                     ? "Helix enables JIT itself, so you don't need StikDebug installed. Games that need JIT open in a Helix window. Turn this off to use StikDebug instead."
+                     ? "Helix enables JIT itself, so you don't need StikDebug installed. Games open full screen as usual. Turn this off to use StikDebug instead."
                      : "Import your pairing file to let Helix enable JIT itself, without StikDebug.")
             }
             .listRowBackground(Helix.panel)
@@ -196,6 +173,16 @@ struct HelixJITSettingsView: View {
             }
             .listRowBackground(Helix.panel)
 
+            if !lastLog.isEmpty {
+                Section {
+                    Text(lastLog).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    Button("Copy log") { UIPasteboard.general.string = lastLog }
+                } header: {
+                    Text("Last JIT log")
+                }
+                .listRowBackground(Helix.panel)
+            }
+
             Section {
                 Text("Built-in JIT is based on StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0) and idevice (github.com/jkcoxson/idevice).")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -230,10 +217,10 @@ struct HelixJITSettingsView: View {
                     last = line
                     Task { @MainActor in result = line }
                 }
-                await MainActor.run { result = "Ready. \(last)"; testing = false }
+                await MainActor.run { result = "Ready. \(last)"; testing = false; lastLog = String(HelixDebugger.lastLog.suffix(6000)) }
             } catch {
                 let message = error.localizedDescription
-                await MainActor.run { result = message; testing = false }
+                await MainActor.run { result = message; testing = false; lastLog = String(HelixDebugger.lastLog.suffix(6000)) }
             }
         }
     }
