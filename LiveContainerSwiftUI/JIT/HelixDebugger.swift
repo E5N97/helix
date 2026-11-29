@@ -36,6 +36,15 @@ enum HelixDebugger {
 
     static var hasPairingFile: Bool { FileManager.default.fileExists(atPath: pairingFileURL.path) }
 
+    /// SideStore, Jitterbug and older StikJIT files are lockdown pairing records.
+    static var isLockdownPairingFile: Bool {
+        guard let data = try? Data(contentsOf: pairingFileURL),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return false }
+        return plist["DeviceCertificate"] != nil || plist["HostID"] != nil
+    }
+
+    static var pairingKind: String { isLockdownPairingFile ? "SideStore-style" : "RemotePairing" }
+
     /// On unless you turned it off; only used once a pairing file is imported.
     static var isEnabled: Bool {
         get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
@@ -65,6 +74,28 @@ enum HelixDebugger {
         values.isExcludedFromBackup = true
         var target = pairingFileURL
         try? target.setResourceValues(values)
+    }
+
+    /// Copies SideStore's pairing file out of the shared app group. Returns false when
+    /// none is found (SideStore doesn't always keep one where Helix can see it).
+    static func importFromSideStore() throws -> Bool {
+        guard let group = LCSharedUtils.appGroupPath() else { return false }
+        let app = group.appendingPathComponent("Apps/com.SideStore.SideStore/App.app")
+        var candidates: [Data] = []
+        if let info = NSDictionary(contentsOf: app.appendingPathComponent("Info.plist")),
+           let embedded = info["ALTPairingFile"] as? String, let data = embedded.data(using: .utf8) {
+            candidates.append(data)
+        }
+        for url in [group.appendingPathComponent("ALTPairingFile.mobiledevicepairing"),
+                    app.appendingPathComponent("ALTPairingFile.mobiledevicepairing")] {
+            if let data = try? Data(contentsOf: url) { candidates.append(data) }
+        }
+        guard let data = candidates.first(where: {
+            ((try? PropertyListSerialization.propertyList(from: $0, format: nil)) as? [String: Any])?["DeviceCertificate"] != nil
+        }) else { return false }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try data.write(to: pairingFileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        return true
     }
 
     static func removePairingFile() {
@@ -263,18 +294,20 @@ final class HelixJITEngine: @unchecked Sendable {
         return NSError(domain: "Helix.JIT", code: code, userInfo: [NSLocalizedDescriptionKey: detail.map { "\(fallback): \($0)" } ?? fallback])
     }
 
-    /// Opens a fresh RemotePairing tunnel over the VPN for one piece of work.
+    /// Opens a fresh tunnel over the VPN for one piece of work. SideStore-style
+    /// (lockdown) pairing files go through CoreDeviceProxy on the lockdown port;
+    /// RemotePairing files (iOS 27 on-device pairing, iloader) go through RPPairing.
     fileprivate func withTunnel<T>(label: String, _ body: (OpaquePointer, OpaquePointer) throws -> T) throws -> T {
+        if HelixDebugger.isLockdownPairingFile {
+            return try withLockdownTunnel(label: label, body)
+        }
         var pairing: OpaquePointer?
         if let e = rp_pairing_file_read(HelixDebugger.pairingFileURL.path, &pairing) { throw consume(e, "Couldn't read the pairing file") }
         guard let pairing else { throw HelixDebuggerError("Couldn't read the pairing file.") }
         defer { rp_pairing_file_free(pairing) }
 
-        var addr = sockaddr_in()
-        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        addr.sin_family = sa_family_t(AF_INET)
-        _ = HelixDebugger.vpnAddress.withCString { inet_pton(AF_INET, $0, &addr.sin_addr) }
-        addr.sin_port = PairingPort.resolve().bigEndian
+        let port = PairingPort.resolve()
+        var addr = Self.vpnSocketAddress(port: port.port)
 
         var adapter: OpaquePointer?
         var handshake: OpaquePointer?
@@ -291,10 +324,65 @@ final class HelixJITEngine: @unchecked Sendable {
         }
         if let e {
             let err = consume(e, "Couldn't connect")
-            throw HelixDebuggerError("\(err.localizedDescription)\n\nIs LocalDevVPN connected?")
+            var hint = "Tried \(HelixDebugger.vpnAddress):\(port.port) (\(port.source)). Is LocalDevVPN connected?"
+            if port.localNetworkDenied { hint = "Helix isn't allowed to find devices on your network. Turn on Settings → Privacy & Security → Local Network → Helix, then try again." }
+            throw HelixDebuggerError("\(err.localizedDescription)\n\n\(hint)")
         }
         guard let adapter, let handshake else { throw HelixDebuggerError("Couldn't connect. Is LocalDevVPN connected?") }
         return try body(adapter, handshake)
+    }
+
+    /// The pre-iOS 27 route (what StikJIT used): lockdownd → CoreDeviceProxy → RSD.
+    private func withLockdownTunnel<T>(label: String, _ body: (OpaquePointer, OpaquePointer) throws -> T) throws -> T {
+        var pairing: OpaquePointer?
+        if let e = idevice_pairing_file_read(HelixDebugger.pairingFileURL.path, &pairing) { throw consume(e, "Couldn't read the pairing file") }
+        guard let pairing else { throw HelixDebuggerError("Couldn't read the pairing file.") }
+
+        var addr = Self.vpnSocketAddress(port: 62078)
+        var provider: OpaquePointer?
+        let pe = label.withCString { name in
+            withUnsafePointer(to: &addr) { p in
+                p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    idevice_tcp_provider_new($0, pairing, name, &provider)   // consumes the pairing file
+                }
+            }
+        }
+        if let pe { throw HelixDebuggerError("\(consume(pe, "Couldn't connect").localizedDescription)\n\nIs LocalDevVPN connected?") }
+        guard let provider else { throw HelixDebuggerError("Couldn't connect. Is LocalDevVPN connected?") }
+        defer { idevice_provider_free(provider) }
+
+        var proxy: OpaquePointer?
+        if let e = core_device_proxy_connect(provider, &proxy) {
+            throw HelixDebuggerError("\(consume(e, "Couldn't open the device tunnel").localizedDescription)\n\nTried \(HelixDebugger.vpnAddress):62078 with a SideStore-style pairing file. Is LocalDevVPN connected?")
+        }
+        guard let proxy else { throw HelixDebuggerError("Couldn't open the device tunnel.") }
+        var rsdPort: UInt16 = 0
+        if let e = core_device_proxy_get_server_rsd_port(proxy, &rsdPort) {
+            core_device_proxy_free(proxy)
+            throw consume(e, "Couldn't find the device services")
+        }
+        var adapter: OpaquePointer?
+        if let e = core_device_proxy_create_tcp_adapter(proxy, &adapter) { throw consume(e, "Couldn't open the device tunnel") }   // consumes proxy
+        guard let adapter else { throw HelixDebuggerError("Couldn't open the device tunnel.") }
+        defer { adapter_free(adapter) }
+
+        var stream: OpaquePointer?
+        if let e = adapter_connect(adapter, rsdPort, &stream) { throw consume(e, "Couldn't reach the device services") }
+        guard let stream else { throw HelixDebuggerError("Couldn't reach the device services.") }
+        var handshake: OpaquePointer?
+        if let e = rsd_handshake_new(stream, &handshake) { throw consume(e, "Device services handshake failed") }   // consumes stream
+        guard let handshake else { throw HelixDebuggerError("Device services handshake failed.") }
+        defer { rsd_handshake_free(handshake) }
+        return try body(adapter, handshake)
+    }
+
+    private static func vpnSocketAddress(port: UInt16) -> sockaddr_in {
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        _ = HelixDebugger.vpnAddress.withCString { inet_pton(AF_INET, $0, &addr.sin_addr) }
+        addr.sin_port = port.bigEndian
+        return addr
     }
 
     private func isDiskImageMounted() throws -> Bool {
@@ -419,11 +507,18 @@ private final class PairingPort: @unchecked Sendable {
     private var port: UInt16?
     private var finished = false
 
-    static func resolve(timeout: TimeInterval = 4) -> UInt16 {
+    struct Result { let port: UInt16; let source: String; let localNetworkDenied: Bool }
+    private var denied = false
+
+    static func resolve(timeout: TimeInterval = 4) -> Result {
         let worker = PairingPort()
         worker.queue.async { worker.browse() }
         _ = worker.done.wait(timeout: .now() + timeout)
-        return worker.queue.sync { worker.finish(); return worker.port ?? fallback }
+        return worker.queue.sync {
+            worker.finish()
+            if let p = worker.port { return Result(port: p, source: "found", localNetworkDenied: false) }
+            return Result(port: fallback, source: "default port", localNetworkDenied: worker.denied)
+        }
     }
 
     private func browse() {
@@ -451,7 +546,15 @@ private final class PairingPort: @unchecked Sendable {
             }
             connection.start(queue: self.queue)
         }
-        browser.stateUpdateHandler = { [weak self] state in if case .failed = state { self?.finish() } }
+        browser.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .failed: self?.finish()
+            case .waiting(let error):
+                // Local Network permission off: NWBrowser waits with a policy-denied DNS error.
+                if case .dns(let code) = error, code == -65570 { self?.denied = true; self?.finish() }
+            default: break
+            }
+        }
         browser.start(queue: queue)
     }
 

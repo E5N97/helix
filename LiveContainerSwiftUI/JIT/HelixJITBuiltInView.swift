@@ -145,7 +145,27 @@ struct HelixJITSettingsView: View {
                     Spacer()
                     Text(hasPairing ? "Imported" : "Not imported").foregroundStyle(hasPairing ? .green : .secondary)
                 }
-                Button(hasPairing ? "Replace pairing file" : "Import pairing file") { importing = true }
+                if hasPairing {
+                    HStack {
+                        Text("Type").foregroundStyle(.secondary)
+                        Spacer()
+                        Text(HelixDebugger.pairingKind).foregroundStyle(.secondary)
+                    }.font(.footnote)
+                }
+                Button("Import from SideStore") {
+                    do {
+                        if try HelixDebugger.importFromSideStore() {
+                            hasPairing = true
+                            enabled = HelixDebugger.isEnabled
+                            result = "Imported SideStore's pairing file."
+                        } else {
+                            result = "Couldn't find SideStore's pairing file. Import it from Files instead."
+                        }
+                    } catch {
+                        result = error.localizedDescription
+                    }
+                }
+                Button(hasPairing ? "Replace from Files" : "Import from Files") { importing = true }
                 if hasPairing {
                     Button("Remove pairing file", role: .destructive) {
                         HelixDebugger.removePairingFile()
@@ -153,7 +173,7 @@ struct HelixJITSettingsView: View {
                     }
                 }
             } footer: {
-                Text("If you use StikDebug, its pairing file is in Files → On My iPhone → StikDebug. Keep it private: it lets apps talk to this iPhone's developer services.")
+                Text("Use the same pairing file as SideStore or StikDebug (StikDebug's is in Files → On My iPhone → StikDebug). Keep it private: it lets apps talk to this iPhone's developer services.")
             }
             .listRowBackground(Helix.panel)
 
