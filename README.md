@@ -14,6 +14,21 @@ contains **no apps and no games**: you install your own.
 An independent project, not affiliated with or endorsed by the LiveContainer team, Apple, or anyone whose apps you
 run in it.
 
+> [!NOTE]
+> **Notice 🔒 Your data stays on your device**
+>
+> Helix does not collect, store or send any personal data or sensitive information. It has no accounts, analytics,
+> tracking or ads, and no server of its own. The apps you install, their data, keychain items and logins stay on
+> your device, inside Helix's own storage.
+>
+> Helix only goes online to download what you ask for (an IPA link or an app source you add) and, for built-in
+> JIT, Apple's Developer Disk Image from GitHub. JIT itself talks only to your own device over LocalDevVPN, and
+> your pairing file never leaves it.
+>
+> Helix is a fork of LiveContainer under the AGPL-3.0 licence, and every release is built from this repository's
+> source by GitHub Actions, with a check that nothing personal is inside the IPA. Only install Helix from this
+> page's [Releases](https://github.com/EhsanWaheed/helix/releases/latest).
+
 <p align="center">
   <img src="docs/screenshots/library.png" width="30%" alt="The Library: hero, shelves and favourites">
   <img src="docs/screenshots/card.png" width="30%" alt="An app's card: storage, launch profile, options">
