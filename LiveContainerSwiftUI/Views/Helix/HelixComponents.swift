@@ -1387,11 +1387,13 @@ struct HelixLegalView: View {
 /// Shared by every game; read by the overlay in LCBootstrap.m.
 struct HelixOverlayMenu: View {
     @AppStorage("helix.perfOverlay.hidden") private var hidden = 0      // bits of stats switched off
-    @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR
+    @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR, 4 TM, 5 BM
     @AppStorage("helix.perfOverlay.glass") private var glass = 0        // 0 clear, 1 frosted
 
     private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), ("Memory", 8), ("Heat", 16)]
-    private static let corners = ["Top left", "Top right", "Bottom left", "Bottom right"]
+    /// Menu order (top row, then bottom row) with the stored values.
+    private static let positions: [(String, Int)] = [("Top left", 0), ("Top middle", 4), ("Top right", 1),
+                                                     ("Bottom left", 2), ("Bottom middle", 5), ("Bottom right", 3)]
 
     private var summary: String {
         let shown = Self.stats.filter { hidden & $0.1 == 0 }.map(\.0)
@@ -1407,7 +1409,7 @@ struct HelixOverlayMenu: View {
                 }
             }
             Picker("Position", selection: $position) {
-                ForEach(0..<4, id: \.self) { Text(Self.corners[$0]).tag($0) }
+                ForEach(Self.positions, id: \.1) { Text($0.0).tag($0.1) }
             }
             .pickerStyle(.menu)
             Picker("Glass", selection: $glass) {
@@ -1415,6 +1417,10 @@ struct HelixOverlayMenu: View {
                 Text("Frosted").tag(1)
             }
             .pickerStyle(.menu)
+            Section {
+            } footer: {
+                Text("In a game, tap the overlay to shrink it to one stat, and tap again to expand it.")
+            }
         } label: {
             HStack {
                 Text("Customise overlay").foregroundStyle(.white)

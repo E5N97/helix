@@ -651,6 +651,20 @@ static atomic_uint helixFrames;
 static UIVisualEffectView *helixPerfPill;
 static UILabel *helixPerfLabel;
 static UIView *helixPerfDot;
+static NSLayoutConstraint *helixPerfHeight;
+static BOOL helixPerfCompact;
+static NSArray<NSString *> *helixPerfLastParts;
+
+/// Shows the latest reading at the current size (full, or tiny: first stat only).
+static void helixRenderPerfText(void) {
+    NSArray *parts = helixPerfLastParts ?: @[];
+    if (helixPerfCompact && parts.count > 1) parts = @[parts.firstObject];
+    helixPerfLabel.font = [UIFont monospacedDigitSystemFontOfSize:helixPerfCompact ? 10 : 12 weight:UIFontWeightSemibold];
+    helixPerfHeight.constant = helixPerfCompact ? 20 : 28;
+    helixPerfPill.layer.cornerRadius = helixPerfHeight.constant / 2;
+    helixPerfLabel.text = [parts componentsJoinedByString:@"  ·  "];
+    helixPerfPill.hidden = parts.count == 0;
+}
 
 static void helixCountFrames(Class cls, SEL sel) {
     Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
@@ -764,7 +778,7 @@ static void helixBuildPerfPill(void) {
         [row.leadingAnchor constraintEqualToAnchor:helixPerfPill.contentView.leadingAnchor constant:11],
         [row.trailingAnchor constraintEqualToAnchor:helixPerfPill.contentView.trailingAnchor constant:-11],
         [row.centerYAnchor constraintEqualToAnchor:helixPerfPill.contentView.centerYAnchor],
-        [helixPerfPill.heightAnchor constraintEqualToConstant:28],
+        (helixPerfHeight = [helixPerfPill.heightAnchor constraintEqualToConstant:28]),
     ]];
 }
 
@@ -775,14 +789,19 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     if (helixPerfPill.window != host) {
         [helixPerfPill removeFromSuperview];
         [host addSubview:helixPerfPill];
-        // Corner from Helix (game card → Overlay position): 0 top left, 1 top right, 2 bottom left, 3 bottom right.
+        // Position from Helix (game card → Customise overlay): 0 top left, 1 top right, 2 bottom left,
+        // 3 bottom right, 4 top middle, 5 bottom middle.
         NSInteger corner = [lcUserDefaults integerForKey:@"helix.perfOverlay.position"];
+        BOOL bottom = corner == 2 || corner == 3 || corner == 5;
         UILayoutGuide *safe = host.safeAreaLayoutGuide;
+        NSLayoutConstraint *horizontal =
+            corner >= 4 ? [helixPerfPill.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor] :
+            corner % 2  ? [helixPerfPill.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10] :
+                          [helixPerfPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10];
         [NSLayoutConstraint activateConstraints:@[
-            corner >= 2 ? [helixPerfPill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
-                        : [helixPerfPill.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
-            corner % 2 ? [helixPerfPill.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10]
-                       : [helixPerfPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10],
+            bottom ? [helixPerfPill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
+                   : [helixPerfPill.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
+            horizontal,
         ]];
     }
     [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
@@ -807,8 +826,41 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     if (!(hidden & 16)) [parts addObject:heat];
     helixPerfDot.hidden = (hidden & 16) != 0;
     helixPerfDot.backgroundColor = color;
-    helixPerfLabel.text = [parts componentsJoinedByString:@"  ·  "];
-    helixPerfPill.hidden = parts.count == 0;
+    helixPerfLastParts = parts.copy;
+    helixRenderPerfText();
+}
+
+// Tap the overlay to shrink or expand it. The touch is read as UIApplication delivers it (the
+// game still gets it), so it works even in games that swallow touches meant for other views.
+static void helixWatchPerfTaps(void) {
+    Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
+    IMP original = method_getImplementation(m);
+    method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
+        if (event.type == UIEventTypeTouches && helixPerfPill.window && !helixPerfPill.hidden) {
+            static CFAbsoluteTime downAt;
+            static BOOL downInside;
+            NSSet<UITouch *> *touches = event.allTouches;
+            UITouch *touch = touches.count == 1 ? touches.anyObject : nil;
+            CGRect hit = CGRectInset(helixPerfPill.frame, -10, -10);   // a little slack around a small target
+            BOOL inside = touch && CGRectContainsPoint(hit, [touch locationInView:helixPerfPill.superview]);
+            if (touch.phase == UITouchPhaseBegan) {
+                downInside = inside;
+                downAt = CFAbsoluteTimeGetCurrent();
+            } else if (touch.phase == UITouchPhaseEnded) {
+                if (downInside && inside && CFAbsoluteTimeGetCurrent() - downAt < 0.4) {
+                    helixPerfCompact = !helixPerfCompact;
+                    [lcUserDefaults setBool:helixPerfCompact forKey:@"helix.perfOverlay.compact"];
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [UIView animateWithDuration:0.25 animations:^{ helixRenderPerfText(); [helixPerfPill.superview layoutIfNeeded]; }];
+                    });
+                }
+                downInside = NO;
+            } else if (touch.phase == UITouchPhaseCancelled || !touch) {
+                downInside = NO;
+            }
+        }
+        ((void (*)(id, SEL, UIEvent *))original)(app, @selector(sendEvent:), event);
+    }));
 }
 
 static void helixStartPerfPill(NSString *app) {
@@ -821,6 +873,8 @@ static void helixStartPerfPill(NSString *app) {
         helixCountFrames(NSClassFromString(@"CAMetalLayer"), @selector(nextDrawable));
         helixCountFrames(NSClassFromString(@"EAGLContext"), NSSelectorFromString(@"presentRenderbuffer:"));
         helixHookGPU();
+        helixPerfCompact = [lcUserDefaults boolForKey:@"helix.perfOverlay.compact"];
+        helixWatchPerfTaps();
         __block CFAbsoluteTime last = CFAbsoluteTimeGetCurrent();
         [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {
             CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
