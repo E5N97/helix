@@ -931,21 +931,7 @@ struct HelixSlideCard: View {
                     toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
                     if app.perfOverlay {
                         Divider().overlay(.white.opacity(0.08))
-                        HStack {
-                            Text("Overlay position").foregroundStyle(.white)
-                            Spacer()
-                            Picker("", selection: Binding(
-                                get: { UserDefaults.standard.integer(forKey: "helix.perfOverlay.position") },
-                                set: { UserDefaults.standard.set($0, forKey: "helix.perfOverlay.position"); app.objectWillChange.send() }
-                            )) {
-                                Text("Top left").tag(0)
-                                Text("Top right").tag(1)
-                                Text("Bottom left").tag(2)
-                                Text("Bottom right").tag(3)
-                            }
-                            .tint(Helix.cream)
-                        }
-                        .padding(.horizontal, 16).frame(minHeight: 52)
+                        HelixOverlayMenu()
                     }
                     if SharedModel.isPhone {
                         Divider().overlay(.white.opacity(0.08))
@@ -1393,5 +1379,52 @@ struct HelixLegalView: View {
             .font(.subheadline).foregroundStyle(.white.opacity(0.75))
             .padding(22)
         }
+    }
+}
+
+
+/// The game card's "Customise overlay" dropdown: which stats, which corner, which glass.
+/// Shared by every game; read by the overlay in LCBootstrap.m.
+struct HelixOverlayMenu: View {
+    @AppStorage("helix.perfOverlay.hidden") private var hidden = 0      // bits of stats switched off
+    @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR
+    @AppStorage("helix.perfOverlay.glass") private var glass = 0        // 0 clear, 1 frosted
+
+    private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), ("Memory", 8), ("Heat", 16)]
+    private static let corners = ["Top left", "Top right", "Bottom left", "Bottom right"]
+
+    private var summary: String {
+        let shown = Self.stats.filter { hidden & $0.1 == 0 }.map(\.0)
+        return shown.isEmpty ? "Nothing shown" : shown.joined(separator: ", ")
+    }
+
+    var body: some View {
+        Menu {
+            Section("Show") {
+                ForEach(Self.stats, id: \.1) { stat in
+                    Toggle(stat.0, isOn: Binding(get: { hidden & stat.1 == 0 },
+                                                 set: { hidden = $0 ? hidden & ~stat.1 : hidden | stat.1 }))
+                }
+            }
+            Picker("Position", selection: $position) {
+                ForEach(0..<4, id: \.self) { Text(Self.corners[$0]).tag($0) }
+            }
+            .pickerStyle(.menu)
+            Picker("Glass", selection: $glass) {
+                Text("Clear").tag(0)
+                Text("Frosted").tag(1)
+            }
+            .pickerStyle(.menu)
+        } label: {
+            HStack {
+                Text("Customise overlay").foregroundStyle(.white)
+                Spacer()
+                Text(summary).foregroundStyle(Helix.cream).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Helix.cream)
+            }
+            .padding(.horizontal, 16).frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .menuActionDismissBehavior(.disabled)   // tick several stats without reopening
     }
 }

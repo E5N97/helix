@@ -733,7 +733,8 @@ static UIWindow *helixForegroundWindow(void) {
 static void helixBuildPerfPill(void) {
     UIVisualEffect *effect;
     // Clear glass: the game shows through; a soft shadow keeps the text readable on bright scenes.
-    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleClear];
+    BOOL frosted = [lcUserDefaults integerForKey:@"helix.perfOverlay.glass"] == 1;
+    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:frosted ? UIGlassEffectStyleRegular : UIGlassEffectStyleClear];
     else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
     helixPerfPill = [[UIVisualEffectView alloc] initWithEffect:effect];
     helixPerfPill.translatesAutoresizingMaskIntoConstraints = NO;
@@ -786,13 +787,15 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     }
     [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
 
+    // Stats switched off in Helix (game card → Customise overlay): 1 FPS, 2 GPU, 4 CPU, 8 Memory, 16 Heat.
+    NSInteger hidden = [lcUserDefaults integerForKey:@"helix.perfOverlay.hidden"];
     unsigned frames = atomic_exchange_explicit(&helixFrames, 0, memory_order_relaxed);
-    NSMutableArray *parts = [NSMutableArray array];
-    if (frames > 0) [parts addObject:[NSString stringWithFormat:@"%d FPS", (int)(frames / elapsed + 0.5)]];
     double gpu = atomic_exchange(&helixGPUSeconds, 0.0);
-    if (helixGPUHooked && gpu > 0) [parts addObject:[NSString stringWithFormat:@"GPU %d%%", (int)MIN(100, gpu / elapsed * 100 + 0.5)]];
-    [parts addObject:[NSString stringWithFormat:@"%.1f GB", helixMemoryGB()]];
-    [parts addObject:[NSString stringWithFormat:@"CPU %d%%", helixCPUPercent()]];
+    NSMutableArray *parts = [NSMutableArray array];
+    if (!(hidden & 1) && frames > 0) [parts addObject:[NSString stringWithFormat:@"%d FPS", (int)(frames / elapsed + 0.5)]];
+    if (!(hidden & 2) && helixGPUHooked && gpu > 0) [parts addObject:[NSString stringWithFormat:@"GPU %d%%", (int)MIN(100, gpu / elapsed * 100 + 0.5)]];
+    if (!(hidden & 4)) [parts addObject:[NSString stringWithFormat:@"CPU %d%%", helixCPUPercent()]];
+    if (!(hidden & 8)) [parts addObject:[NSString stringWithFormat:@"%.1f GB", helixMemoryGB()]];
     NSString *heat;
     UIColor *color;
     switch (NSProcessInfo.processInfo.thermalState) {
@@ -801,9 +804,11 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
         case NSProcessInfoThermalStateSerious: heat = @"Hot"; color = UIColor.systemOrangeColor; break;
         default: heat = @"Too hot"; color = UIColor.systemRedColor; break;
     }
-    [parts addObject:heat];
-    helixPerfLabel.text = [parts componentsJoinedByString:@"  ·  "];
+    if (!(hidden & 16)) [parts addObject:heat];
+    helixPerfDot.hidden = (hidden & 16) != 0;
     helixPerfDot.backgroundColor = color;
+    helixPerfLabel.text = [parts componentsJoinedByString:@"  ·  "];
+    helixPerfPill.hidden = parts.count == 0;
 }
 
 static void helixStartPerfPill(NSString *app) {
