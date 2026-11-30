@@ -276,6 +276,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .onAppear() {
             HelixUpdates.shared.check()
+            HelixWidgetData.publish(sharedModel.apps)
             if !isViewAppeared {
                 if let webpageUrlStr = UserDefaults.standard.string(forKey: "webPageToOpen") {
                     Task { await openWebView(urlString: webpageUrlStr) }
@@ -290,6 +291,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             HelixUpdates.shared.check()
+            HelixWidgetData.publish(sharedModel.apps)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            HelixWidgetData.publish(sharedModel.apps)
         }
         .onChange(of: sharedModel.deepLink) { link in
             guard sharedModel.selectedTab == .library, let link else { return }
