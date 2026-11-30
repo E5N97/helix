@@ -19,6 +19,9 @@
 #import <os/proc.h>
 #include <mach-o/ldsyms.h>
 #include <notify.h>
+#include <stdatomic.h>
+#include <mach/task_info.h>
+#include <mach/thread_act.h>
 
 extern char **environ;
 static int (*appMain)(int, char**, char**);
@@ -593,6 +596,147 @@ static NSString *helixStartBuiltInJIT(void) {
     return error;
 }
 
+// Performance pill: an optional Liquid Glass readout in the game's top corner with frame rate,
+// memory, CPU and heat. Frames are counted where the game hands them to the screen (Metal's
+// nextDrawable, OpenGL's presentRenderbuffer:). Doesn't take touches, so it can't get in the way.
+static atomic_uint helixFrames;
+static UIVisualEffectView *helixPerfPill;
+static UILabel *helixPerfLabel;
+static UIView *helixPerfDot;
+
+static void helixCountFrames(Class cls, SEL sel) {
+    Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
+    if (!m) return;
+    IMP original = method_getImplementation(m);
+    if (sel == @selector(nextDrawable)) {
+        method_setImplementation(m, imp_implementationWithBlock(^id(id self) {
+            atomic_fetch_add_explicit(&helixFrames, 1, memory_order_relaxed);
+            return ((id (*)(id, SEL))original)(self, sel);
+        }));
+    } else {
+        method_setImplementation(m, imp_implementationWithBlock(^BOOL(id self, NSUInteger target) {
+            atomic_fetch_add_explicit(&helixFrames, 1, memory_order_relaxed);
+            return ((BOOL (*)(id, SEL, NSUInteger))original)(self, sel, target);
+        }));
+    }
+}
+
+static double helixMemoryGB(void) {
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return 0;
+    return info.phys_footprint / 1073741824.0;
+}
+
+static int helixCPUPercent(void) {
+    thread_act_array_t threads;
+    mach_msg_type_number_t n = 0;
+    if (task_threads(mach_task_self(), &threads, &n) != KERN_SUCCESS) return 0;
+    double total = 0;
+    for (mach_msg_type_number_t i = 0; i < n; i++) {
+        thread_basic_info_data_t info;
+        mach_msg_type_number_t c = THREAD_BASIC_INFO_COUNT;
+        if (thread_info(threads[i], THREAD_BASIC_INFO, (thread_info_t)&info, &c) == KERN_SUCCESS && !(info.flags & TH_FLAGS_IDLE)) {
+            total += info.cpu_usage / (double)TH_USAGE_SCALE * 100.0;
+        }
+        mach_port_deallocate(mach_task_self(), threads[i]);
+    }
+    vm_deallocate(mach_task_self(), (vm_address_t)threads, n * sizeof(thread_t));
+    return (int)(total + 0.5);
+}
+
+static UIWindow *helixForegroundWindow(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
+        UIWindow *w = ((UIWindowScene *)scene).keyWindow ?: ((UIWindowScene *)scene).windows.firstObject;
+        if (w) return w;
+    }
+    return nil;
+}
+
+static void helixBuildPerfPill(void) {
+    UIVisualEffect *effect;
+    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+    else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
+    helixPerfPill = [[UIVisualEffectView alloc] initWithEffect:effect];
+    helixPerfPill.translatesAutoresizingMaskIntoConstraints = NO;
+    helixPerfPill.userInteractionEnabled = NO;
+    helixPerfPill.layer.cornerRadius = 14;
+    helixPerfPill.layer.cornerCurve = kCACornerCurveContinuous;
+    helixPerfPill.clipsToBounds = YES;
+    helixPerfPill.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    helixPerfDot = [UIView new];
+    helixPerfDot.translatesAutoresizingMaskIntoConstraints = NO;
+    helixPerfDot.layer.cornerRadius = 3.5;
+    helixPerfLabel = [UILabel new];
+    helixPerfLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightSemibold];
+    helixPerfLabel.textColor = UIColor.labelColor;
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[helixPerfDot, helixPerfLabel]];
+    row.spacing = 7;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [helixPerfPill.contentView addSubview:row];
+    [NSLayoutConstraint activateConstraints:@[
+        [helixPerfDot.widthAnchor constraintEqualToConstant:7],
+        [helixPerfDot.heightAnchor constraintEqualToConstant:7],
+        [row.leadingAnchor constraintEqualToAnchor:helixPerfPill.contentView.leadingAnchor constant:11],
+        [row.trailingAnchor constraintEqualToAnchor:helixPerfPill.contentView.trailingAnchor constant:-11],
+        [row.centerYAnchor constraintEqualToAnchor:helixPerfPill.contentView.centerYAnchor],
+        [helixPerfPill.heightAnchor constraintEqualToConstant:28],
+    ]];
+}
+
+static void helixUpdatePerfPill(NSTimeInterval elapsed) {
+    UIWindow *host = helixForegroundWindow();
+    if (!host) return;
+    if (!helixPerfPill) helixBuildPerfPill();
+    if (helixPerfPill.window != host) {
+        [helixPerfPill removeFromSuperview];
+        [host addSubview:helixPerfPill];
+        [NSLayoutConstraint activateConstraints:@[
+            [helixPerfPill.topAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.topAnchor constant:6],
+            [helixPerfPill.leadingAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.leadingAnchor constant:10],
+        ]];
+    }
+    [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
+
+    unsigned frames = atomic_exchange_explicit(&helixFrames, 0, memory_order_relaxed);
+    NSMutableArray *parts = [NSMutableArray array];
+    if (frames > 0) [parts addObject:[NSString stringWithFormat:@"%d FPS", (int)(frames / elapsed + 0.5)]];
+    [parts addObject:[NSString stringWithFormat:@"%.1f GB", helixMemoryGB()]];
+    [parts addObject:[NSString stringWithFormat:@"CPU %d%%", helixCPUPercent()]];
+    NSString *heat;
+    UIColor *color;
+    switch (NSProcessInfo.processInfo.thermalState) {
+        case NSProcessInfoThermalStateNominal: heat = @"Cool"; color = UIColor.systemGreenColor; break;
+        case NSProcessInfoThermalStateFair: heat = @"Warm"; color = UIColor.systemYellowColor; break;
+        case NSProcessInfoThermalStateSerious: heat = @"Hot"; color = UIColor.systemOrangeColor; break;
+        default: heat = @"Too hot"; color = UIColor.systemRedColor; break;
+    }
+    [parts addObject:heat];
+    helixPerfLabel.text = [parts componentsJoinedByString:@"  ·  "];
+    helixPerfDot.backgroundColor = color;
+}
+
+static void helixStartPerfPill(NSString *app) {
+    if (!app.length || ![lcUserDefaults boolForKey:[@"helix.perfOverlay." stringByAppendingString:app]]) return;
+    // Hook once the game's frameworks are loaded, then refresh every second.
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        static BOOL started;
+        if (started) return;
+        started = YES;
+        helixCountFrames(NSClassFromString(@"CAMetalLayer"), @selector(nextDrawable));
+        helixCountFrames(NSClassFromString(@"EAGLContext"), NSSelectorFromString(@"presentRenderbuffer:"));
+        __block CFAbsoluteTime last = CFAbsoluteTimeGetCurrent();
+        [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {
+            CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+            if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) helixUpdatePerfPill(now - last);
+            else atomic_store(&helixFrames, 0);
+            last = now;
+        }];
+    }];
+}
+
 static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContainer, int argc, char *argv[]) {
     NSString *appError = nil;
     if([[lcUserDefaults objectForKey:@"LCWaitForDebugger"] boolValue]) {
@@ -601,6 +745,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     // Which game is running, so a JIT request from it can relaunch the same game.
     [lcUserDefaults setObject:selectedApp forKey:@"helix.running.app"];
     if (selectedContainer) [lcUserDefaults setObject:selectedContainer forKey:@"helix.running.container"];
+    helixStartPerfPill(selectedApp);
     // Built-in JIT: start Helix's helper as the debugger and wait for it to attach.
     NSString *jitError = helixStartBuiltInJIT();
     if (jitError) return jitError;

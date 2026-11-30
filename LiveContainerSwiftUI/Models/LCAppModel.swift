@@ -38,6 +38,12 @@ class LCAppModel: ObservableObject, Hashable {
         set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
     }
     
+    /// Shows the performance pill (frame rate, memory, CPU, heat) over this app while it runs.
+    var perfOverlay: Bool {
+        get { UserDefaults.standard.bool(forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
+    }
+
     @Published var appInfo : LCAppInfo
     
     @Published var isAppRunning = false

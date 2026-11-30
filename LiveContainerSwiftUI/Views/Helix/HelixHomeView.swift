@@ -275,6 +275,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             LCCustomSortView()
         }
         .onAppear() {
+            HelixUpdates.shared.check()
             if !isViewAppeared {
                 if let webpageUrlStr = UserDefaults.standard.string(forKey: "webPageToOpen") {
                     Task { await openWebView(urlString: webpageUrlStr) }
@@ -286,6 +287,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 handleURL(url: link)
                 isViewAppeared = true
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            HelixUpdates.shared.check()
         }
         .onChange(of: sharedModel.deepLink) { link in
             guard sharedModel.selectedTab == .library, let link else { return }
@@ -375,6 +379,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                             if app.isAppRunning { errorInfo = "Close \(app.helixName) before updating it."; errorShow = true; return }
                             detailApp = nil; detailStartsInSettings = false
                             updateTarget = app
+                        },
+                        onSourceUpdate: app.uiIsShared ? nil : { url in
+                            detailApp = nil; detailStartsInSettings = false
+                            Task { await updateFromSource(app, url: url) }
                         }
                     )
                     .id(app.helixId)
@@ -1465,6 +1473,28 @@ struct HelixHomeView : View, LCAppModelDelegate {
         
     }
     
+    /// Update alerts: download the newer version from a source and install it in place (data kept).
+    func updateFromSource(_ app: LCAppModel, url: URL) async {
+        if app.isAppRunning { errorInfo = "Close \(app.helixName) before updating it."; errorShow = true; return }
+        if installprogressVisible { return }
+        let name = url.pathExtension.lowercased() == "ipa" ? url.lastPathComponent : "\(app.helixBundleId).ipa"
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: destination)
+        do {
+            if url.isFileURL {
+                try FileManager.default.copyItem(at: url, to: destination)   // a source on this device
+            } else {
+                try await downloadHelper.download(url: url, to: destination)
+                if downloadHelper.cancelled { return }
+            }
+        } catch {
+            errorInfo = "Couldn't download the update: \(error.localizedDescription)"
+            errorShow = true
+            return
+        }
+        await startInstallApp(destination, replacing: app)
+    }
+
     func removeApp(app: LCAppModel) {
         DispatchQueue.main.async {
             sharedModel.apps.removeAll { now in

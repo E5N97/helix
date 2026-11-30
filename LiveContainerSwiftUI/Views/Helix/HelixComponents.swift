@@ -404,6 +404,7 @@ struct HelixTile: View {
                                 .padding(8)
                         }
                     }
+                    .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app, size: 22).offset(x: -6, y: -6) }
                 Text(app.helixName)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
@@ -548,6 +549,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                                                     .strokeBorder(Helix.cream, lineWidth: 2.5)
                                             }
                                         }
+                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
                                         .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
                                 }
                                 .buttonStyle(HelixPressStyle())
@@ -718,6 +720,8 @@ struct HelixSlideCard: View {
 
     var startInSettings = false
     var onUpdate: (() -> Void)? = nil
+    /// Downloads a newer version from your sources and installs it over this one.
+    var onSourceUpdate: ((URL) -> Void)? = nil
     @State private var drag: CGFloat = 0
     @State private var shown = false
     @State private var showSettings = false
@@ -904,6 +908,9 @@ struct HelixSlideCard: View {
                     }
                 }
 
+                if let onSourceUpdate {
+                    HelixUpdateBanner(app: app) { url in close(); onSourceUpdate(url) }
+                }
                 infoTiles
                 if let line = HelixAppStats.summary(for: app.appInfo.relativeBundlePath ?? app.helixId) {
                     Text(line).font(.caption).foregroundStyle(.white.opacity(0.55)).id(launchLog.entries.count)
@@ -920,6 +927,8 @@ struct HelixSlideCard: View {
                         .disabled(app.uiIs32bit)
                     Divider().overlay(.white.opacity(0.08))
                     toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
+                    Divider().overlay(.white.opacity(0.08))
+                    toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
                     if SharedModel.isPhone {
                         Divider().overlay(.white.opacity(0.08))
                         HStack {
