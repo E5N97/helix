@@ -103,6 +103,7 @@ struct HelixJITSettingsView: View {
     @State private var showFileOptions = false
     @State private var showLog = false
     @AppStorage("helix.jit.autoReattach") private var autoReattach = false
+    @AppStorage("helix.jit.keyboardShortcut") private var keyboardShortcut = true
     @ObservedObject private var pairing = HelixPairing.shared
 
     var body: some View {
@@ -116,11 +117,12 @@ struct HelixJITSettingsView: View {
                 .disabled(!hasPairing)
                 if enabled && hasPairing {
                     Toggle("Reconnect automatically", isOn: $autoReattach)
+                    Toggle("Keyboard shortcut (⌘J)", isOn: $keyboardShortcut)
                 }
             } footer: {
                 Text(hasPairing
                      ? (enabled
-                        ? "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead."
+                        ? "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Turn Keyboard shortcut off if a game's own keyboard controls stop working. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead."
                         : "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead.")
                      : "Pair this device once to let Helix turn on JIT itself, without StikDebug.")
             }

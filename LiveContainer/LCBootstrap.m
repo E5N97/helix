@@ -673,7 +673,7 @@ static void helixManualReattach(NSString *how) {
 
 static void helixPollJITShortcut(void) {
     static CFAbsoluteTime heldSince;
-    static BOOL hinted, fired, keyDown;
+    static BOOL hinted, fired;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { heldSince = 0; return; }
 
     BOOL sticks = NO;
@@ -693,20 +693,17 @@ static void helixPollJITShortcut(void) {
         heldSince = 0;
     }
 
-    // Keyboards the game reads through GameController: Ctrl+J (and Cmd+J, when iPadOS passes it on).
-    GCKeyboardInput *keys = GCKeyboard.coalescedKeyboard.keyboardInput;
-    BOOL j = [keys buttonForKeyCode:GCKeyCodeKeyJ].isPressed;
-    BOOL mod = [keys buttonForKeyCode:GCKeyCodeLeftControl].isPressed || [keys buttonForKeyCode:GCKeyCodeRightControl].isPressed ||
-               [keys buttonForKeyCode:GCKeyCodeLeftGUI].isPressed || [keys buttonForKeyCode:GCKeyCodeRightGUI].isPressed;
-    if (j && mod && !keyDown) helixManualReattach(@"Keyboard shortcut (controller keyboard)");
-    keyDown = j && mod;
 }
 
-// Cmd+J / Ctrl+J as UIKit delivers key presses (iPadOS keeps Command shortcuts away from
-// GameController's keyboard). Read on the way through; the game still receives the press.
+// Cmd+J / Ctrl+J, registered as key commands on UIApplication. Nothing else about the
+// game's keyboard input is touched.
 static void helixWatchCmdJ(void) {
-    // Route 1: a key command on UIApplication (the end of every responder chain), so the
-    // shortcut works even where the raw key press never reaches sendEvent:.
+    // Settings → JIT → Keyboard shortcut (on unless turned off).
+    if ([lcUserDefaults objectForKey:@"helix.jit.keyboardShortcut"] && ![lcUserDefaults boolForKey:@"helix.jit.keyboardShortcut"]) {
+        helixGameLog(@"Keyboard shortcut is off; the game's keyboard is untouched.");
+        return;
+    }
+    // A key command on UIApplication, the end of every responder chain.
     SEL action = NSSelectorFromString(@"helixJITKeyCommand:");
     class_addMethod(UIApplication.class, action, imp_implementationWithBlock(^(id app, UIKeyCommand *cmd) {
         helixManualReattach((cmd.modifierFlags & UIKeyModifierCommand) ? @"⌘J (key command)" : @"⌃J (key command)");
@@ -731,26 +728,6 @@ static void helixWatchCmdJ(void) {
         method_setImplementation(kc, withOurs);
     }
 
-    // Route 2: the raw key press as UIApplication delivers it.
-    Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
-    IMP original = method_getImplementation(m);
-    method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
-        if (event.type == UIEventTypePresses) {
-            for (UIPress *press in ((UIPressesEvent *)event).allPresses) {
-                UIKey *key = press.key;
-                if (press.phase == UIPressPhaseBegan && key.keyCode == UIKeyboardHIDUsageKeyboardJ) {
-                    NSInteger flags = key.modifierFlags;
-                    dispatch_async(dispatch_get_main_queue(), ^{ helixGameLog([NSString stringWithFormat:@"J key seen (modifiers 0x%lx).", (long)flags]); });
-                }
-                if (press.phase == UIPressPhaseBegan && key.keyCode == UIKeyboardHIDUsageKeyboardJ &&
-                    (key.modifierFlags & (UIKeyModifierCommand | UIKeyModifierControl))) {
-                    NSString *how = (key.modifierFlags & UIKeyModifierCommand) ? @"⌘J" : @"⌃J";
-                    dispatch_async(dispatch_get_main_queue(), ^{ helixManualReattach(how); });
-                }
-            }
-        }
-        ((void (*)(id, SEL, UIEvent *))original)(app, @selector(sendEvent:), event);
-    }));
 }
 
 static void helixStartJITWatchdog(NSDictionary *pending) {
