@@ -1,11 +1,39 @@
 ## Helix 1.6.7
 
-### Fixed
+JIT built into Helix, no StikDebug needed, now working with apps that reserve a lot of memory.
+
+### New since 1.5.0
+
+- **Built-in JIT.** Helix turns on JIT itself, so you can delete StikDebug and get its SideStore slot back. Games
+  that need JIT still launch full screen: Helix's helper runs invisibly in the background as the debugger. Needs
+  LocalDevVPN (free on the App Store) connected.
+- **Pair without a computer.** In **Settings → JIT**, tap **Pair this device**, then go to
+  *Settings → Privacy & Security → scroll to the bottom → Developer Mode → Pair with Helix* and type the code
+  Helix shows. Importing a pairing file from StikDebug or SideStore still works.
+- **Games that bring their own JIT script** (like Henge) work with built-in JIT, and a game's own "enable JIT"
+  option re-attaches in place. Its **JIT script** setting shows **App's own**.
+- **Choose JIT per game.** **JIT via** on a game's card picks **Built-in** or **StikDebug** for that game alone.
+  Turn off **Built-in JIT** in Settings to use StikDebug everywhere, as before.
+- **"JIT on" bubble.** A small Liquid Glass bubble shows "*Game* · JIT on" when JIT attaches.
+- **Magic Keyboard.** Arrow keys move through your Library, Return plays, Space opens the card and Escape goes
+  back.
+- **iPad layout.** In landscape, Cover Flow has bigger art, a backdrop tinted from the game, and full-size Play
+  and Details buttons.
+- **JIT log** in Settings → JIT, with a Copy button.
+
+If a game drops JIT after sitting idle for a while, relaunch it from Helix.
+
+### Fixed in 1.6.7
 
 - **JIT for apps that reserve a lot of memory (Henge, Kronos).** When an app's JIT region was placed above
   64 GB in its address space, built-in JIT wrote its preparation to the wrong addresses (the top digit of the
   address was dropped), so the region looked ready but crashed when used. Every page is now prepared at its
   real address, and any page that fails shows in the JIT log.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. Built-in JIT uses the helper extension, so keep extensions.
 
 ---
 

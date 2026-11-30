@@ -78,7 +78,9 @@ jobs:
         run: |
           bad=0
           while IFS= read -r f; do
-            if strings -a "$f" 2>/dev/null | grep -E "/Users/|$USER" | grep -v -E "github\.com/" | grep -q .; then
+            # /Users/runner/.cargo/registry paths are the crate sources of the prebuilt idevice
+            # library (built on GitHub's runners), not anyone's personal data.
+            if strings -a "$f" 2>/dev/null | grep -E "/Users/" | grep -v -E "github\.com/|/Users/runner/\.cargo/registry/" | grep -q .; then
               echo "Personal data found in: $f"; bad=1
             fi
           done < <(find Payload -type f)

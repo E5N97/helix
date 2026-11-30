@@ -31,10 +31,12 @@ run in it.
 - **Launch profiles.** One named preset bundling JIT and its script, keep-screen-awake and orientation. Three come
   built in (**Standard**, **Game**, **Emulator (JIT)**); save your own from any app's settings and apply it to any
   other app in one tap.
-- **JIT that gets out of your way.** Turn on **Launch with JIT** for an app and tap Play: Helix opens
-  [StikDebug](https://github.com/StikDebug/StikDebug), and when you are back it starts the app by itself. No
-  waiting screen to babysit, and a clear message if StikDebug is not installed. Pick the script per app:
-  **Universal** (StikDebug's own, the default), **Legacy**, **your own imported `.js` file**, or none.
+- **Built-in JIT, no StikDebug needed.** Turn on **Launch with JIT** for an app and tap Play: the app launches
+  full screen while Helix's helper attaches as the debugger in the background, then a small "JIT on" bubble
+  confirms it. Pair once in **Settings → JIT**, on the device itself, no computer needed. Pick the script per app:
+  **Universal** (the default), **Legacy**, **the app's own**, **your own imported `.js` file**, or none.
+  [StikDebug](https://github.com/StikDebug/StikDebug) still works as a fallback, per app or for everything.
+- **Magic Keyboard.** Arrow keys move through the Library, Return plays, Space opens the card, Escape goes back.
 - **Controller navigation.** D-pad or left stick moves through the Library; **A** plays, **X** opens the card, **B**
   goes back. A **Nintendo layout** swaps the buttons to match, and it can be switched off. Set in Settings.
 - **Add to Home Screen.** Put any app or game on your Home Screen as its own icon (Original, Light or Dark), which
@@ -81,7 +83,8 @@ run in it.
 
 - An iPhone or iPad on **iOS or iPadOS 27 or later**.
 - **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID.
-- **[StikDebug](https://github.com/StikDebug/StikDebug)** if you run apps that need JIT (emulators, mostly).
+- **LocalDevVPN** (free on the App Store) connected, and Developer Mode on,
+  if you run apps that need JIT (emulators, mostly).
 - **Your own apps.** Helix runs `.ipa` files you provide.
 
 ## Install
@@ -92,7 +95,9 @@ run in it.
    of your free App IDs.
 3. Open Helix, go to **Settings → JIT-Less → Import Certificate from SideStore**. This lets apps run without JIT.
 4. Tap **+** to install your apps (an IPA, several IPAs, or a link), then tap **Play**.
-5. For an app that needs JIT, open its card and switch on **Launch with JIT**.
+5. For apps that need JIT: in **Settings → JIT**, tap **Pair this device**, then in iOS Settings go to
+   **Privacy & Security → Developer Mode → Pair with Helix** and type the code Helix shows. Then open the app's
+   card and switch on **Launch with JIT**.
 
 Updating: install the new IPA over the old one. Your apps and their data stay.
 
@@ -132,6 +137,7 @@ release IPA the same way (`.github/workflows/build-ipa.yml`; see `docs/RELEASING
 Helix is free software under the **GNU Affero General Public License v3.0** (see `LICENSE`), with no warranty.
 
 It is a fork of [LiveContainer](https://github.com/LiveContainer/LiveContainer) by khanhduytran0 and contributors,
-also AGPL-3.0, and keeps its history. JIT scripts are StikDebug's
+also AGPL-3.0, and keeps its history. Built-in JIT uses StikDebug's
+[idevice](https://github.com/jkcoxson/idevice) library and JIT scripts
 ([StikDebug](https://github.com/StikDebug/StikDebug), AGPL-3.0). The Library design follows the console look of my
 IPTV player, Prism.
