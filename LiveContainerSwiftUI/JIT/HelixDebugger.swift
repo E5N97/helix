@@ -660,9 +660,11 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
         let tries = reattach ? 24 : 1
         for attempt in 1...tries {
             var announced = false
+            var lost = false
             do {
                 try HelixJITEngine.shared.attach(pid: pid, script: script) { line in
                     HelixDebugger.log(line)
+                    if line.hasPrefix("Script error"), line.contains("Socket(") { lost = true }
                     // Only a stop reply ("T…") means attached; "E…" is a refusal.
                     if !announced, line.hasPrefix("attach_response = T") || line.hasPrefix("Attached") {
                         announced = true
@@ -670,7 +672,11 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
                         helixPostDarwin("com.E5N97.helix.jit.attached")
                     }
                 }
-                if announced {
+                if announced, lost {
+                    // Not the script's choice: the connection broke (iOS froze this helper too long).
+                    HelixDebugger.log("Lost the connection to the device, so the game lost JIT.")
+                    helixPostDarwin("com.E5N97.helix.jit.lost")
+                } else if announced {
                     HelixDebugger.log("JIT session finished.")
                     // The script detached on purpose (or the game closed): the game mustn't start another helper.
                     helixPostDarwin("com.E5N97.helix.jit.finished")

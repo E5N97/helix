@@ -418,6 +418,7 @@ static void helixScheduleJITBubble(void) {
 // as the debugger (loading the JIT code from LiveContainerSwiftUI) and attaches to
 // this process. The game waits here until the debugger has attached.
 static NSExtension *helixJITExtension;
+static NSURL *helixGameLogURL;
 static NSUUID *helixJITRequest;
 static BOOL helixJITHelperRunning;
 static pid_t helixJITHelperPid;
@@ -451,6 +452,7 @@ static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
     info[@"helixJITPid"] = @(getpid());
     NSExtensionItem *item = [NSExtensionItem new];
     item.userInfo = info;
+    if (!helixGameLogURL) helixGameLogURL = [LCSharedUtils.appGroupPath URLByAppendingPathComponent:@"Helix/JIT.log"];
 
     __block BOOL ended = NO;
     helixJITHelperRunning = YES;
@@ -538,7 +540,7 @@ static BOOL helixAutoReattachEnabled(void) {
 /// Adds a line from the game's side to Settings → JIT → Last JIT log.
 static void helixGameLog(NSString *line) {
     NSLog(@"[Helix JIT] %@", line);
-    NSURL *url = [LCSharedUtils.appGroupPath URLByAppendingPathComponent:@"Helix/JIT.log"];
+    NSURL *url = helixGameLogURL;
     if (!url) return;
     NSString *stamp = [NSDateFormatter localizedStringFromDate:NSDate.date dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle];
     NSData *data = [[NSString stringWithFormat:@"[%@] Game: %@\n", stamp, line] dataUsingEncoding:NSUTF8StringEncoding];
@@ -602,6 +604,22 @@ static void helixReviveOrReplace(BOOL manual) {
             helixGameLog(@"The helper is still running but didn't answer. Left alone so the game keeps its JIT session.");
         }
     });
+}
+
+static BOOL helixLostWhileAway;
+/// JIT is gone for sure (the device dropped the session): with auto reconnect, start a new
+/// helper straight away (nothing is left to wait for); otherwise tell the player how.
+static void helixHandleLostJIT(void) {
+    helixLostWhileAway = NO;
+    if (helixSessionFinished) return;
+    if (helixAutoReattachEnabled()) {
+        helixGameLog(@"JIT connection lost. Reconnecting (auto reconnect).");
+        helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+        helixRestartJITHelper(NO);
+    } else {
+        helixGameLog(@"JIT connection lost. Waiting for L3 + R3 or ⌘J.");
+        helixShowPill(@"JIT dropped. Hold L3 + R3 or press ⌘J", @"bolt.slash", UIColor.systemOrangeColor);
+    }
 }
 
 static void helixCheckJITHeartbeat(void) {
@@ -681,12 +699,43 @@ static void helixPollJITShortcut(void) {
 // Cmd+J / Ctrl+J as UIKit delivers key presses (iPadOS keeps Command shortcuts away from
 // GameController's keyboard). Read on the way through; the game still receives the press.
 static void helixWatchCmdJ(void) {
+    // Route 1: a key command on UIApplication (the end of every responder chain), so the
+    // shortcut works even where the raw key press never reaches sendEvent:.
+    SEL action = NSSelectorFromString(@"helixJITKeyCommand:");
+    class_addMethod(UIApplication.class, action, imp_implementationWithBlock(^(id app, UIKeyCommand *cmd) {
+        helixManualReattach((cmd.modifierFlags & UIKeyModifierCommand) ? @"⌘J (key command)" : @"⌃J (key command)");
+    }), "v@:@");
+    Method kc = class_getInstanceMethod(UIApplication.class, @selector(keyCommands));
+    IMP kcOriginal = method_getImplementation(kc);
+    static NSArray<UIKeyCommand *> *ours;
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSNumber *flags in @[@(UIKeyModifierCommand), @(UIKeyModifierControl)]) {
+        UIKeyCommand *c = [UIKeyCommand keyCommandWithInput:@"j" modifierFlags:flags.integerValue action:action];
+        c.wantsPriorityOverSystemBehavior = YES;
+        [list addObject:c];
+    }
+    ours = list;
+    IMP withOurs = imp_implementationWithBlock(^NSArray *(UIApplication *app) {
+        NSArray *theirs = ((NSArray *(*)(id, SEL))kcOriginal)(app, @selector(keyCommands));
+        return theirs.count ? [theirs arrayByAddingObjectsFromArray:ours] : ours;
+    });
+    // keyCommands is usually inherited from UIResponder: add it to UIApplication only, never
+    // change UIResponder's (that would touch every view).
+    if (!class_addMethod(UIApplication.class, @selector(keyCommands), withOurs, method_getTypeEncoding(kc))) {
+        method_setImplementation(kc, withOurs);
+    }
+
+    // Route 2: the raw key press as UIApplication delivers it.
     Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
     IMP original = method_getImplementation(m);
     method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
         if (event.type == UIEventTypePresses) {
             for (UIPress *press in ((UIPressesEvent *)event).allPresses) {
                 UIKey *key = press.key;
+                if (press.phase == UIPressPhaseBegan && key.keyCode == UIKeyboardHIDUsageKeyboardJ) {
+                    NSInteger flags = key.modifierFlags;
+                    dispatch_async(dispatch_get_main_queue(), ^{ helixGameLog([NSString stringWithFormat:@"J key seen (modifiers 0x%lx).", (long)flags]); });
+                }
                 if (press.phase == UIPressPhaseBegan && key.keyCode == UIKeyboardHIDUsageKeyboardJ &&
                     (key.modifierFlags & (UIKeyModifierCommand | UIKeyModifierControl))) {
                     NSString *how = (key.modifierFlags & UIKeyModifierCommand) ? @"⌘J" : @"⌃J";
@@ -721,15 +770,33 @@ static void helixStartJITWatchdog(NSDictionary *pending) {
     notify_register_dispatch("com.E5N97.helix.jit.finished", &finished, dispatch_get_main_queue(), ^(int t) {
         helixSessionFinished = YES;
     });
+    // The helper's connection to the device broke (usually: iOS froze the helper for too long).
+    static int lost;
+    notify_register_dispatch("com.E5N97.helix.jit.lost", &lost, dispatch_get_main_queue(), ^(int t) {
+        helixHelperAttached = NO;
+        helixJITHelperRunning = NO;
+        helixLostWhileAway = YES;
+        if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) helixHandleLostJIT();
+        else helixGameLog(@"JIT connection lost while the game was in the background.");
+    });
     dispatch_async(dispatch_get_main_queue(), ^{
         helixActiveSince = CFAbsoluteTimeGetCurrent();
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
             helixActiveSince = CFAbsoluteTimeGetCurrent();
+            helixGameLog(@"Game is in front.");
             helixReviveJITHelper();   // back in front: resume a helper iOS froze while we were away
+            if (helixLostWhileAway) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                if (helixLostWhileAway) helixHandleLostJIT();
+            });
             // Returning to the game is the moment JIT is needed again: check right after the grace period.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixCheckJITHeartbeat(); });
         }];
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+            helixGameLog(@"Game went to the background.");
+        }];
+        helixGameLog(@"Watching for JIT shortcuts (L3 + R3 for 5 s, ⌘J or ⌃J).");
         [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *timer) { helixCheckJITHeartbeat(); }];
         [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) { helixPollJITShortcut(); }];
         helixWatchCmdJ();
