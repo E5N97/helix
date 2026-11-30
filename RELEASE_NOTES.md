@@ -1,4 +1,40 @@
-## Helix 1.6.8
+## Helix 1.9
+
+A big one: get JIT back without relaunching, a performance overlay, update alerts and a Home Screen widget.
+
+### New
+
+- **Re-enable JIT in place.** When you leave a game for a while, iOS pauses Helix's JIT helper, and after a few
+  minutes the game can lose JIT. Coming back, Helix tells you ("JIT dropped"); hold **L3 + R3** for 5 seconds on a
+  controller, or press **⌘J** (or **⌃J**) on a keyboard, and JIT is back without relaunching. A Liquid Glass bubble
+  confirms each step.
+- **Reconnect automatically** (Settings → JIT, off by default). Helix reconnects by itself the moment you're back.
+  Off by default so games that hold JIT fine are never touched.
+- **Performance overlay.** Turn it on from a game's card: FPS, GPU busy %, CPU, memory and heat in a small glass
+  bubble. **Customise overlay** picks the stats, the position (four corners, top middle, bottom middle) and clear
+  or frosted glass. Tap the bubble to shrink it to one number; tap again to expand.
+- **Update alerts.** Helix checks the sources you've added (Settings → Sources) for newer versions of your apps.
+  Games with an update get a badge, and their card offers a one-tap **Update** that keeps your saves.
+- **Home Screen widget.** *Recent games*: small shows your last game, medium your latest four, with play time this
+  week and in total. Tap a game to launch it.
+- **JIT log** now shows what the game did too (lines starting "Game:"), such as going to the background, a shortcut
+  being pressed, or a reconnect.
+
+### Fixed
+
+- A paused JIT helper is woken instead of replaced. Replacing it ended the session that was still giving the game
+  JIT, and the new helper was refused until the device let go.
+- "JIT on" only shows when the debugger really attached.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. To add the widget, long-press the Home Screen, tap **Edit → Add
+Widget** and search for Helix.
+
+---
+
+### Helix 1.6.8
 
 Sharper app icons.
 

@@ -51,6 +51,14 @@ run in it.
   confirms it. Pair once in **Settings → JIT**, on the device itself, no computer needed. Pick the script per app:
   **Universal** (the default), **Legacy**, **the app's own**, **your own imported `.js` file**, or none.
   [StikDebug](https://github.com/StikDebug/StikDebug) still works as a fallback, per app or for everything.
+- **Get JIT back without relaunching.** If a game loses JIT (iOS pauses Helix's helper when you leave the game for a
+  while), hold **L3 + R3** for 5 seconds or press **⌘J** (or **⌃J**) and it reconnects in place. Turn on **Reconnect
+  automatically** in Settings → JIT to have Helix do it for you.
+- **Performance overlay.** FPS, GPU, CPU, memory and heat in a small glass bubble over any app. Pick the stats, the
+  position (six spots) and clear or frosted glass from the app's card; tap the bubble to shrink it to one number.
+- **Update alerts.** Helix checks the sources you've added for newer versions of your apps, badges them, and updates
+  in one tap, keeping your data.
+- **Home Screen widget.** Your recent games and how long you've played them, this week and in total. Tap one to play.
 - **Magic Keyboard.** Arrow keys move through the Library, Return plays, Space opens the card, Escape goes back.
 - **Controller navigation.** D-pad or left stick moves through the Library; **A** plays, **X** opens the card, **B**
   goes back. A **Nintendo layout** swaps the buttons to match, and it can be switched off. Set in Settings.
@@ -126,6 +134,7 @@ Updating: install the new IPA over the old one. Your apps and their data stay.
 | Close the card | **B** (Circle), or the bottom button in the Nintendo layout |
 | App menu | **Long-press** an app (Play, Settings, Favourite) |
 | Layout | Settings → **Controller** |
+| Re-enable JIT in a game | Hold **L3 + R3** for 5 s, or **⌘J** / **⌃J** on a keyboard |
 
 These controls move around Helix itself. Inside an app, the app handles the controller.
 
