@@ -102,6 +102,7 @@ struct HelixJITSettingsView: View {
     @State private var lastLog = String(HelixDebugger.lastLog.suffix(6000))
     @State private var showFileOptions = false
     @State private var showLog = false
+    @AppStorage("helix.jit.autoReattach") private var autoReattach = true
     @ObservedObject private var pairing = HelixPairing.shared
 
     var body: some View {
@@ -113,9 +114,14 @@ struct HelixJITSettingsView: View {
                     HelixDebugger.isEnabled = on
                 }))
                 .disabled(!hasPairing)
+                if enabled && hasPairing {
+                    Toggle("Reconnect automatically", isOn: $autoReattach)
+                }
             } footer: {
                 Text(hasPairing
-                     ? "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead."
+                     ? (enabled
+                        ? "Helix turns on JIT itself; games open full screen. If iOS stops JIT while a game sits idle, Helix reconnects it, with no relaunch. Turn Built-in JIT off to use StikDebug instead."
+                        : "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead.")
                      : "Pair this device once to let Helix turn on JIT itself, without StikDebug.")
             }
             .listRowBackground(Helix.panel)

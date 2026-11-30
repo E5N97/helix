@@ -649,8 +649,11 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     if let port = (info["helixPort"] as? NSNumber)?.uint16Value { HelixDebugger.portOverride = port }
     let script = info["helixScript"] as? Data
 
-    HelixDebugger.log("Helper started. Attaching to the game (pid \(pid)).")
+    let reattach = (info["helixReattach"] as? Bool) == true
+    HelixDebugger.log(reattach ? "Helper restarted: JIT had dropped. Re-attaching to the game (pid \(pid))."
+                               : "Helper started. Attaching to the game (pid \(pid)).")
     let done = DispatchSemaphore(value: 0)
+    let attached = ManagedAtomicFlag()
     let thread = Thread {
         do {
             var announced = false
@@ -659,11 +662,13 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
                 // Tell the game the debugger is on (it shows the "JIT on" bubble after a re-attach).
                 if !announced, line.hasPrefix("attach_response") || line.hasPrefix("Attached") {
                     announced = true
-                    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                                         CFNotificationName("com.E5N97.helix.jit.attached" as CFString), nil, nil, true)
+                    attached.set()
+                    helixPostDarwin("com.E5N97.helix.jit.attached")
                 }
             }
             HelixDebugger.log("JIT session finished.")
+            // The script detached on purpose (or the game closed): the game mustn't start another helper.
+            helixPostDarwin("com.E5N97.helix.jit.finished")
         } catch {
             HelixDebugger.log("JIT failed: \(error.localizedDescription)")
         }
@@ -685,10 +690,15 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
         finished.wait()
     }
 
-    // Leave a trail while waiting, so a suspended helper shows up in the log.
+    // Leave a trail while waiting, so a suspended helper shows up in the log. While attached,
+    // send the game a heartbeat: if it stops (iOS paused or ended this helper), the game
+    // starts a new one.
     let started = Date()
     var lastBeat = Date()
+    var tick = 0
     while done.wait(timeout: .now() + 1) == .timedOut {
+        tick += 1
+        if attached.isSet, tick % 2 == 0 { helixPostDarwin("com.E5N97.helix.jit.alive") }
         let elapsed = Date().timeIntervalSince(started)
         if elapsed < 60, Date().timeIntervalSince(lastBeat) >= 5 {
             lastBeat = Date()
@@ -697,4 +707,16 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     }
     finished.signal()
     exit(0)
+}
+
+private func helixPostDarwin(_ name: String) {
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+}
+
+/// A flag set once from the debugger thread and read from the helper's main loop.
+private final class ManagedAtomicFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.lock(); value = true; lock.unlock() }
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
 }

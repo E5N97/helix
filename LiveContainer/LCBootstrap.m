@@ -412,9 +412,11 @@ static void helixScheduleJITBubble(void) {
 // as the debugger (loading the JIT code from LiveContainerSwiftUI) and attaches to
 // this process. The game waits here until the debugger has attached.
 static NSExtension *helixJITExtension;
+static NSUUID *helixJITRequest;
 static BOOL helixJITHelperRunning;
 static pid_t helixJITHelperPid;
 static BOOL helixAwaitingReattach;
+static void helixStartJITWatchdog(NSDictionary *pending);
 
 /// Starts the helper invisibly with `info` (pairing, script, port). With `wait`, blocks until
 /// this process is being debugged or the helper ends; returns an error message, or nil.
@@ -438,11 +440,13 @@ static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
     [helixJITExtension setRequestCancellationBlock:^(NSUUID *uuid, NSError *e) { ended = YES; helixJITHelperRunning = NO; }];
     [helixJITExtension setRequestInterruptionBlock:^(NSUUID *uuid) { ended = YES; helixJITHelperRunning = NO; }];
     helixJITHelperPid = 0;
+    helixJITRequest = nil;
     NSExtension *ext = helixJITExtension;
     [helixJITExtension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
         if (!identifier) { ended = YES; helixJITHelperRunning = NO; }
-        else helixJITHelperPid = [ext pidForRequestIdentifier:identifier];
+        else { helixJITRequest = identifier; helixJITHelperPid = [ext pidForRequestIdentifier:identifier]; }
     }];
+    helixStartJITWatchdog(pending);
     // NSExtension suspends its extension whenever the host resigns active or goes to the
     // background (another window focused, an alert, Control Centre). The debugger must keep
     // running whatever the game's state, so stop it listening, now and once UIKit is up.
@@ -465,7 +469,8 @@ static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
 
 BOOL helixJITHelperIsRunning(void) {
     // The extension callbacks don't always fire when the helper exits; check the process too.
-    if (helixJITHelperRunning && helixJITHelperPid > 0 && kill(helixJITHelperPid, 0) != 0) helixJITHelperRunning = NO;
+    // The sandbox can refuse kill(pid, 0) with EPERM for a live helper: only ESRCH means it's gone.
+    if (helixJITHelperRunning && helixJITHelperPid > 0 && kill(helixJITHelperPid, 0) != 0 && errno == ESRCH) helixJITHelperRunning = NO;
     return helixJITHelperRunning;
 }
 
@@ -479,15 +484,7 @@ BOOL helixReattachJIT(NSData *script) {
     NSString *app = [lcUserDefaults stringForKey:@"helix.running.app"];
     NSDictionary *pending = [NSClassFromString(@"LCSharedUtils") helixPendingForApp:app script:script];
     if (!pending) return NO;
-    // Only the attach confirmation shows "JIT on".
-    static int token = 0;
-    if (!token) {
-        notify_register_dispatch("com.E5N97.helix.jit.attached", &token, dispatch_get_main_queue(), ^(int t) {
-            if (!helixAwaitingReattach) return;
-            helixAwaitingReattach = NO;
-            helixShowJITBubble();
-        });
-    }
+    // Only the attach confirmation shows "JIT on" (the watchdog's "attached" handler).
     helixAwaitingReattach = YES;
     NSString *error = helixStartJITHelper(pending, NO);
     if (error) {
@@ -498,6 +495,90 @@ BOOL helixReattachJIT(NSData *script) {
         helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
     }
     return YES;
+}
+
+// Auto re-attach. iOS pauses or ends the helper after a while (often when a game sits in its
+// menus), and the game loses JIT. While attached, the helper sends a heartbeat every 2 s.
+// While the game is on screen, if the heartbeat stops, end that helper and start a fresh one.
+// A session the script ended on purpose (it detached, e.g. Kronos) is left alone.
+static NSDictionary *helixWatchPending;
+static CFAbsoluteTime helixLastBeat, helixActiveSince, helixLastRestart;
+static BOOL helixHelperAttached, helixSessionFinished;
+static int helixRestarts;
+
+static BOOL helixAutoReattachEnabled(void) {
+    id on = [lcUserDefaults objectForKey:@"helix.jit.autoReattach"];
+    return on ? [on boolValue] : YES;
+}
+
+static void helixRestartJITHelper(void) {
+    helixRestarts++;
+    helixLastRestart = CFAbsoluteTimeGetCurrent();
+    helixHelperAttached = NO;
+    NSLog(@"[Helix JIT] Heartbeat stopped; re-attaching (restart %d).", helixRestarts);
+    // End the paused helper first: its debug connection must close before a new one can attach.
+    if (helixJITExtension && helixJITRequest) [helixJITExtension _kill:SIGKILL];
+    helixJITHelperRunning = NO;
+    NSMutableDictionary *pending = helixWatchPending.mutableCopy;
+    pending[@"date"] = NSDate.date;
+    pending[@"helixReattach"] = @YES;
+    helixAwaitingReattach = YES;
+    helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        NSString *error = helixStartJITHelper(pending, NO);
+        if (error) {
+            helixAwaitingReattach = NO;
+            helixShowPill(@"Couldn't re-enable JIT", @"exclamationmark.triangle.fill", UIColor.systemOrangeColor);
+            NSLog(@"[Helix JIT] %@", error);
+        }
+    });
+}
+
+static void helixCheckJITHeartbeat(void) {
+    if (!helixWatchPending || helixSessionFinished || !helixHelperAttached || !helixAutoReattachEnabled()) return;
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    // Back on screen: give a paused helper a moment to resume on its own.
+    if (now - helixActiveSince < 5) return;
+    if (now - helixLastBeat < 10) return;
+    // Don't loop: wait between tries, and stop after a few in a row that never attached.
+    if (now - helixLastRestart < 30 || helixRestarts >= 5) return;
+    helixRestartJITHelper();
+}
+
+static void helixStartJITWatchdog(NSDictionary *pending) {
+    helixWatchPending = pending;
+    helixSessionFinished = NO;
+    static BOOL started;
+    if (started) return;
+    started = YES;
+    static int alive, attached, finished;
+    notify_register_dispatch("com.E5N97.helix.jit.alive", &alive, dispatch_get_main_queue(), ^(int t) {
+        helixLastBeat = CFAbsoluteTimeGetCurrent();
+        helixHelperAttached = YES;
+    });
+    notify_register_dispatch("com.E5N97.helix.jit.attached", &attached, dispatch_get_main_queue(), ^(int t) {
+        helixLastBeat = CFAbsoluteTimeGetCurrent();
+        helixHelperAttached = YES;
+        helixRestarts = 0;
+        if (helixAwaitingReattach) {
+            helixAwaitingReattach = NO;
+            helixShowJITBubble();
+        }
+    });
+    notify_register_dispatch("com.E5N97.helix.jit.finished", &finished, dispatch_get_main_queue(), ^(int t) {
+        helixSessionFinished = YES;
+    });
+    dispatch_async(dispatch_get_main_queue(), ^{
+        helixActiveSince = CFAbsoluteTimeGetCurrent();
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+            helixActiveSince = CFAbsoluteTimeGetCurrent();
+            // Returning to the game is the moment JIT is needed again: check right after the grace period.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixCheckJITHeartbeat(); });
+        }];
+        [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *timer) { helixCheckJITHeartbeat(); }];
+    });
 }
 
 static NSString *helixStartBuiltInJIT(void) {
