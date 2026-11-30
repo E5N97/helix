@@ -710,9 +710,11 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
         tick += 1
         if attached.isSet, tick % 2 == 0 { helixPostDarwin("com.E5N97.helix.jit.alive") }
         let elapsed = Date().timeIntervalSince(started)
-        if elapsed < 60, Date().timeIntervalSince(lastBeat) >= 5 {
+        // Every 5 s for the first minute, then every minute: a gap means iOS froze the helper.
+        if Date().timeIntervalSince(lastBeat) >= (elapsed < 60 ? 5 : 60) {
             lastBeat = Date()
-            HelixDebugger.log("Helper still attached (\(Int(elapsed))s).")
+            HelixDebugger.log(attached.isSet ? "Helper still attached (\(Int(elapsed))s)."
+                                             : "Helper waiting to attach (\(Int(elapsed))s).")
         }
     }
     finished.signal()

@@ -120,7 +120,7 @@ struct HelixJITSettingsView: View {
             } footer: {
                 Text(hasPairing
                      ? (enabled
-                        ? "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J on a keyboard, to reconnect it without relaunching. Reconnect automatically does this for you whenever iOS stops JIT. Turn Built-in JIT off to use StikDebug instead."
+                        ? "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead."
                         : "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead.")
                      : "Pair this device once to let Helix turn on JIT itself, without StikDebug.")
             }

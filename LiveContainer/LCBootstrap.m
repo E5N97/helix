@@ -535,66 +535,112 @@ static BOOL helixAutoReattachEnabled(void) {
     return [lcUserDefaults boolForKey:@"helix.jit.autoReattach"];
 }
 
-static void helixRestartJITHelper(void) {
+/// Adds a line from the game's side to Settings → JIT → Last JIT log.
+static void helixGameLog(NSString *line) {
+    NSLog(@"[Helix JIT] %@", line);
+    NSURL *url = [LCSharedUtils.appGroupPath URLByAppendingPathComponent:@"Helix/JIT.log"];
+    if (!url) return;
+    NSString *stamp = [NSDateFormatter localizedStringFromDate:NSDate.date dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle];
+    NSData *data = [[NSString stringWithFormat:@"[%@] Game: %@\n", stamp, line] dataUsingEncoding:NSUTF8StringEncoding];
+    NSFileHandle *file = [NSFileHandle fileHandleForWritingToURL:url error:nil];
+    if (!file) return;
+    [file seekToEndOfFile];
+    [file writeData:data];
+    [file closeFile];
+}
+
+/// Ends the current helper and starts a new one. Last resort only: while the old helper's
+/// process exists, the device keeps its debug session (and the game keeps JIT), and a new
+/// helper is refused ("E96") until the device lets that session go.
+static void helixRestartJITHelper(BOOL killOld) {
     helixRestarts++;
     helixLastRestart = CFAbsoluteTimeGetCurrent();
     helixHelperAttached = NO;
-    NSLog(@"[Helix JIT] Heartbeat stopped; re-attaching (restart %d).", helixRestarts);
-    // End the paused helper first: its debug connection must close before a new one can attach.
-    if (helixJITExtension && helixJITRequest) [helixJITExtension _kill:SIGKILL];
+    if (killOld && helixJITExtension && helixJITRequest) [helixJITExtension _kill:SIGKILL];
     helixJITHelperRunning = NO;
     NSMutableDictionary *pending = helixWatchPending.mutableCopy;
     pending[@"date"] = NSDate.date;
     pending[@"helixReattach"] = @YES;
     helixAwaitingReattach = YES;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((killOld ? 1.5 : 0.1) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         NSString *error = helixStartJITHelper(pending, NO);
         if (error) {
             helixAwaitingReattach = NO;
             helixShowPill(@"Couldn't re-enable JIT", @"exclamationmark.triangle.fill", UIColor.systemOrangeColor);
-            NSLog(@"[Helix JIT] %@", error);
+            helixGameLog(error);
         }
     });
 }
 
-/// Wake the existing helper; if it still hasn't sent a heartbeat 6 s later, replace it.
-static void helixReviveOrReplace(BOOL announce) {
+static CFAbsoluteTime helixForceRestartUntil;
+
+/// Wakes the helper. If it answers, JIT never went away. If its process is gone, starts a new
+/// one. If it's still there but silent, it's left alone: ending it would end the debug session
+/// that's still giving the game JIT. A second manual press soon after replaces it anyway.
+static void helixReviveOrReplace(BOOL manual) {
     CFAbsoluteTime asked = CFAbsoluteTimeGetCurrent();
-    if (announce) helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+    // Auto checks stay quiet unless a new helper is actually needed.
+    if (manual) helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
     helixReviveJITHelper();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (helixLastBeat > asked) {                 // the old helper woke up: same session, nothing lost
-            if (announce) helixShowJITBubble();
+        if (helixLastBeat > asked) {
+            helixGameLog(@"The helper answered: JIT is still on.");
+            if (manual) helixShowJITBubble();
             return;
         }
-        helixRestartJITHelper();
+        if (!helixJITHelperIsRunning()) {
+            helixGameLog(@"The helper has ended. Starting a new one.");
+            if (!manual) helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+            helixRestartJITHelper(NO);
+            return;
+        }
+        if (manual) {
+            helixGameLog(@"The helper is still running but didn't answer. Left alone; press again to replace it.");
+            helixForceRestartUntil = CFAbsoluteTimeGetCurrent() + 60;
+            helixShowPill(@"JIT helper is paused. Press again to restart it", @"bolt.slash", UIColor.systemOrangeColor);
+        } else {
+            helixGameLog(@"The helper is still running but didn't answer. Left alone so the game keeps its JIT session.");
+        }
     });
 }
 
 static void helixCheckJITHeartbeat(void) {
-    if (!helixWatchPending || helixSessionFinished || !helixHelperAttached || !helixAutoReattachEnabled()) return;
+    if (!helixWatchPending || helixSessionFinished || !helixHelperAttached) return;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    // While on screen, keep reminding the helper's extension that the game is in front, so iOS
+    // doesn't treat the helper as a background process and freeze it.
+    static CFAbsoluteTime lastNudge;
+    if (now - lastNudge > 15) { lastNudge = now; helixReviveJITHelper(); }
+    if (!helixAutoReattachEnabled()) return;
     // Back on screen: the helper is told to resume; give it a moment.
     if (now - helixActiveSince < 5) return;
     if (now - helixLastBeat < 10) return;
     // Don't loop: wait between tries, and stop after a few in a row that never attached.
     if (now - helixLastRestart < 30 || helixRestarts >= 5) return;
     helixLastRestart = now;
-    helixReviveOrReplace(YES);
+    helixGameLog([NSString stringWithFormat:@"No heartbeat from the helper for %.0f s (auto reconnect).", now - helixLastBeat]);
+    helixReviveOrReplace(NO);
 }
 
-// Re-enable JIT by hand: hold L3 + R3 for 5 s on a controller, or press Cmd+J on a keyboard.
-// The state is polled rather than read through handlers, so the game's own controller and
-// keyboard handlers are never replaced.
-static void helixManualReattach(void) {
+// Re-enable JIT by hand: hold L3 + R3 for 5 s on a controller, or press Cmd+J (or Ctrl+J) on a
+// keyboard. The game's own controller and keyboard handlers are never replaced.
+static void helixManualReattach(NSString *how) {
     if (!helixWatchPending) return;
     static CFAbsoluteTime last;
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (now - last < 8) return;   // one press, one try
+    if (now - last < 2) return;   // key repeat
     last = now;
+    helixGameLog([NSString stringWithFormat:@"%@ pressed.", how]);
     helixRestarts = 0;
-    if (CFAbsoluteTimeGetCurrent() - helixLastBeat < 4 && helixHelperAttached) {
+    if (now < helixForceRestartUntil) {
+        helixForceRestartUntil = 0;
+        helixGameLog(@"Second press: replacing the helper.");
+        helixShowPill(@"Restarting JIT…", @"bolt", UIColor.systemYellowColor);
+        helixRestartJITHelper(YES);
+        return;
+    }
+    if (now - helixLastBeat < 4 && helixHelperAttached) {
         helixShowJITBubble();                        // the helper is alive and attached: JIT is already on
         return;
     }
@@ -603,7 +649,7 @@ static void helixManualReattach(void) {
 
 static void helixPollJITShortcut(void) {
     static CFAbsoluteTime heldSince;
-    static BOOL hinted, fired;
+    static BOOL hinted, fired, keyDown;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { heldSince = 0; return; }
 
     BOOL sticks = NO;
@@ -618,23 +664,33 @@ static void helixPollJITShortcut(void) {
             hinted = YES;
             helixShowPill(@"Keep holding to re-enable JIT", @"bolt", UIColor.systemYellowColor);
         }
-        if (!fired && now - heldSince >= 5) { fired = YES; helixManualReattach(); }
+        if (!fired && now - heldSince >= 5) { fired = YES; helixManualReattach(@"L3 + R3"); }
     } else {
         heldSince = 0;
     }
+
+    // Keyboards the game reads through GameController: Ctrl+J (and Cmd+J, when iPadOS passes it on).
+    GCKeyboardInput *keys = GCKeyboard.coalescedKeyboard.keyboardInput;
+    BOOL j = [keys buttonForKeyCode:GCKeyCodeKeyJ].isPressed;
+    BOOL mod = [keys buttonForKeyCode:GCKeyCodeLeftControl].isPressed || [keys buttonForKeyCode:GCKeyCodeRightControl].isPressed ||
+               [keys buttonForKeyCode:GCKeyCodeLeftGUI].isPressed || [keys buttonForKeyCode:GCKeyCodeRightGUI].isPressed;
+    if (j && mod && !keyDown) helixManualReattach(@"Keyboard shortcut (controller keyboard)");
+    keyDown = j && mod;
 }
 
-// Cmd+J: iPadOS keeps Command shortcuts away from GameController's keyboard, so read the key
-// press as UIApplication delivers it (the game still receives it).
+// Cmd+J / Ctrl+J as UIKit delivers key presses (iPadOS keeps Command shortcuts away from
+// GameController's keyboard). Read on the way through; the game still receives the press.
 static void helixWatchCmdJ(void) {
     Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
     IMP original = method_getImplementation(m);
     method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
         if (event.type == UIEventTypePresses) {
             for (UIPress *press in ((UIPressesEvent *)event).allPresses) {
-                if (press.phase == UIPressPhaseBegan && press.key.keyCode == UIKeyboardHIDUsageKeyboardJ &&
-                    (press.key.modifierFlags & UIKeyModifierCommand)) {
-                    dispatch_async(dispatch_get_main_queue(), ^{ helixManualReattach(); });
+                UIKey *key = press.key;
+                if (press.phase == UIPressPhaseBegan && key.keyCode == UIKeyboardHIDUsageKeyboardJ &&
+                    (key.modifierFlags & (UIKeyModifierCommand | UIKeyModifierControl))) {
+                    NSString *how = (key.modifierFlags & UIKeyModifierCommand) ? @"⌘J" : @"⌃J";
+                    dispatch_async(dispatch_get_main_queue(), ^{ helixManualReattach(how); });
                 }
             }
         }
