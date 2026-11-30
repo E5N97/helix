@@ -20,6 +20,7 @@
 #include <mach-o/ldsyms.h>
 #include <notify.h>
 #include <stdatomic.h>
+#import <GameController/GameController.h>
 #include <mach/task_info.h>
 #include <mach/thread_act.h>
 
@@ -510,8 +511,8 @@ static BOOL helixHelperAttached, helixSessionFinished;
 static int helixRestarts;
 
 static BOOL helixAutoReattachEnabled(void) {
-    id on = [lcUserDefaults objectForKey:@"helix.jit.autoReattach"];
-    return on ? [on boolValue] : YES;
+    // Off unless turned on: most games (BCD) hold JIT fine once launched.
+    return [lcUserDefaults boolForKey:@"helix.jit.autoReattach"];
 }
 
 static void helixRestartJITHelper(void) {
@@ -549,6 +550,51 @@ static void helixCheckJITHeartbeat(void) {
     helixRestartJITHelper();
 }
 
+// Re-enable JIT by hand: hold L3 + R3 for 5 s on a controller, or press Cmd+J on a keyboard.
+// The state is polled rather than read through handlers, so the game's own controller and
+// keyboard handlers are never replaced.
+static void helixManualReattach(void) {
+    if (!helixWatchPending) return;
+    static CFAbsoluteTime last;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if (now - last < 8) return;   // one press, one try
+    last = now;
+    helixRestarts = 0;
+    helixRestartJITHelper();
+}
+
+static void helixPollJITShortcut(void) {
+    static CFAbsoluteTime heldSince;
+    static BOOL hinted, fired, cmdJDown;
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { heldSince = 0; return; }
+
+    BOOL sticks = NO;
+    for (GCController *c in GCController.controllers) {
+        GCExtendedGamepad *pad = c.extendedGamepad;
+        if (pad.leftThumbstickButton.isPressed && pad.rightThumbstickButton.isPressed) { sticks = YES; break; }
+    }
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if (sticks) {
+        if (!heldSince) { heldSince = now; hinted = fired = NO; }
+        if (!hinted && now - heldSince > 1) {
+            hinted = YES;
+            helixShowPill(@"Keep holding to re-enable JIT", @"bolt", UIColor.systemYellowColor);
+        }
+        if (!fired && now - heldSince >= 5) { fired = YES; helixManualReattach(); }
+    } else {
+        heldSince = 0;
+    }
+
+    GCKeyboardInput *kb = GCKeyboard.coalescedKeyboard.keyboardInput;
+    BOOL cmd = [kb buttonForKeyCode:GCKeyCodeLeftGUI].isPressed || [kb buttonForKeyCode:GCKeyCodeRightGUI].isPressed;
+    BOOL j = [kb buttonForKeyCode:GCKeyCodeKeyJ].isPressed;
+    if (cmd && j) {
+        if (!cmdJDown) { cmdJDown = YES; helixManualReattach(); }
+    } else {
+        cmdJDown = NO;
+    }
+}
+
 static void helixStartJITWatchdog(NSDictionary *pending) {
     helixWatchPending = pending;
     helixSessionFinished = NO;
@@ -581,6 +627,7 @@ static void helixStartJITWatchdog(NSDictionary *pending) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixCheckJITHeartbeat(); });
         }];
         [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *timer) { helixCheckJITHeartbeat(); }];
+        [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) { helixPollJITShortcut(); }];
     });
 }
 
