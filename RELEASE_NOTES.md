@@ -1,4 +1,22 @@
-## Helix 1.6.7
+## Helix 1.6.8
+
+Sharper app icons.
+
+### Fixed
+
+- **Icons looked soft, especially on iPad.** Helix rendered each app's icon at Home Screen size (120-180 pixels)
+  and then stretched it up to about 420 pixels in Cover Flow. Icons are now rendered at about 530 pixels from the
+  app's full-size artwork, so they stay crisp on the big Cover Flow cards. Existing icons are redone the first
+  time each app is shown. Custom covers you've set are unchanged.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
+### Helix 1.6.7
 
 JIT built into Helix, no StikDebug needed, now working with apps that reserve a lot of memory.
 

@@ -68,21 +68,30 @@ enum HelixRecents {
 
 /// LiveContainer's own icon has a border and mask baked in (a pale ring on a dark
 /// page), so Helix generates a plain copy and rounds the corners itself.
+///
+/// It's rendered at 9x the Home Screen's 60 pt (540 px), not at the screen's scale (120-180 px),
+/// because Cover Flow shows icons at up to ~420 px on iPad; apps ship a 1024 px original.
 enum HelixIcons {
+    /// Bump the file name when the render size changes, so older, smaller copies get replaced.
+    private static let fileName = "HelixIcon-540.png"
+    private static let renderScale: CGFloat = 9
+
     private static var memory: [String: UIImage] = [:]
 
     static func icon(for info: LCAppInfo) -> UIImage {
         if let cover = HelixCovers.image(for: HelixCovers.key(info)) { return cover }
         guard let bundle = info.bundlePath() else { return info.iconIsDarkIcon(false) ?? UIImage() }
         if let cached = memory[bundle] { return cached }
-        let file = URL(fileURLWithPath: bundle).appendingPathComponent("HelixIcon.png")
+        let folder = URL(fileURLWithPath: bundle)
+        let file = folder.appendingPathComponent(fileName)
         if let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
             memory[bundle] = image
             return image
         }
-        let generated = UIImage.generateIcon(forBundleURL: URL(fileURLWithPath: bundle), style: .Light, hasBorder: false)
+        let generated = UIImage.generateIcon(forBundleURL: folder, style: .Light, hasBorder: false, scale: renderScale)
         if let generated, generated.cgImage != nil {
             try? generated.pngData()?.write(to: file)
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent("HelixIcon.png"))
             memory[bundle] = generated
             return generated
         }

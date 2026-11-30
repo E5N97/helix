@@ -280,6 +280,10 @@ CGImageRef loadCGImageFromURL(NSURL *url) {
 
 @implementation UIImage(LiveContainer)
 + (instancetype)generateIconForBundleURL:(NSURL*)url style:(GeneratedIconStyle)style hasBorder:(BOOL)hasBorder {
+    return [self generateIconForBundleURL:url style:style hasBorder:hasBorder scale:UIScreen.mainScreen.scale];
+}
+
++ (instancetype)generateIconForBundleURL:(NSURL*)url style:(GeneratedIconStyle)style hasBorder:(BOOL)hasBorder scale:(CGFloat)scale {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         iconsNeedToGenerateOriginalIcon = [NSMutableSet new];
@@ -313,7 +317,16 @@ CGImageRef loadCGImageFromURL(NSURL *url) {
     
 
     descriptor.ignoreCache = YES;
-    descriptor.scale = UIScreen.mainScreen.scale;
+    // IconServices clamps the scale at 3x, so for a bigger render keep 3x and enlarge the point size instead.
+    CGFloat screenScale = UIScreen.mainScreen.scale;
+    if (scale > screenScale && [descriptor respondsToSelector:@selector(setSize:)] && [descriptor respondsToSelector:@selector(size)]) {
+        CGSize base = [[descriptor valueForKey:@"size"] CGSizeValue];
+        CGFloat factor = scale / 3.0;
+        [descriptor setValue:[NSValue valueWithCGSize:CGSizeMake(base.width * factor, base.height * factor)] forKey:@"size"];
+        descriptor.scale = 3;
+    } else {
+        descriptor.scale = scale;
+    }
     descriptor.variantOptions = 0;
 
     if (@available(iOS 16.0, *)) {
