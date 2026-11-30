@@ -929,6 +929,24 @@ struct HelixSlideCard: View {
                     toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
                     Divider().overlay(.white.opacity(0.08))
                     toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
+                    if app.perfOverlay {
+                        Divider().overlay(.white.opacity(0.08))
+                        HStack {
+                            Text("Overlay position").foregroundStyle(.white)
+                            Spacer()
+                            Picker("", selection: Binding(
+                                get: { UserDefaults.standard.integer(forKey: "helix.perfOverlay.position") },
+                                set: { UserDefaults.standard.set($0, forKey: "helix.perfOverlay.position"); app.objectWillChange.send() }
+                            )) {
+                                Text("Top left").tag(0)
+                                Text("Top right").tag(1)
+                                Text("Bottom left").tag(2)
+                                Text("Bottom right").tag(3)
+                            }
+                            .tint(Helix.cream)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                    }
                     if SharedModel.isPhone {
                         Divider().overlay(.white.opacity(0.08))
                         HStack {

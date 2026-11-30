@@ -21,6 +21,7 @@
 #include <notify.h>
 #include <stdatomic.h>
 #import <GameController/GameController.h>
+#import <Metal/Metal.h>
 #include <mach/task_info.h>
 #include <mach/thread_act.h>
 
@@ -668,6 +669,34 @@ static void helixCountFrames(Class cls, SEL sel) {
     }
 }
 
+// GPU busy time: each Metal command buffer the game commits reports when the GPU started and
+// finished it. Summed per second, that's how busy the GPU was (overlapping work is capped at 100%).
+static _Atomic double helixGPUSeconds;
+static BOOL helixGPUHooked;
+
+static void helixHookGPU(void) {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    id<MTLCommandQueue> queue = [device newCommandQueue];
+    id<MTLCommandBuffer> probe = [queue commandBuffer];
+    Class cls = probe ? [(NSObject *)probe class] : nil;
+    Method m = cls ? class_getInstanceMethod(cls, @selector(commit)) : NULL;
+    if (!m) return;
+    IMP original = method_getImplementation(m);
+    method_setImplementation(m, imp_implementationWithBlock(^(id<MTLCommandBuffer> buffer) {
+        if (buffer.status == MTLCommandBufferStatusNotEnqueued || buffer.status == MTLCommandBufferStatusEnqueued) {
+            [buffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
+                double t = done.GPUEndTime - done.GPUStartTime;
+                if (t > 0 && t < 1) {
+                    double cur = atomic_load(&helixGPUSeconds), next;
+                    do { next = cur + t; } while (!atomic_compare_exchange_weak(&helixGPUSeconds, &cur, next));
+                }
+            }];
+        }
+        ((void (*)(id, SEL))original)(buffer, @selector(commit));
+    }));
+    helixGPUHooked = YES;
+}
+
 static double helixMemoryGB(void) {
     task_vm_info_data_t info;
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
@@ -703,7 +732,8 @@ static UIWindow *helixForegroundWindow(void) {
 
 static void helixBuildPerfPill(void) {
     UIVisualEffect *effect;
-    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+    // Clear glass: the game shows through; a soft shadow keeps the text readable on bright scenes.
+    if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleClear];
     else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
     helixPerfPill = [[UIVisualEffectView alloc] initWithEffect:effect];
     helixPerfPill.translatesAutoresizingMaskIntoConstraints = NO;
@@ -717,7 +747,11 @@ static void helixBuildPerfPill(void) {
     helixPerfDot.layer.cornerRadius = 3.5;
     helixPerfLabel = [UILabel new];
     helixPerfLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightSemibold];
-    helixPerfLabel.textColor = UIColor.labelColor;
+    helixPerfLabel.textColor = UIColor.whiteColor;
+    helixPerfLabel.layer.shadowColor = UIColor.blackColor.CGColor;
+    helixPerfLabel.layer.shadowOpacity = 0.6;
+    helixPerfLabel.layer.shadowRadius = 2;
+    helixPerfLabel.layer.shadowOffset = CGSizeMake(0, 1);
     UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[helixPerfDot, helixPerfLabel]];
     row.spacing = 7;
     row.alignment = UIStackViewAlignmentCenter;
@@ -740,9 +774,14 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     if (helixPerfPill.window != host) {
         [helixPerfPill removeFromSuperview];
         [host addSubview:helixPerfPill];
+        // Corner from Helix (game card → Overlay position): 0 top left, 1 top right, 2 bottom left, 3 bottom right.
+        NSInteger corner = [lcUserDefaults integerForKey:@"helix.perfOverlay.position"];
+        UILayoutGuide *safe = host.safeAreaLayoutGuide;
         [NSLayoutConstraint activateConstraints:@[
-            [helixPerfPill.topAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.topAnchor constant:6],
-            [helixPerfPill.leadingAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.leadingAnchor constant:10],
+            corner >= 2 ? [helixPerfPill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
+                        : [helixPerfPill.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
+            corner % 2 ? [helixPerfPill.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10]
+                       : [helixPerfPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10],
         ]];
     }
     [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
@@ -750,6 +789,8 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     unsigned frames = atomic_exchange_explicit(&helixFrames, 0, memory_order_relaxed);
     NSMutableArray *parts = [NSMutableArray array];
     if (frames > 0) [parts addObject:[NSString stringWithFormat:@"%d FPS", (int)(frames / elapsed + 0.5)]];
+    double gpu = atomic_exchange(&helixGPUSeconds, 0.0);
+    if (helixGPUHooked && gpu > 0) [parts addObject:[NSString stringWithFormat:@"GPU %d%%", (int)MIN(100, gpu / elapsed * 100 + 0.5)]];
     [parts addObject:[NSString stringWithFormat:@"%.1f GB", helixMemoryGB()]];
     [parts addObject:[NSString stringWithFormat:@"CPU %d%%", helixCPUPercent()]];
     NSString *heat;
@@ -774,6 +815,7 @@ static void helixStartPerfPill(NSString *app) {
         started = YES;
         helixCountFrames(NSClassFromString(@"CAMetalLayer"), @selector(nextDrawable));
         helixCountFrames(NSClassFromString(@"EAGLContext"), NSSelectorFromString(@"presentRenderbuffer:"));
+        helixHookGPU();
         __block CFAbsoluteTime last = CFAbsoluteTimeGetCurrent();
         [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {
             CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
