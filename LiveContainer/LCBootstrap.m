@@ -662,6 +662,12 @@ static void helixManualReattach(NSString *how) {
         helixShowJITBubble();                        // the helper is alive and attached: JIT is already on
         return;
     }
+    if (!helixJITHelperIsRunning()) {                // nothing to wake: start a new helper right away
+        helixGameLog(@"No helper running. Starting a new one.");
+        helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+        helixRestartJITHelper(NO);
+        return;
+    }
     helixReviveOrReplace(YES);
 }
 
