@@ -655,22 +655,32 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     let done = DispatchSemaphore(value: 0)
     let attached = ManagedAtomicFlag()
     let thread = Thread {
-        do {
+        // A replacement helper can find the device still holding the old helper's debug session
+        // ("E96": already being debugged) until it notices that helper is gone. Keep trying.
+        let tries = reattach ? 24 : 1
+        for attempt in 1...tries {
             var announced = false
-            try HelixJITEngine.shared.attach(pid: pid, script: script) { line in
-                HelixDebugger.log(line)
-                // Tell the game the debugger is on (it shows the "JIT on" bubble after a re-attach).
-                if !announced, line.hasPrefix("attach_response") || line.hasPrefix("Attached") {
-                    announced = true
-                    attached.set()
-                    helixPostDarwin("com.E5N97.helix.jit.attached")
+            do {
+                try HelixJITEngine.shared.attach(pid: pid, script: script) { line in
+                    HelixDebugger.log(line)
+                    // Only a stop reply ("T…") means attached; "E…" is a refusal.
+                    if !announced, line.hasPrefix("attach_response = T") || line.hasPrefix("Attached") {
+                        announced = true
+                        attached.set()
+                        helixPostDarwin("com.E5N97.helix.jit.attached")
+                    }
                 }
+                if announced {
+                    HelixDebugger.log("JIT session finished.")
+                    // The script detached on purpose (or the game closed): the game mustn't start another helper.
+                    helixPostDarwin("com.E5N97.helix.jit.finished")
+                }
+            } catch {
+                HelixDebugger.log("JIT failed: \(error.localizedDescription)")
             }
-            HelixDebugger.log("JIT session finished.")
-            // The script detached on purpose (or the game closed): the game mustn't start another helper.
-            helixPostDarwin("com.E5N97.helix.jit.finished")
-        } catch {
-            HelixDebugger.log("JIT failed: \(error.localizedDescription)")
+            if announced || attempt == tries { break }
+            HelixDebugger.log("The device is still holding the old JIT session. Trying again in 5 s (\(attempt)/\(tries - 1)).")
+            Thread.sleep(forTimeInterval: 5)
         }
         try? FileManager.default.removeItem(at: pairingURL)
         done.signal()

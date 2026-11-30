@@ -8,6 +8,7 @@
 #include <mach-o/dyld.h>
 #include <mach-o/dyld_images.h>
 #include <objc/runtime.h>
+#include <objc/message.h>
 
 #include <dlfcn.h>
 #include <execinfo.h>
@@ -423,6 +424,17 @@ static pid_t helixJITHelperPid;
 static BOOL helixAwaitingReattach;
 static void helixStartJITWatchdog(NSDictionary *pending);
 
+/// Tells the helper's extension the game is in front, which resumes a frozen helper (keeping its
+/// debug connection) and holds it awake while the game is on screen.
+static void helixReviveJITHelper(void) {
+    NSExtension *ext = helixJITExtension;
+    if (!ext || UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) return;
+    for (NSString *name in @[@"_hostWillEnterForegroundNote:", @"_hostDidBecomeActiveNote:"]) {
+        SEL sel = NSSelectorFromString(name);
+        if ([ext respondsToSelector:sel]) ((void (*)(id, SEL, id))objc_msgSend)(ext, sel, nil);
+    }
+}
+
 /// Starts the helper invisibly with `info` (pairing, script, port). With `wait`, blocks until
 /// this process is being debugged or the helper ends; returns an error message, or nil.
 static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
@@ -452,15 +464,22 @@ static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
         else { helixJITRequest = identifier; helixJITHelperPid = [ext pidForRequestIdentifier:identifier]; }
     }];
     helixStartJITWatchdog(pending);
-    // NSExtension suspends its extension whenever the host resigns active or goes to the
-    // background (another window focused, an alert, Control Centre). The debugger must keep
-    // running whatever the game's state, so stop it listening, now and once UIKit is up.
+    // NSExtension follows the host's state. It suspends the extension when the host resigns
+    // active or goes to the background (another window focused, an alert, Control Centre), so
+    // those signals are dropped. The "host is active / entering foreground" ones are kept: they
+    // give the helper a foreground assertion while the game is on screen. Without them iOS treats
+    // the helper as background and freezes it about a minute in (JIT drops in BCD's menus).
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    [center removeObserver:helixJITExtension];
+    void (^dropPausing)(void) = ^{
+        [NSNotificationCenter.defaultCenter removeObserver:ext name:UIApplicationWillResignActiveNotification object:nil];
+        [NSNotificationCenter.defaultCenter removeObserver:ext name:UIApplicationDidEnterBackgroundNotification object:nil];
+    };
+    dropPausing();
     for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification, UIApplicationDidBecomeActiveNotification]) {
         __block id token = [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-            [NSNotificationCenter.defaultCenter removeObserver:helixJITExtension];
+            dropPausing();
             [NSNotificationCenter.defaultCenter removeObserver:token];
+            helixReviveJITHelper();
         }];
     }
     if (!wait) return nil;
@@ -528,7 +547,6 @@ static void helixRestartJITHelper(void) {
     pending[@"date"] = NSDate.date;
     pending[@"helixReattach"] = @YES;
     helixAwaitingReattach = YES;
-    helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         NSString *error = helixStartJITHelper(pending, NO);
         if (error) {
@@ -539,16 +557,31 @@ static void helixRestartJITHelper(void) {
     });
 }
 
+/// Wake the existing helper; if it still hasn't sent a heartbeat 6 s later, replace it.
+static void helixReviveOrReplace(BOOL announce) {
+    CFAbsoluteTime asked = CFAbsoluteTimeGetCurrent();
+    if (announce) helixShowPill(@"Re-enabling JIT…", @"bolt", UIColor.systemYellowColor);
+    helixReviveJITHelper();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (helixLastBeat > asked) {                 // the old helper woke up: same session, nothing lost
+            if (announce) helixShowJITBubble();
+            return;
+        }
+        helixRestartJITHelper();
+    });
+}
+
 static void helixCheckJITHeartbeat(void) {
     if (!helixWatchPending || helixSessionFinished || !helixHelperAttached || !helixAutoReattachEnabled()) return;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    // Back on screen: give a paused helper a moment to resume on its own.
+    // Back on screen: the helper is told to resume; give it a moment.
     if (now - helixActiveSince < 5) return;
     if (now - helixLastBeat < 10) return;
     // Don't loop: wait between tries, and stop after a few in a row that never attached.
     if (now - helixLastRestart < 30 || helixRestarts >= 5) return;
-    helixRestartJITHelper();
+    helixLastRestart = now;
+    helixReviveOrReplace(YES);
 }
 
 // Re-enable JIT by hand: hold L3 + R3 for 5 s on a controller, or press Cmd+J on a keyboard.
@@ -561,12 +594,16 @@ static void helixManualReattach(void) {
     if (now - last < 8) return;   // one press, one try
     last = now;
     helixRestarts = 0;
-    helixRestartJITHelper();
+    if (CFAbsoluteTimeGetCurrent() - helixLastBeat < 4 && helixHelperAttached) {
+        helixShowJITBubble();                        // the helper is alive and attached: JIT is already on
+        return;
+    }
+    helixReviveOrReplace(YES);
 }
 
 static void helixPollJITShortcut(void) {
     static CFAbsoluteTime heldSince;
-    static BOOL hinted, fired, cmdJDown;
+    static BOOL hinted, fired;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { heldSince = 0; return; }
 
     BOOL sticks = NO;
@@ -585,15 +622,24 @@ static void helixPollJITShortcut(void) {
     } else {
         heldSince = 0;
     }
+}
 
-    GCKeyboardInput *kb = GCKeyboard.coalescedKeyboard.keyboardInput;
-    BOOL cmd = [kb buttonForKeyCode:GCKeyCodeLeftGUI].isPressed || [kb buttonForKeyCode:GCKeyCodeRightGUI].isPressed;
-    BOOL j = [kb buttonForKeyCode:GCKeyCodeKeyJ].isPressed;
-    if (cmd && j) {
-        if (!cmdJDown) { cmdJDown = YES; helixManualReattach(); }
-    } else {
-        cmdJDown = NO;
-    }
+// Cmd+J: iPadOS keeps Command shortcuts away from GameController's keyboard, so read the key
+// press as UIApplication delivers it (the game still receives it).
+static void helixWatchCmdJ(void) {
+    Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
+    IMP original = method_getImplementation(m);
+    method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
+        if (event.type == UIEventTypePresses) {
+            for (UIPress *press in ((UIPressesEvent *)event).allPresses) {
+                if (press.phase == UIPressPhaseBegan && press.key.keyCode == UIKeyboardHIDUsageKeyboardJ &&
+                    (press.key.modifierFlags & UIKeyModifierCommand)) {
+                    dispatch_async(dispatch_get_main_queue(), ^{ helixManualReattach(); });
+                }
+            }
+        }
+        ((void (*)(id, SEL, UIEvent *))original)(app, @selector(sendEvent:), event);
+    }));
 }
 
 static void helixStartJITWatchdog(NSDictionary *pending) {
@@ -624,11 +670,13 @@ static void helixStartJITWatchdog(NSDictionary *pending) {
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
             helixActiveSince = CFAbsoluteTimeGetCurrent();
+            helixReviveJITHelper();   // back in front: resume a helper iOS froze while we were away
             // Returning to the game is the moment JIT is needed again: check right after the grace period.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ helixCheckJITHeartbeat(); });
         }];
         [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *timer) { helixCheckJITHeartbeat(); }];
         [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) { helixPollJITShortcut(); }];
+        helixWatchCmdJ();
     });
 }
 
