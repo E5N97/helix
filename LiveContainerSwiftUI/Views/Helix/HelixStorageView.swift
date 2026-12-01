@@ -143,12 +143,18 @@ private struct HelixOwnFilesCard: View {
     @State private var backups: Int64?
     @State private var inbox: Int64?
     @State private var caches: Int64?
+    @State private var leftovers: [HelixLeftoverData]?
+    @State private var deleting: HelixLeftoverData?
+    /// Bytes deleted here since the breakdown was measured, so the totals stay right without a re-scan.
+    @State private var freed: Int64 = 0
 
     var body: some View {
         let b = breakdown
-        let rest = b.otherSize + b.temporaryFilesSize
-        let known = (backups ?? 0) + (inbox ?? 0) + (caches ?? 0)
+        let rest = b.otherSize + b.temporaryFilesSize - freed
+        let leftoverTotal = leftovers?.reduce(Int64(0)) { $0 + $1.size }
+        let known = (backups ?? 0) + (inbox ?? 0) + (caches ?? 0) + (leftoverTotal ?? 0)
         let rows: [(String, String, Int64?)] = [
+            ("Saved data from removed games", "Kept when a game was uninstalled; not used by any installed game", leftoverTotal),
             ("Backups", "Data zipped before updates and from save history", backups),
             ("Unfinished imports", "IPAs set aside in the Inbox", inbox),
             ("Caches and temporary files", "Safe for iOS to clear", caches),
@@ -159,7 +165,7 @@ private struct HelixOwnFilesCard: View {
             Helix.caption("Helix's own files")
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(HelixStorageView.size(b.totalSize - b.appBundleSize - b.containersSize))
+                    Text(HelixStorageView.size(max(0, b.totalSize - b.appBundleSize - b.containersSize - freed)))
                         .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).monospacedDigit()
                     Text("not counted above").font(.footnote).foregroundStyle(.white.opacity(0.55))
                     Spacer()
@@ -175,6 +181,28 @@ private struct HelixOwnFilesCard: View {
                         else { ProgressView().controlSize(.small).tint(Helix.cream) }
                     }
                 }
+                if let leftovers, !leftovers.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(leftovers) { item in
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                    Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45)).lineLimit(1).truncationMode(.middle)
+                                }
+                                Spacer()
+                                Text(HelixStorageView.size(item.size)).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6)).monospacedDigit()
+                                Button { deleting = item } label: {
+                                    Image(systemName: "trash").font(.system(size: 13, weight: .semibold)).foregroundStyle(.red)
+                                        .frame(width: 30, height: 30).background(.red.opacity(0.12), in: Circle())
+                                }
+                                .buttonStyle(HelixPressStyle())
+                            }
+                            .padding(.vertical, 8)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.05)))
+                }
                 Button {
                     sharedModel.panel = .backups
                 } label: {
@@ -182,12 +210,13 @@ private struct HelixOwnFilesCard: View {
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(Helix.cream)
                 }
                 .buttonStyle(HelixPressStyle())
-                Text("Helix in total: \(HelixStorageView.size(b.totalSize))").font(.caption).foregroundStyle(.white.opacity(0.45))
+                Text("Helix in total: \(HelixStorageView.size(max(0, b.totalSize - freed)))").font(.caption).foregroundStyle(.white.opacity(0.45))
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(HelixStorageCard())
         }
+        .onChange(of: breakdown.totalSize) { freed = 0 }
         .task {
             let docs = LCPath.docPath
             let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
@@ -196,6 +225,62 @@ private struct HelixOwnFilesCard: View {
             async let c = Self.size(of: [lib.appendingPathComponent("Caches"), FileManager.default.temporaryDirectory])
             let (bs, ins, cs) = await (b, i, c)
             backups = bs; inbox = ins; caches = cs
+            await findLeftovers()
+        }
+        .confirmationDialog(deleting.map { "Delete \($0.title)'s saved data?" } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button("Delete saved data", role: .destructive) {
+                if let item = deleting { delete(item) }
+                deleting = nil
+            }
+            Button("Cancel", role: .cancel) { deleting = nil }
+        } message: {
+            Text("Saves, settings and other files from this removed game are deleted for good. Reinstalling it later starts fresh.")
+        }
+    }
+
+    /// Data folders in Helix's own data area that no installed game uses (hidden games included).
+    private func findLeftovers() async {
+        var inUse = Set<String>()
+        for app in sharedModel.apps + sharedModel.hiddenApps {
+            for c in app.uiContainers { inUse.insert(c.folderName) }
+        }
+        for item in breakdown.appItems { for c in item.containerDetails { inUse.insert(c.name) } }
+        // Never guess: if no installed game's data is known yet, list nothing.
+        guard !inUse.isEmpty else { leftovers = []; return }
+        let root = LCPath.dataPath
+        let found = await Task.detached(priority: .utility) { () -> [HelixLeftoverData] in
+            let fm = FileManager.default
+            guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
+            var out: [HelixLeftoverData] = []
+            for name in names where !inUse.contains(name) && !name.hasPrefix(".") {
+                let url = root.appendingPathComponent(name)
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { continue }
+                let info = NSDictionary(contentsOf: url.appendingPathComponent("LCContainerInfo.plist")) as? [String: Any]
+                let bundle = info?["appIdentifier"] as? String
+                let label = info?["name"] as? String
+                out.append(HelixLeftoverData(folder: url, bundleId: bundle, label: label, size: 0))
+            }
+            return out
+        }.value
+        var sized: [HelixLeftoverData] = []
+        for var item in found {
+            item.size = await Self.size(of: [item.folder])
+            if item.size > 0 { sized.append(item) }
+        }
+        leftovers = sized.sorted { $0.size > $1.size }
+    }
+
+    private func delete(_ item: HelixLeftoverData) {
+        do {
+            try FileManager.default.removeItem(at: item.folder)
+            LCUtils.removeAppKeychain(dataUUID: item.folder.lastPathComponent)
+            sharedModel.appDataFolderNames.removeAll { $0 == item.folder.lastPathComponent }
+            HelixHaptics.unclick()
+            freed += item.size
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { leftovers?.removeAll { $0.id == item.id } }
+        } catch {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
     }
 
@@ -213,6 +298,20 @@ private struct HelixOwnFilesCard: View {
             return total
         }.value
     }
+}
+
+/// A data folder left behind by an uninstalled game.
+struct HelixLeftoverData: Identifiable, Sendable {
+    let folder: URL
+    let bundleId: String?
+    let label: String?
+    var size: Int64
+    var id: String { folder.lastPathComponent }
+    var title: String {
+        if let bundleId, let last = bundleId.split(separator: ".").last { return String(last).capitalized }
+        return "Unknown game"
+    }
+    var subtitle: String { [bundleId, folder.lastPathComponent].compactMap { $0 }.joined(separator: " · ") }
 }
 
 private struct HelixStorageCard: View {
