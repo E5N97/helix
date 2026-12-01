@@ -69,20 +69,22 @@ struct HelixStorageView: View {
     @ViewBuilder private var summary: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let b = model.breakdown {
+                // The headline is what your games take (the game plus its saved data), the same figure
+                // Settings shows. Helix's own files are counted separately below.
+                let games = b.appBundleSize + b.containersSize
+                let count = b.appItems.count
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(HelixStorageView.size(b.totalSize)).font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
-                    Text("used by Helix").font(.subheadline).foregroundStyle(.white.opacity(0.6))
+                    Text(HelixStorageView.size(games)).font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
+                    Text("used by \(count) game\(count == 1 ? "" : "s")").font(.subheadline).foregroundStyle(.white.opacity(0.6))
                 }
                 let parts: [(String, Int64, Color)] = [
                     ("Games", b.appBundleSize, Helix.cream),
                     ("Saved data", b.containersSize, Helix.ready),
-                    ("Shared data", b.appGroupSize + b.tweaksSize, .white.opacity(0.55)),
-                    ("Other", b.otherSize + b.temporaryFilesSize, .white.opacity(0.25)),
                 ]
                 GeometryReader { g in
                     HStack(spacing: 3) {
                         ForEach(parts.filter { $0.1 > 0 }, id: \.0) { p in
-                            Capsule().fill(p.2).frame(width: max(4, g.size.width * CGFloat(p.1) / CGFloat(max(b.totalSize, 1)) - 3))
+                            Capsule().fill(p.2).frame(width: max(4, g.size.width * CGFloat(p.1) / CGFloat(max(games, 1)) - 3))
                         }
                     }
                 }
@@ -107,6 +109,10 @@ struct HelixStorageView: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(HelixStorageCard())
+
+        if let b = model.breakdown {
+            HelixOwnFilesCard(breakdown: b)
+        }
     }
 
     private func row(_ item: LCAppStorageItem) -> some View {
@@ -128,6 +134,85 @@ struct HelixStorageView: View {
     }
 
     static func size(_ bytes: Int64) -> String { bytes > 0 ? ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) : "—" }
+}
+
+/// Everything Helix keeps besides your games: backups, unfinished imports, caches, shared data, the rest.
+private struct HelixOwnFilesCard: View {
+    let breakdown: LCStorageBreakdown
+    @EnvironmentObject private var sharedModel: SharedModel
+    @State private var backups: Int64?
+    @State private var inbox: Int64?
+    @State private var caches: Int64?
+
+    var body: some View {
+        let b = breakdown
+        let rest = b.otherSize + b.temporaryFilesSize
+        let known = (backups ?? 0) + (inbox ?? 0) + (caches ?? 0)
+        let rows: [(String, String, Int64?)] = [
+            ("Backups", "Data zipped before updates and from save history", backups),
+            ("Unfinished imports", "IPAs set aside in the Inbox", inbox),
+            ("Caches and temporary files", "Safe for iOS to clear", caches),
+            ("Shared data and tweaks", "Shared app data and tweak libraries", b.appGroupSize + b.tweaksSize),
+            ("Everything else", "Helix's own settings, logs and leftovers", backups == nil ? nil : max(0, rest - known)),
+        ]
+        VStack(alignment: .leading, spacing: 8) {
+            Helix.caption("Helix's own files")
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(HelixStorageView.size(b.totalSize - b.appBundleSize - b.containersSize))
+                        .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).monospacedDigit()
+                    Text("not counted above").font(.footnote).foregroundStyle(.white.opacity(0.55))
+                    Spacer()
+                }
+                ForEach(rows, id: \.0) { r in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.0).font(.system(size: 14)).foregroundStyle(.white.opacity(0.85))
+                            Text(r.1).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                        }
+                        Spacer()
+                        if let v = r.2 { Text(HelixStorageView.size(v)).font(.system(size: 14)).foregroundStyle(.white.opacity(0.55)).monospacedDigit() }
+                        else { ProgressView().controlSize(.small).tint(Helix.cream) }
+                    }
+                }
+                Button {
+                    sharedModel.panel = .backups
+                } label: {
+                    Label("Manage backups in Save history", systemImage: "clock.arrow.circlepath")
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Helix.cream)
+                }
+                .buttonStyle(HelixPressStyle())
+                Text("Helix in total: \(HelixStorageView.size(b.totalSize))").font(.caption).foregroundStyle(.white.opacity(0.45))
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HelixStorageCard())
+        }
+        .task {
+            let docs = LCPath.docPath
+            let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            async let b = Self.size(of: [docs.appendingPathComponent("Backups")])
+            async let i = Self.size(of: [docs.appendingPathComponent("Inbox")])
+            async let c = Self.size(of: [lib.appendingPathComponent("Caches"), FileManager.default.temporaryDirectory])
+            let (bs, ins, cs) = await (b, i, c)
+            backups = bs; inbox = ins; caches = cs
+        }
+    }
+
+    /// Bytes on disk under these folders, measured off the main thread.
+    static func size(of urls: [URL]) async -> Int64 {
+        await Task.detached(priority: .utility) {
+            var total: Int64 = 0
+            for url in urls {
+                guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey]) else { continue }
+                for case let file as URL in e {
+                    let v = try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey])
+                    if v?.isRegularFile == true { total += Int64(v?.totalFileAllocatedSize ?? 0) }
+                }
+            }
+            return total
+        }.value
+    }
 }
 
 private struct HelixStorageCard: View {

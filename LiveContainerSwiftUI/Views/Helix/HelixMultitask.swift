@@ -6,8 +6,8 @@
 //  Helix (their own window layer, so full screen really is the whole screen), with a Helix-style
 //  title bar, full screen, minimise into the Helix dock, and close.
 //
-//  LiveContainer still runs each app: AppSceneViewController (its engine) hosts the app's scene.
-//  Only the window, its controls and the dock are Helix's. LiveContainer's own windows
+//  HelixSceneHost (Helix's own file, adapted from LiveContainer's scene-hosting logic) hosts each
+//  app's scene from the helper process; the window, its controls and the dock are Helix's too. LiveContainer's own windows
 //  (DecoratedAppSceneViewController, MultitaskDockManager) are left as upstream and not used,
 //  except for its separate-window mode on iPad (Settings → Multitask), which still opens
 //  LiveContainer's native windows.
@@ -120,7 +120,12 @@ import UIKit
         host.root.addChild(dock)
         host.root.view.addSubview(dock.view)
         dock.didMove(toParent: host.root)
+        dock.view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragDock(_:))))
         dockHost = dock
+        dockModel.onCompactChanged = { [weak self] in
+            // Let SwiftUI resize first, then keep the dock where it was.
+            DispatchQueue.main.async { self?.layoutDock() }
+        }
         return host
     }
 
@@ -134,18 +139,44 @@ import UIKit
         fullScreenChanged()
     }
 
+    private static let dockPositionKey = "helix.dock.position"
+
     private func layoutDock() {
         guard let host = hostWindow, let dock = dockHost else { return }
         // Shown while something is minimised, or while a window is full screen (to switch back).
         let show = windows.contains { $0.isMinimised } || windows.count > 1
         let size = dock.sizeThatFits(in: host.bounds.size)
         dock.view.bounds = CGRect(origin: .zero, size: size)
-        dock.view.center = CGPoint(x: host.bounds.midX, y: host.bounds.maxY - host.safeAreaInsets.bottom - size.height / 2 - 10)
+        // Where you last dragged it (stored as a fraction of the screen), else bottom centre.
+        var center = CGPoint(x: host.bounds.midX, y: host.bounds.maxY - host.safeAreaInsets.bottom - size.height / 2 - 10)
+        if let saved = UserDefaults.standard.array(forKey: Self.dockPositionKey) as? [Double], saved.count == 2 {
+            center = CGPoint(x: host.bounds.width * saved[0], y: host.bounds.height * saved[1])
+        }
+        dock.view.center = clampedDockCenter(center, size: size, in: host)
         UIView.animate(withDuration: 0.3) {
             dock.view.alpha = show ? 1 : 0
             dock.view.transform = show ? .identity : CGAffineTransform(translationX: 0, y: 30)
         }
         dock.view.isUserInteractionEnabled = show
+    }
+
+    private func clampedDockCenter(_ p: CGPoint, size: CGSize, in host: UIWindow) -> CGPoint {
+        let inset = host.safeAreaInsets
+        let minX = inset.left + size.width / 2 + 4, maxX = host.bounds.width - inset.right - size.width / 2 - 4
+        let minY = inset.top + size.height / 2 + 4, maxY = host.bounds.height - inset.bottom - size.height / 2 - 4
+        return CGPoint(x: min(max(p.x, minX), max(minX, maxX)), y: min(max(p.y, minY), max(minY, maxY)))
+    }
+
+    /// Drag the dock anywhere; it stays where you leave it.
+    @objc private func dragDock(_ pan: UIPanGestureRecognizer) {
+        guard let host = hostWindow, let dock = dockHost?.view else { return }
+        let t = pan.translation(in: host)
+        pan.setTranslation(.zero, in: host)
+        dock.center = clampedDockCenter(CGPoint(x: dock.center.x + t.x, y: dock.center.y + t.y), size: dock.bounds.size, in: host)
+        if pan.state == .ended || pan.state == .cancelled {
+            UserDefaults.standard.set([Double(dock.center.x / host.bounds.width), Double(dock.center.y / host.bounds.height)], forKey: Self.dockPositionKey)
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
     }
 
     private func returnKeyToHelixIfIdle() {
@@ -203,13 +234,13 @@ final class HelixWindowRootController: UIViewController {
 
 // MARK: - A game window
 
-final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
+final class HelixAppWindow: UIViewController, HelixSceneHostDelegate {
     let windowTitle: String
     let icon: UIImage
     let dataUUID: String
     var pidHandler: ((NSNumber?, Error?) -> Void)?
 
-    private var scene: AppSceneViewController!
+    private var scene: HelixSceneHost!
     private let clip = UIView()
     private let bar: UIHostingController<HelixWindowBar>
     private let handle: UIHostingController<HelixFullScreenHandle>
@@ -231,7 +262,7 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
         bar = UIHostingController(rootView: HelixWindowBar(title: title, icon: icon, model: barModel))
         handle = UIHostingController(rootView: HelixFullScreenHandle(icon: icon, model: barModel))
         super.init(nibName: nil, bundle: nil)
-        scene = AppSceneViewController(bundleId: bundleId, dataUUID: dataUUID, delegate: self)
+        scene = HelixSceneHost(bundleId: bundleId, dataUUID: dataUUID, delegate: self)
         isFullScreen = UserDefaults.standard.bool(forKey: "helix.multitask.fullScreen")
         barModel.fullScreen = isFullScreen
         barModel.onMinimise = { [weak self] in self?.minimise() }
@@ -405,7 +436,7 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
             self.view.isHidden = true
             self.view.transform = .identity
         }
-        scene.setBackgroundNotificationEnabled(true)
+        scene.keepForeground()
         HelixWindows.shared.minimised(self)
     }
 
@@ -420,14 +451,14 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
             self.view.transform = .identity
             self.view.alpha = 1
         }
-        scene.setBackgroundNotificationEnabled(false)
+        scene.keepForeground()
         syncScene()
     }
 
     func close() {
         closingByUser = true
         HelixHaptics.unclick()
-        if scene.isAppRunning { scene.terminate() } else { appSceneVCAppDidExit(scene) }
+        if scene.isAppRunning { scene.terminate() } else { sceneHostAppDidExit(scene) }
     }
 
     // MARK: Scene
@@ -456,7 +487,7 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
         }
     }
 
-    func appSceneVCAppDidExit(_ vc: AppSceneViewController!) {
+    func sceneHostAppDidExit(_ vc: HelixSceneHost) {
         DispatchQueue.main.async {
             // The app ended before it finished starting: the launch is still waiting to hear back.
             if let pending = self.pidHandler {
@@ -477,14 +508,14 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
         }
     }
 
-    func appSceneVC(_ vc: AppSceneViewController!, didInitializeWithError error: (any Error)!) {
+    func sceneHost(_ vc: HelixSceneHost, didInitializeWithError error: (any Error)?) {
         DispatchQueue.main.async {
             if let error {
                 vc.appTerminationCleanUp()
                 self.pidHandler?(nil, error)
                 self.pidHandler = nil
                 self.closingByUser = true
-                self.appSceneVCAppDidExit(vc)
+                self.sceneHostAppDidExit(vc)
             } else {
                 self.pidHandler?(NSNumber(value: vc.pid), nil)
                 self.pidHandler = nil
@@ -493,17 +524,17 @@ final class HelixAppWindow: UIViewController, AppSceneViewControllerDelegate {
         }
     }
 
-    func appSceneVCWillActivateScene(_ vc: AppSceneViewController!) {
+    func sceneHostWillActivateScene(_ vc: HelixSceneHost) {
         vc.contentView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         syncScene()
     }
 
-    func appSceneVC(_ vc: AppSceneViewController!, didUpdateFrom baseSettings: UIMutableApplicationSceneSettings!, transitionContext context: Any!, lifecycleActionType actionType: UInt32) {
+    func sceneHost(_ vc: HelixSceneHost, didUpdateFrom baseSettings: UIMutableApplicationSceneSettings, transitionContext context: Any, lifecycleActionType actionType: UInt32) {
         let full = isFullScreen
         let insets = view.window?.safeAreaInsets ?? .zero
         let size = scene.view.bounds.size
         vc.updateSettings { settings in
-            guard let settings, let baseSettings else { return }
+            guard let settings else { return }
             settings.userInterfaceStyle = baseSettings.userInterfaceStyle
             settings.setInterfaceOrientation(baseSettings.interfaceOrientation())
             settings.deviceOrientation = baseSettings.deviceOrientation
@@ -636,43 +667,96 @@ final class HelixDockModel: ObservableObject {
         static func == (a: Item, b: Item) -> Bool { a.id == b.id && a.minimised == b.minimised }
     }
     @Published var items: [Item] = []
+    /// Shrunk to a small pill (double-tap to switch).
+    @Published var compact = UserDefaults.standard.bool(forKey: "helix.dock.compact")
+    var onCompactChanged: () -> Void = {}
+
+    func toggleCompact() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { compact.toggle() }
+        UserDefaults.standard.set(compact, forKey: "helix.dock.compact")
+        onCompactChanged()
+    }
 }
 
-/// The games that are open, as a glass shelf at the bottom. Tap to bring one back; hold to close it.
+/// The games that are open, as a glass shelf. Tap a game to bring it back; hold it to close it.
+/// Drag the dock to move it; double-tap its background (or the pill) to shrink or expand it.
 struct HelixDockView: View {
     @ObservedObject var model: HelixDockModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            ForEach(model.items) { item in
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    HelixWindows.shared.restore(id: item.id)
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(uiImage: item.icon).resizable().scaledToFill()
-                            .frame(width: 46, height: 46)
-                            .clipShape(RoundedRectangle(cornerRadius: 46 * 0.2237, style: .continuous))
-                            .opacity(item.minimised ? 0.75 : 1)
-                        Circle().fill(item.minimised ? Color.white.opacity(0.35) : Helix.cream).frame(width: 5, height: 5)
+        Group {
+            if model.compact { compactDock } else { fullDock }
+        }
+        .environment(\.colorScheme, .dark)
+        .padding(10)
+    }
+
+    private var fullDock: some View {
+        VStack(spacing: 6) {
+            Capsule().fill(.white.opacity(0.35)).frame(width: 34, height: 4)
+            HStack(spacing: 12) {
+                ForEach(model.items) { item in
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        HelixWindows.shared.restore(id: item.id)
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(uiImage: item.icon).resizable().scaledToFill()
+                                .frame(width: 46, height: 46)
+                                .clipShape(RoundedRectangle(cornerRadius: 46 * 0.2237, style: .continuous))
+                                .opacity(item.minimised ? 0.75 : 1)
+                            Circle().fill(item.minimised ? Color.white.opacity(0.35) : Helix.cream).frame(width: 5, height: 5)
+                        }
                     }
+                    .buttonStyle(HelixPressStyle())
+                    .contextMenu {
+                        Button { HelixWindows.shared.restore(id: item.id) } label: { Label("Show", systemImage: "macwindow") }
+                        Button(role: .destructive) { HelixWindows.shared.close(id: item.id) } label: { Label("Close \(item.name)", systemImage: "xmark") }
+                        Button { model.toggleCompact() } label: { Label("Shrink dock", systemImage: "arrow.down.right.and.arrow.up.left") }
+                    }
+                    .transition(.scale.combined(with: .opacity))
                 }
-                .buttonStyle(HelixPressStyle())
-                .contextMenu {
-                    Button { HelixWindows.shared.restore(id: item.id) } label: { Label("Show", systemImage: "macwindow") }
-                    Button(role: .destructive) { HelixWindows.shared.close(id: item.id) } label: { Label("Close \(item.name)", systemImage: "xmark") }
-                }
-                .transition(.scale.combined(with: .opacity))
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 10)
+        .padding(.top, 8)
         .padding(.bottom, 6)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.14)))
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onTapGesture(count: 2) { model.toggleCompact() }
         .shadow(color: .black.opacity(0.4), radius: 18, y: 8)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: model.items)
-        .environment(\.colorScheme, .dark)
-        .padding(10)
+    }
+
+    /// Shrunk: the games' icons overlapping in a small pill, with how many are open.
+    private var compactDock: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: -10) {
+                ForEach(model.items.prefix(3)) { item in
+                    Image(uiImage: item.icon).resizable().scaledToFill()
+                        .frame(width: 26, height: 26)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.black.opacity(0.4)))
+                }
+            }
+            if model.items.count > 1 {
+                Text("\(model.items.count)").font(.system(size: 13, weight: .bold)).foregroundStyle(Helix.cream)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.16)))
+        .contentShape(Capsule())
+        .onTapGesture(count: 2) { model.toggleCompact() }
+        .contextMenu {
+            Button { model.toggleCompact() } label: { Label("Expand dock", systemImage: "arrow.up.left.and.arrow.down.right") }
+            ForEach(model.items) { item in
+                Button { HelixWindows.shared.restore(id: item.id) } label: { Label(item.name, systemImage: "macwindow") }
+            }
+        }
+        .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
     }
 }

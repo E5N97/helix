@@ -18,5 +18,6 @@
 #include "../LiveContainer/FoundationPrivate.h"
 
 #include "Views/Helix/LCAppInfo+Helix.h"
+#include "Views/Helix/HelixSceneHost.h"
 
 #endif /* LiveContainerSwiftUI_Bridging_Header_h_h */
