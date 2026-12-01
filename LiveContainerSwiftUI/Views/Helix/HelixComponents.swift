@@ -291,7 +291,7 @@ struct HelixBackdrop: View {
         let animates = HelixThemeStore.shared.animates
         // With motion on, each light drifts on its own slow loop, so the background breathes without
         // drawing the eye. 20 redraws a second is plenty for something this slow.
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !animates)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animates)) { context in
             lights(at: animates ? context.date.timeIntervalSinceReferenceDate : 0)
         }
         .ignoresSafeArea()
@@ -301,15 +301,57 @@ struct HelixBackdrop: View {
 
     private func lights(at t: Double) -> some View {
         let second = (hue + 0.12).truncatingRemainder(dividingBy: 1)
+        let theme = HelixThemeStore.shared.current
         return ZStack {
             Helix.ink
             RadialGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.5).opacity(0.75), .clear],
-                           center: UnitPoint(x: 1 + 0.12 * sin(t / 9), y: 0.1 * cos(t / 11)), startRadius: 0, endRadius: 640)
+                           center: UnitPoint(x: 0.9 + 0.22 * sin(t / 5), y: 0.08 + 0.16 * cos(t / 6.5)), startRadius: 0, endRadius: 640)
             RadialGradient(colors: [Color(hue: second, saturation: 0.55, brightness: 0.42).opacity(0.5), .clear],
-                           center: UnitPoint(x: 0.12 * cos(t / 10), y: 1 + 0.1 * sin(t / 8)), startRadius: 0, endRadius: 600)
-            RadialGradient(colors: [HelixThemeStore.shared.current.glow.opacity(0.24), .clear],
-                           center: UnitPoint(x: 0.5 + 0.18 * sin(t / 13), y: 0.5 + 0.14 * cos(t / 12)), startRadius: 0, endRadius: 460)
+                           center: UnitPoint(x: 0.1 + 0.22 * cos(t / 6), y: 0.92 + 0.14 * sin(t / 4.5)), startRadius: 0, endRadius: 600)
+            RadialGradient(colors: [theme.glow.opacity(0.28), .clear],
+                           center: UnitPoint(x: 0.5 + 0.3 * sin(t / 7), y: 0.5 + 0.24 * cos(t / 8)), startRadius: 0, endRadius: 460)
+            HelixAmbience(t: t, accent: theme.accent, glow: theme.glow)
         }
+    }
+}
+
+/// Ambient life behind Helix: a few large soft orbs in the theme's colours drifting on slow loops,
+/// and fine dust rising and twinkling. Drawn in one Canvas, so it's cheap.
+struct HelixAmbience: View {
+    let t: Double
+    let accent: Color
+    let glow: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            // Orbs: big, faint, each on its own figure-of-eight.
+            for i in 0..<5 {
+                let k = Double(i)
+                let x = w * (0.5 + 0.42 * sin(t / (9 + k * 2.3) + k * 1.7))
+                let y = h * (0.5 + 0.38 * sin(t / (7 + k * 1.9) * 2 + k))
+                let r = min(w, h) * (0.18 + 0.06 * k.truncatingRemainder(dividingBy: 3))
+                let color = i % 2 == 0 ? glow : accent
+                ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                         with: .radialGradient(Gradient(colors: [color.opacity(0.18), color.opacity(0)]),
+                                               center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
+            }
+            // Dust: rises slowly, sways, wraps round, and twinkles.
+            for i in 0..<34 {
+                let seed = Double(i) * 12.9898
+                let rx = (sin(seed) * 43758.5453).truncatingRemainder(dividingBy: 1)
+                let ry = (sin(seed * 1.7) * 23421.631).truncatingRemainder(dividingBy: 1)
+                let speed = 8 + 14 * abs(ry)
+                let x = w * abs(rx) + 18 * sin(t / 3 + seed)
+                let rise = (h * abs(ry) - t * speed).truncatingRemainder(dividingBy: h + 20)
+                let y = rise < 0 ? rise + h + 20 : rise
+                let twinkle = 0.25 + 0.75 * (0.5 + 0.5 * sin(t * (1.2 + abs(rx)) + seed))
+                let d = 1.8 + 2.6 * abs(rx * ry)
+                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)), with: .color(accent.opacity(0.5 * twinkle)))
+            }
+        }
+        .blendMode(.plusLighter)
+        .allowsHitTesting(false)
     }
 }
 
@@ -524,7 +566,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             let cardHeight = card * HelixCartridge.aspect
             ZStack {
                 Helix.ink.ignoresSafeArea()
-                if wide, let current { HelixBackdrop(seed: current.helixId) }
+                if let current { HelixBackdrop(seed: current.helixId) }
                 if let current {
                     Color.clear
                         .overlay {
