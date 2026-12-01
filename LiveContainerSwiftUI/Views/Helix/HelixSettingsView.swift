@@ -69,6 +69,7 @@ struct HelixSettingsView: View {
                 // Helix itself, like the account card at the top of iOS Settings.
                 Section {
                     Button { sharedModel.panel = .health } label: { HelixSettingsHeader(health: health) }
+                        .helixFocusable("header", .button { sharedModel.panel = .health })
                 }
                 .listRowBackground(Helix.panel)
 
@@ -98,6 +99,7 @@ struct HelixSettingsView: View {
                         }
                     HelixSettingsPicker(icon: "gamecontroller.fill", tint: .indigo, title: "Controller layout", selection: $controllerLayout,
                                         options: HelixControllerLayout.allCases.map { ($0.rawValue, $0.title) })
+                    HelixSettingsRow(icon: "dpad.fill", tint: .indigo, title: "Controllers", detail: HelixInput.shared.controller.map(HelixInput.name(of:)) ?? (HelixInput.shared.keyboard ? HelixInput.shared.keyboardName : "Test buttons and sticks")) { sharedModel.panel = .controllers }
                     HelixSettingsRow(icon: "clock.arrow.circlepath", tint: .orange, title: "Save history") { sharedModel.panel = .backups }
                     HelixSettingsToggle(icon: "externaldrive.fill.badge.timemachine", tint: .teal, title: "Back up before updating", isOn: $autoBackup)
                     HelixSettingsRow(icon: "wrench.and.screwdriver.fill", tint: .gray, title: "Library repair") { sharedModel.panel = .repair }
@@ -147,6 +149,10 @@ struct HelixSettingsView: View {
                         }
                         .frame(minHeight: 36)
                     }
+                    .helixFocusable("advanced", .button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showAdvanced.toggle() }
+                    })
                     if showAdvanced {
                         HelixSettingsRow(icon: "puzzlepiece.extension.fill", tint: .brown, title: "Tweaks") { sharedModel.panel = .tweaks }
                         HelixSettingsRow(icon: "folder.fill", tint: .blue, title: "Data and files") { sharedModel.panel = .data }
@@ -212,6 +218,7 @@ struct HelixSettingsView: View {
                         }
                         .frame(minHeight: 36)
                     }
+                    .helixFocusable("github", .button { UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!) })
                     HelixSettingsRow(icon: "doc.text.fill", tint: .gray, title: "Open-source licences") { sharedModel.panel = .legal }
                 } header: {
                     HelixSettingsHeaderText("About")
@@ -654,6 +661,7 @@ struct HelixSettingsRow: View {
             .frame(minHeight: 36)
             .contentShape(Rectangle())
         }
+        .helixFocusable("row." + title, .button(action))
     }
 }
 
@@ -673,6 +681,7 @@ struct HelixSettingsToggle: View {
         .tint(Helix.cream)
         .frame(minHeight: 36)
         .sensoryFeedback(.selection, trigger: isOn)
+        .helixFocusable("toggle." + title, .toggle($isOn))
     }
 }
 
@@ -694,6 +703,13 @@ struct HelixSettingsPicker: View {
         }
         .tint(.white.opacity(0.55))
         .frame(minHeight: 36)
+        .helixFocusable("picker." + title, .choice(next: { step(1) }, previous: { step(-1) }))
+    }
+
+    private func step(_ by: Int) {
+        guard !options.isEmpty else { return }
+        let i = options.firstIndex { $0.0 == selection } ?? 0
+        selection = options[(i + by + options.count) % options.count].0
     }
 }
 

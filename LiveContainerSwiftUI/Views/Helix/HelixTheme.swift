@@ -97,12 +97,17 @@ struct HelixThemeSection: View {
                             HelixThemeSwatch(theme: theme, selected: theme.id == store.current.id)
                         }
                         .buttonStyle(HelixPressStyle())
+                        .helixFocusable("theme." + theme.id, .button {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            withAnimation(.easeInOut(duration: 0.4)) { store.select(theme) }
+                        })
                     }
                 }
                 .padding(.vertical, 6)
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             Toggle("Motion effects", isOn: Binding(get: { store.motion }, set: { store.setMotion($0) }))
+                .helixFocusable("motion", .toggle(Binding(get: { store.motion }, set: { store.setMotion($0) })))
         } header: {
             Text("Theme")
         } footer: {

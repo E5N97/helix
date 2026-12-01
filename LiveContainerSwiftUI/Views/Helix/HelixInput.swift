@@ -11,7 +11,7 @@ import GameController
 import Combine
 import SwiftUI
 
-enum HelixKey { case left, right, up, down, select, details, back }
+enum HelixKey { case left, right, up, down, select, details, back, tabPrev, tabNext }
 
 final class HelixInput: ObservableObject {
     static let shared = HelixInput()
@@ -20,6 +20,10 @@ final class HelixInput: ObservableObject {
     @Published private(set) var controller: GCController?
     /// A hardware keyboard (Magic Keyboard, Smart Keyboard) is attached.
     @Published private(set) var keyboard = false
+
+    /// The controller test screen reads the buttons itself: no navigation while it's open
+    /// (except Escape on a keyboard, which still goes back).
+    @Published var suspended = false
 
     /// Show button hints: a controller is connected (and not turned off), or a keyboard is.
     var showsHints: Bool { (controller != nil && HelixControllerLayout.current != .off) || keyboard }
@@ -61,11 +65,14 @@ final class HelixInput: ObservableObject {
             case .returnOrEnter, .keypadEnter: key = .select
             case .spacebar: key = .details
             case .escape: key = .back
+            case .openBracket: key = .tabPrev
+            case .closeBracket: key = .tabNext
             default: key = nil
             }
             guard let key else { return }
             DispatchQueue.main.async {
                 guard pressed else { self.stopRepeat(); return }
+                guard !self.suspended || key == .back else { return }
                 // Typing in a text field (search, settings) keeps its keys.
                 guard !Self.isEditingText else { return }
                 self.events.send(key)
@@ -96,10 +103,12 @@ final class HelixInput: ObservableObject {
     }
 
     /// The physical button for an action under the chosen layout.
-    private func button(for key: HelixKey) -> GCControllerButtonInput? {
+    func button(for key: HelixKey) -> GCControllerButtonInput? {
         guard let pad = controller?.extendedGamepad else { return nil }
         switch (HelixControllerLayout.current, key) {
         case (.off, _): return nil
+        case (_, .tabPrev): return pad.leftShoulder
+        case (_, .tabNext): return pad.rightShoulder
         case (.standard, .select): return pad.buttonA
         case (.standard, .details): return pad.buttonX
         case (.standard, .back): return pad.buttonB
@@ -124,12 +133,13 @@ final class HelixInput: ObservableObject {
         }
     }
 
-    private func keyGlyph(_ key: HelixKey) -> String {
+    private func keyGlyph(_ key: HelixKey) -> String? {
         switch key {
         case .left, .right, .up, .down: "arrowkeys"
         case .select: "return"
         case .details: "space"
         case .back: "escape"
+        case .tabPrev, .tabNext: nil
         }
     }
 
@@ -151,12 +161,12 @@ final class HelixInput: ObservableObject {
         }
         func bind(_ button: GCControllerButtonInput, _ face: Face) {
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                if pressed, let k = key(for: face) { self?.events.send(k) }
+                if pressed, self?.suspended == false, let k = key(for: face) { self?.events.send(k) }
             }
         }
         func bindDir(_ button: GCControllerButtonInput, _ key: HelixKey) {
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                if pressed, HelixControllerLayout.current != .off { self?.events.send(key) }
+                if pressed, self?.suspended == false, HelixControllerLayout.current != .off { self?.events.send(key) }
             }
         }
         bindDir(pad.dpad.left, .left); bindDir(pad.dpad.right, .right); bindDir(pad.dpad.up, .up); bindDir(pad.dpad.down, .down)
@@ -165,6 +175,8 @@ final class HelixInput: ObservableObject {
         bind(pad.buttonB, .right)
         bind(pad.buttonX, .left)
         bind(pad.buttonY, .top)
+        bindDir(pad.leftShoulder, .tabPrev)
+        bindDir(pad.rightShoulder, .tabNext)
     }
 
     /// The stick springs back past centre when released, which reads as a short push the other way.
@@ -177,7 +189,7 @@ final class HelixInput: ObservableObject {
         var last: HelixKey?
         var centredAt = Date.distantPast
         stick.valueChangedHandler = { [weak self] _, x, y in
-            guard HelixControllerLayout.current != .off else { return }
+            guard HelixControllerLayout.current != .off, self?.suspended == false else { return }
             let mag = max(abs(x), abs(y))
             if !armed {
                 if mag < rearm { armed = true; centredAt = Date() }
@@ -214,3 +226,24 @@ private final class HelixFirstResponder: NSObject {
 private extension UIResponder {
     @objc func helixReportFirstResponder() { HelixFirstResponder.report(self) }
 }
+
+#if targetEnvironment(simulator) && DEBUG
+/// Simulator only: drive navigation from the Mac for testing, e.g.
+/// `xcrun simctl spawn booted notifyutil -p helix.debug.key.down`.
+enum HelixDebugKeys {
+    static func install() {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let keys: [String: HelixKey] = ["left": .left, "right": .right, "up": .up, "down": .down, "select": .select,
+                                        "details": .details, "back": .back, "l1": .tabPrev, "r1": .tabNext]
+        for name in keys.keys {
+            CFNotificationCenterAddObserver(center, nil, { _, _, name, _, _ in
+                guard let raw = name?.rawValue as String?, let short = raw.split(separator: ".").last else { return }
+                let map: [String: HelixKey] = ["left": .left, "right": .right, "up": .up, "down": .down, "select": .select,
+                                               "details": .details, "back": .back, "l1": .tabPrev, "r1": .tabNext]
+                guard let key = map[String(short)] else { return }
+                DispatchQueue.main.async { HelixInput.shared.events.send(key) }
+            }, "helix.debug.key.\(name)" as CFString, nil, .deliverImmediately)
+        }
+    }
+}
+#endif

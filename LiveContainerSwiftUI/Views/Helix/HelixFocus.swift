@@ -1,0 +1,426 @@
+//
+//  HelixFocus.swift
+//  Helix
+//
+//  Controller and keyboard navigation outside the Library: Settings, panels and game cards.
+//
+//  Controls opt in with .helixFocusable(id, kind): a button, a toggle or a choice (a picker).
+//  A screen declares itself with .helixFocusScope(id, onBack:). The newest scope on screen
+//  gets the input: the D-pad, stick or arrow keys move between its controls by position;
+//  ✕ / A / Return presses, flips or steps the focused one; ○ / B / Escape goes back (or
+//  pops a page pushed inside a panel). Left goes back too when nothing is to the left.
+//  L1 / R1 (or [ and ]) switch between Library and Settings.
+//
+//  The Library's own Cover Flow navigation (HelixHomeView.handleKey) runs when no scope is open.
+//
+
+import SwiftUI
+import UIKit
+import Combine
+import Observation
+
+enum HelixFocusKind {
+    case button(() -> Void)
+    case toggle(Binding<Bool>)
+    /// A picker: Select and Right step forward, Left steps back.
+    case choice(next: () -> Void, previous: () -> Void)
+}
+
+@MainActor @Observable
+final class HelixFocus {
+    static let shared = HelixFocus()
+
+    struct Scope {
+        /// Unique per screen instance (a card rebuilt for the next game is a new one).
+        let id: String
+        /// What kind of screen: "settings", "panel", "card".
+        let name: String
+        let onBack: () -> Void
+        /// Keys the scope wants first-refusal on when the focus engine can't use them
+        /// (a card: Left/Right step between games, Select plays). Return true if handled.
+        let other: ((HelixKey) -> Bool)?
+    }
+
+    private struct Item {
+        var frame: CGRect
+        var scope: String
+        var kind: HelixFocusKind
+        var visible: Bool
+    }
+
+    /// The focused control, and whether its outline is showing (it shows once a key or button is used).
+    private(set) var focused: String?
+    private(set) var showing = false
+
+    @ObservationIgnored private var items: [String: Item] = [:]
+    @ObservationIgnored private var scrollViews: [String: WeakScroll] = [:]
+    @ObservationIgnored private var scopes: [Scope] = []
+    /// Where focus was in each screen when another opened on top, so closing that one comes back to it.
+    @ObservationIgnored private var remembered: [String: String] = [:]
+    @ObservationIgnored private var subscription: AnyCancellable?
+
+    /// The screen taking input now (observed, so hint bars follow it).
+    private(set) var activeScope: String?
+
+    func start() {
+        guard subscription == nil else { return }
+        subscription = HelixInput.shared.events.receive(on: DispatchQueue.main).sink { [weak self] key in
+            self?.handle(key)
+        }
+    }
+
+    // MARK: Registration
+
+    func pushScope(_ scope: Scope) {
+        if let top = scopes.last, let f = focused { remembered[top.id] = f }
+        scopes.removeAll { $0.id == scope.id }
+        scopes.append(scope)
+        focused = nil
+        activeScope = scopes.last?.id
+    }
+
+    func popScope(_ id: String) {
+        scopes.removeAll { $0.id == id }
+        activeScope = scopes.last?.id
+        if let f = focused, items[f]?.scope == id { focused = nil }
+        for (key, item) in items where item.scope == id { items[key] = nil; scrollViews[key] = nil }
+        remembered[id] = nil
+        if focused == nil, let top = scopes.last, let back = remembered.removeValue(forKey: top.id), items[back] != nil { focused = back }
+    }
+
+    /// Keeps a control's action current (a card's closures change when it shows another game).
+    func refreshKind(_ id: String, _ kind: HelixFocusKind) {
+        items[id]?.kind = kind
+    }
+
+    func update(_ id: String, scope: String, frame: CGRect, kind: HelixFocusKind) {
+        if var item = items[id] {
+            item.frame = frame; item.kind = kind; item.scope = scope
+            items[id] = item
+        } else {
+            items[id] = Item(frame: frame, scope: scope, kind: kind, visible: true)
+        }
+    }
+
+    func setVisible(_ id: String, _ visible: Bool) {
+        items[id]?.visible = visible
+        if !visible, focused == id { focused = nil }
+    }
+
+    func remove(_ id: String) {
+        items[id] = nil
+        scrollViews[id] = nil
+        if focused == id { focused = nil }
+    }
+
+    fileprivate func setScrollView(_ id: String, _ view: UIScrollView?) {
+        scrollViews[id] = WeakScroll(view: view)
+    }
+
+    // MARK: Input
+
+    private func handle(_ key: HelixKey) {
+        // Tabs: only from the top level (Library or Settings), not over a panel or card.
+        if key == .tabPrev || key == .tabNext {
+            guard scopes.allSatisfy({ $0.name == "settings" }) else { return }
+            let model = DataManager.shared.model
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.snappy) { model.selectedTab = model.selectedTab == .settings ? .library : .settings }
+            return
+        }
+        guard let scope = scopes.last else { return }
+        let wasShowing = showing
+        showing = true
+        let current = focused.flatMap { id in items[id].map { (id, $0) } }
+
+        switch key {
+        case .up, .down, .left, .right:
+            if let (_, item) = current, case let .choice(next, previous) = item.kind, key == .left || key == .right {
+                UISelectionFeedbackGenerator().selectionChanged()
+                key == .right ? next() : previous()
+                return
+            }
+            guard current != nil, wasShowing else {
+                // First press: show where focus starts.
+                if !(key == .left || key == .right) || !(scope.other?(key) ?? false) { focusFirst(in: scope.id) }
+                return
+            }
+            if move(key, in: scope.id) { return }
+            if scope.other?(key) == true { return }
+            if key == .left { back(scope) }
+            else if key == .up || key == .down { pageScroll(key) }
+        case .select:
+            guard let (_, item) = current, wasShowing else {
+                if scope.other?(key) == true { return }
+                focusFirst(in: scope.id)
+                return
+            }
+            perform(item.kind)
+        case .details:
+            _ = scope.other?(key)
+        case .back:
+            back(scope)
+        case .tabPrev, .tabNext:
+            break
+        }
+    }
+
+    private func perform(_ kind: HelixFocusKind) {
+        switch kind {
+        case .button(let action): action()
+        case .toggle(let binding):
+            binding.wrappedValue.toggle()
+            UISelectionFeedbackGenerator().selectionChanged()
+        case .choice(let next, _):
+            UISelectionFeedbackGenerator().selectionChanged()
+            next()
+        }
+    }
+
+    private func back(_ scope: Scope) {
+        // A page pushed inside a panel (a game in Storage) goes back first.
+        if let id = focused, let nav = scrollViews[id]?.view?.helixNavigationController, nav.viewControllers.count > 1 {
+            nav.popViewController(animated: true)
+            focused = nil
+            return
+        }
+        focused = nil
+        scope.onBack()
+    }
+
+    private func candidates(in scope: String) -> [(String, CGRect)] {
+        items.compactMap { id, item in item.scope == scope && item.visible && item.frame.width > 1 ? (id, item.frame) : nil }
+    }
+
+    private func focusFirst(in scope: String) {
+        let screen = UIScreen.main.bounds
+        let all = candidates(in: scope)
+        let onScreen = all.filter { $0.1.intersects(screen) }
+        let pick = (onScreen.isEmpty ? all : onScreen).min { a, b in
+            abs(a.1.minY - b.1.minY) > 4 ? a.1.minY < b.1.minY : a.1.minX < b.1.minX
+        }
+        guard let pick else { return }
+        setFocus(pick.0)
+    }
+
+    /// Moves to the nearest control in that direction. False if there is none.
+    @discardableResult
+    private func move(_ key: HelixKey, in scope: String) -> Bool {
+        guard let id = focused, let from = items[id]?.frame else { return false }
+        var best: (String, CGFloat)?
+        for (other, f) in candidates(in: scope) where other != id {
+            let score: CGFloat
+            switch key {
+            case .down:
+                guard f.midY > from.maxY - 2 || (f.minY >= from.midY) else { continue }
+                score = max(0, f.minY - from.maxY) + abs(f.midX - from.midX) * 0.6
+            case .up:
+                guard f.midY < from.minY + 2 || (f.maxY <= from.midY) else { continue }
+                score = max(0, from.minY - f.maxY) + abs(f.midX - from.midX) * 0.6
+            case .right:
+                guard f.minX >= from.midX, f.maxY > from.minY, f.minY < from.maxY else { continue }
+                score = max(0, f.minX - from.maxX) + abs(f.midY - from.midY) * 2
+            case .left:
+                guard f.maxX <= from.midX, f.maxY > from.minY, f.minY < from.maxY else { continue }
+                score = max(0, from.minX - f.maxX) + abs(f.midY - from.midY) * 2
+            default: continue
+            }
+            if best == nil || score < best!.1 { best = (other, score) }
+        }
+        guard let best else { return false }
+        setFocus(best.0)
+        return true
+    }
+
+    private func setFocus(_ id: String) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(.snappy(duration: 0.18)) { focused = id }
+        reveal(id)
+    }
+
+    /// Scrolls the focused control into view.
+    private func reveal(_ id: String) {
+        guard let scroll = scrollViews[id]?.view, let frame = items[id]?.frame else { return }
+        let rect = scroll.convert(frame, from: nil).insetBy(dx: 0, dy: -28)
+        scroll.scrollRectToVisible(rect, animated: true)
+    }
+
+    /// Nothing further that way on screen: scroll a page (a long list draws rows as they come in), then try again.
+    private func pageScroll(_ key: HelixKey) {
+        guard let id = focused, let scroll = scrollViews[id]?.view else { return }
+        let step = scroll.bounds.height * 0.6 * (key == .down ? 1 : -1)
+        let maxY = max(0, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+        let minY = -scroll.adjustedContentInset.top
+        let y = min(max(scroll.contentOffset.y + step, minY), maxY)
+        guard abs(y - scroll.contentOffset.y) > 1 else { return }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: true)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(320))
+            if let scope = scopes.last?.id { move(key, in: scope) }
+        }
+    }
+}
+
+private struct WeakScroll { weak var view: UIScrollView? }
+
+private extension UIView {
+    var helixNavigationController: UINavigationController? {
+        var responder: UIResponder? = self
+        while let r = responder {
+            if let vc = r as? UIViewController, let nav = vc.navigationController { return nav }
+            responder = r.next
+        }
+        return nil
+    }
+}
+
+// MARK: - Modifiers
+
+private struct HelixFocusScopeKey: EnvironmentKey { static let defaultValue = "none" }
+
+extension EnvironmentValues {
+    var helixFocusScope: String {
+        get { self[HelixFocusScopeKey.self] }
+        set { self[HelixFocusScopeKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Makes this control reachable with a controller or keyboard inside the current scope.
+    func helixFocusable(_ id: String, _ kind: HelixFocusKind) -> some View {
+        modifier(HelixFocusableModifier(id: id, kind: kind))
+    }
+
+    /// Declares a screen that takes controller and keyboard input while it's the newest one open.
+    func helixFocusScope(_ id: String, hints: Bool = true, onBack: @escaping () -> Void,
+                         other: ((HelixKey) -> Bool)? = nil) -> some View {
+        modifier(HelixFocusScopeModifier(id: id, hints: hints, onBack: onBack, other: other))
+    }
+}
+
+private struct HelixFocusableModifier: ViewModifier {
+    let id: String
+    let kind: HelixFocusKind
+    @Environment(\.helixFocusScope) private var scope
+
+    func body(content: Content) -> some View {
+        let fullID = scope + "/" + id
+        let focus = HelixFocus.shared
+        let on = focus.showing && focus.focused == fullID
+        let _ = focus.refreshKind(fullID, kind)
+        content
+            .background(HelixScrollFinder(id: fullID).allowsHitTesting(false))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
+                focus.update(fullID, scope: scope, frame: frame, kind: kind)
+            }
+            .onAppear { focus.setVisible(fullID, true) }
+            .onDisappear { focus.setVisible(fullID, false) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Helix.cream, lineWidth: 2.5)
+                    .padding(.horizontal, -8).padding(.vertical, -5)
+                    .shadow(color: Helix.cream.opacity(0.45), radius: 8)
+                    .opacity(on ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(on ? 1.015 : 1)
+    }
+}
+
+private struct HelixFocusScopeModifier: ViewModifier {
+    let id: String
+    let hints: Bool
+    let onBack: () -> Void
+    let other: ((HelixKey) -> Bool)?
+    @ObservedObject private var input = HelixInput.shared
+    @State private var token = UUID().uuidString
+
+    func body(content: Content) -> some View {
+        let scopeID = id + "#" + token
+        content
+            .environment(\.helixFocusScope, scopeID)
+            .onAppear { HelixFocus.shared.pushScope(.init(id: scopeID, name: id, onBack: onBack, other: other)) }
+            .onDisappear { HelixFocus.shared.popScope(scopeID) }
+            .overlay(alignment: .bottom) {
+                if hints && input.showsHints && HelixFocus.shared.activeScope == id + "#" + token {
+                    HelixHintBar(tabs: id == "settings").padding(.bottom, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+    }
+}
+
+/// Finds the scroll view a focusable control sits in, so focus can scroll it into view.
+private struct HelixScrollFinder: UIViewRepresentable {
+    let id: String
+    func makeUIView(context: Context) -> FinderView { FinderView(id: id) }
+    func updateUIView(_ view: FinderView, context: Context) { view.id = id; view.report() }
+
+    final class FinderView: UIView {
+        var id: String
+        init(id: String) { self.id = id; super.init(frame: .zero); isUserInteractionEnabled = false }
+        required init?(coder: NSCoder) { fatalError() }
+        override func didMoveToWindow() { super.didMoveToWindow(); report() }
+        func report() {
+            guard window != nil else { return }
+            var v = superview
+            while let s = v, !(s is UIScrollView) { v = s.superview }
+            let found = v as? UIScrollView
+            let id = id
+            MainActor.assumeIsolated { HelixFocus.shared.setScrollView(id, found) }
+        }
+    }
+}
+
+// MARK: - Hints
+
+/// "✕ Select  ○ Back  L1 R1 Tabs", with the real buttons of the connected controller or keyboard.
+struct HelixHintBar: View {
+    var tabs = false
+    @ObservedObject private var input = HelixInput.shared
+
+    var body: some View {
+        HStack(spacing: 16) {
+            hint(input.glyph(for: .up), "Move")
+            hint(input.glyph(for: .select), "Select")
+            hint(input.glyph(for: .back), "Back")
+            if tabs {
+                if input.controller != nil, HelixControllerLayout.current != .off {
+                    HStack(spacing: 4) {
+                        if let l = input.glyph(for: .tabPrev) { Image(systemName: l) }
+                        if let r = input.glyph(for: .tabNext) { Image(systemName: r) }
+                        Text("Tabs")
+                    }
+                } else {
+                    Text("[ ]  Tabs")
+                }
+            }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.85))
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 16).padding(.vertical, 9)
+        .background(.ultraThinMaterial.opacity(0.9), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+        .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder private func hint(_ glyph: String?, _ text: String) -> some View {
+        if let glyph {
+            HStack(spacing: 5) { Image(systemName: glyph); Text(text) }
+        }
+    }
+}
+
+extension HelixFocusKind {
+    /// A picker over a fixed list: steps through `all`, wrapping round.
+    static func cycling<T: Equatable>(_ all: [T], get: @escaping () -> T, set: @escaping (T) -> Void) -> HelixFocusKind {
+        func step(_ by: Int) {
+            guard !all.isEmpty else { return }
+            let i = all.firstIndex(of: get()) ?? 0
+            set(all[(i + by + all.count) % all.count])
+        }
+        return .choice(next: { step(1) }, previous: { step(-1) })
+    }
+}

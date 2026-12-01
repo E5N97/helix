@@ -354,8 +354,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     VStack {
                         Spacer()
                         HelixControllerHints(items: detailApp != nil
-                            ? [(.select, "Play"), (.left, "Previous / next game"), (.back, "Back")]
-                            : [(.select, "Play"), (.details, "Details"), (.left, "Browse")])
+                            ? [(.up, "Move"), (.select, HelixFocus.shared.focused == nil ? "Play" : "Select"), (.left, "Previous / next game"), (.back, "Back")]
+                            : [(.select, "Play"), (.details, "Details"), (.left, "Browse"), (.tabNext, "Settings")])
                             .padding(.bottom, 14)
                     }
                     .animation(.smooth, value: detailApp?.helixId)
@@ -389,7 +389,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
                         onSourceUpdate: app.uiIsShared ? nil : { url in
                             detailApp = nil; detailStartsInSettings = false
                             Task { await updateFromSource(app, url: url) }
-                        }
+                        },
+                        onStep: { stepCard($0) }
                     )
                     .id(app.helixId)
                 }
@@ -729,26 +730,23 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     /// Controller input, only while the Library is in front.
+    /// The card is open and Left / Right was pressed: show the neighbouring game without closing it.
+    private func stepCard(_ by: Int) {
+        let apps = filteredApps
+        guard let open = detailApp, let j = apps.firstIndex(where: { $0.helixId == open.helixId }) else { return }
+        let k = min(max(j + by, 0), apps.count - 1)
+        guard k != j else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        selectedID = apps[k].helixId
+        detailStartsInSettings = false
+        detailApp = apps[k]
+    }
+
     private func handleKey(_ key: HelixKey) {
         guard sharedModel.selectedTab == .library, sheetView == nil, !choosingIPA else { return }
+        // A card or panel is open: Helix's focus engine (HelixFocus) has the keys.
+        guard detailApp == nil, HelixFocus.shared.activeScope == nil else { return }
         let apps = filteredApps
-        if let open = detailApp {
-            switch key {
-            case .back: detailApp = nil; detailStartsInSettings = false
-            case .select: launchApp(open)
-            case .left, .right:
-                // Step to the neighbouring game without closing the card.
-                guard let j = apps.firstIndex(where: { $0.helixId == open.helixId }) else { return }
-                let k = key == .left ? max(j - 1, 0) : min(j + 1, apps.count - 1)
-                guard k != j else { return }
-                UISelectionFeedbackGenerator().selectionChanged()
-                selectedID = apps[k].helixId
-                detailStartsInSettings = false
-                detailApp = apps[k]
-            default: break
-            }
-            return
-        }
         guard !apps.isEmpty else { return }
         let i = apps.firstIndex { $0.helixId == selectedID } ?? 0
         switch key {
@@ -756,7 +754,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         case .right, .down: withAnimation(.snappy) { selectedID = apps[min(i + 1, apps.count - 1)].helixId }
         case .select: launchApp(apps[i])
         case .details: detailApp = apps[i]
-        case .back: break
+        default: break
         }
     }
 

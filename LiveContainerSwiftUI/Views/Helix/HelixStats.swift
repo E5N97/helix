@@ -174,6 +174,7 @@ struct HelixStorageSummary: View {
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture { shared.panel = .storage }
+        .helixFocusable("storage", .button { shared.panel = .storage })
         .overlay(alignment: .topTrailing) {
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4)).padding(.top, 8)
         }

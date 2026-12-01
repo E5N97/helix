@@ -49,6 +49,7 @@ struct HelixRootView: View {
                 .accessibilityHidden(sharedModel.selectedTab != .library)
             switch sharedModel.selectedTab {
             case .settings: helixPage { HelixSettingsView() }
+                .helixFocusScope("settings", onBack: { withAnimation(.snappy) { sharedModel.selectedTab = .library } })
             default: EmptyView()
             }
         }
@@ -70,8 +71,10 @@ struct HelixRootView: View {
                     case .repair: HelixRepairView()
                     case .usage: HelixUsageView()
                     case .jit: HelixJITSettingsView()
+                    case .controllers: HelixControllerTestView()
                     }
                 }
+                .helixFocusScope("panel", hints: panel != .controllers, onBack: { sharedModel.panel = nil })
                 .id(panel.id)
             }
         }
@@ -147,6 +150,10 @@ struct HelixRootView: View {
             }
         }
         .task {
+            HelixFocus.shared.start()
+#if targetEnvironment(simulator) && DEBUG
+            HelixDebugKeys.install()
+#endif
             closeDuplicatedWindow()
             checkLastLaunchError()
             // Let the Library draw first; checks and housekeeping can wait a moment.

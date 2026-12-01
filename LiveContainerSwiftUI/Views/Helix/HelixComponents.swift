@@ -208,6 +208,7 @@ struct HelixTopBar<Actions: View>: View {
                             .mask { Text("HELIX").font(.system(size: 15, weight: .heavy)).tracking(3) }
                     }
                     .shadow(color: Helix.cream.opacity(0.35), radius: 8)
+                HelixDeviceBadge().padding(.leading, 6)
                 Spacer()
                 actions
             }
@@ -785,6 +786,8 @@ struct HelixSlideCard: View {
     var onUpdate: (() -> Void)? = nil
     /// Downloads a newer version from your sources and installs it over this one.
     var onSourceUpdate: ((URL) -> Void)? = nil
+    /// Left / Right on a controller or keyboard: the previous or next game.
+    var onStep: ((Int) -> Void)? = nil
     @State private var drag: CGFloat = 0
     @State private var shown = false
     @State private var showSettings = false
@@ -836,6 +839,19 @@ struct HelixSlideCard: View {
             .frame(width: g.size.width, height: g.size.height)
         }
         .ignoresSafeArea(edges: [.vertical, .trailing])
+        .helixFocusScope("card", hints: false, onBack: close) { key in
+            switch key {
+            case .left, .right:
+                guard let onStep else { return false }
+                onStep(key == .left ? -1 : 1)
+                return true
+            case .select:
+                close(); onPlay()
+                return true
+            default:
+                return false
+            }
+        }
         .onAppear {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { shown = true }
             if startInSettings { showSettings = true }
@@ -931,6 +947,7 @@ struct HelixSlideCard: View {
         .background(Self.panelColor)
         .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.08)).frame(width: 1) }
         .shadow(color: .black.opacity(0.5), radius: 20, x: -6)
+        .helixFocusScope("cardSettings", hints: false, onBack: { showSettings = false })
     }
 
     private var mainPage: some View {
@@ -953,6 +970,7 @@ struct HelixSlideCard: View {
                     .buttonStyle(HelixPressStyle())
                     .foregroundStyle(Helix.ink)
                     .background(Helix.cream, in: Capsule())
+                    .helixFocusable("play", .button { close(); onPlay() })
                     Button(action: { showSettings = true }) {
                         Image(systemName: "gearshape.fill").font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white).frame(width: 46, height: 46)
@@ -960,6 +978,7 @@ struct HelixSlideCard: View {
                     }
                     .buttonStyle(HelixPressStyle())
                     .accessibilityLabel("App settings")
+                    .helixFocusable("appSettings", .button { showSettings = true })
                     if let onUpdate {
                         Button(action: onUpdate) {
                             Image(systemName: "arrow.down.app.fill").font(.system(size: 17, weight: .semibold))
@@ -968,6 +987,7 @@ struct HelixSlideCard: View {
                         }
                         .buttonStyle(HelixPressStyle())
                         .accessibilityLabel("Update with a new IPA")
+                        .helixFocusable("update", .button(onUpdate))
                     }
                 }
 
@@ -999,6 +1019,7 @@ struct HelixSlideCard: View {
                         .tint(Helix.cream)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 52)
+                    .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.helixOpenIn }, set: { app.helixOpenIn = $0 }))
                     Text(app.helixOpenIn.summary)
                         .font(.caption).foregroundStyle(.white.opacity(0.55))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1030,6 +1051,7 @@ struct HelixSlideCard: View {
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
+                        .helixFocusable("orientation", .cycling([LCOrientationLock.Disabled, .Landscape, .Portrait], get: { app.uiOrientationLock }, set: { app.uiOrientationLock = $0 }))
                     }
                     if app.uiContainers.count > 1 {
                         Divider().overlay(.white.opacity(0.08))
@@ -1045,6 +1067,7 @@ struct HelixSlideCard: View {
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
+                        .helixFocusable("container", .cycling(app.uiContainers.map(\.folderName), get: { app.uiSelectedContainer?.folderName ?? "" }, set: { name in app.uiSelectedContainer = app.uiContainers.first { $0.folderName == name } }))
                     }
                     if app.uiIsJITNeeded {
                         if HelixDebugger.isReady {
@@ -1058,6 +1081,7 @@ struct HelixSlideCard: View {
                                 .tint(Helix.cream)
                             }
                             .padding(.horizontal, 16).frame(minHeight: 52)
+                            .helixFocusable("jitVia", .cycling(HelixJITMethod.allCases, get: { app.jitMethod }, set: { app.jitMethod = $0 }))
                             if app.jitMethod == .builtIn {
                                 Divider().overlay(.white.opacity(0.08))
                                 HelixVPNRow()
@@ -1073,6 +1097,7 @@ struct HelixSlideCard: View {
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
+                        .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
                         if hasCustomScript {
@@ -1292,6 +1317,7 @@ struct HelixSlideCard: View {
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 52)
+        .helixFocusable("profile", .cycling(profiles.all.map(\.id), get: { profiles.selected(for: app)?.id ?? profiles.all.first?.id ?? "" }, set: { id in if let p = profiles.all.first(where: { $0.id == id }) { profiles.apply(p, to: app) } }))
         .alert("Save profile", isPresented: $namingProfile) {
             TextField("Name", text: $profileName)
             Button("Save") { profiles.saveCurrent(of: app, as: profileName) }
@@ -1341,6 +1367,7 @@ struct HelixSlideCard: View {
         Toggle(isOn: isOn) { Text(title).foregroundStyle(.white) }
             .tint(Helix.cream)
             .padding(.horizontal, 16).frame(minHeight: 52)
+            .helixFocusable("toggle." + title, .toggle(isOn))
     }
 
     private func makeSave(copy: Bool) {
@@ -1368,6 +1395,7 @@ struct HelixSlideCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .helixFocusable("action." + title, .button(action))
     }
 }
 

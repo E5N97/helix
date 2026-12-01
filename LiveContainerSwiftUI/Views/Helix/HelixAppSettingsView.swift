@@ -120,6 +120,7 @@ struct HelixAppSettingsView: View {
             
             Section {
                 Toggle("Helper process support", isOn: $model.uiHelperProcessesSupport)
+                    .helixFocusable("t.Helper process support", .toggle($model.uiHelperProcessesSupport))
                     .disabled(model.uiIs32bit)
                 if model.uiIsJITNeeded, !model.uiIs32bit {
                     HStack {
@@ -180,6 +181,7 @@ struct HelixAppSettingsView: View {
                 Toggle(isOn: $model.uiIsLocked) {
                     Text("lc.appSettings.lockApp".loc)
                 }
+                .helixFocusable("lock", .toggle($model.uiIsLocked))
                 .onChange(of: model.uiIsLocked, perform: { newValue in
                     Task { await model.setLocked(newLockState: newValue) }
                 })
@@ -188,6 +190,7 @@ struct HelixAppSettingsView: View {
                     Toggle(isOn: $model.uiIsHidden) {
                         Text("lc.appSettings.hideApp".loc)
                     }
+                    .helixFocusable("hide", .toggle($model.uiIsHidden))
                     .onChange(of: model.uiIsHidden, perform: { _ in
                         Task { await toggleHidden() }
                     })
@@ -265,20 +268,30 @@ struct HelixAppSettingsView: View {
             Section {
                 DisclosureGroup("Advanced") {
                     Toggle("Fix file picker", isOn: $model.uiFixFilePickerNew)
+                        .helixFocusable("t.Fix file picker", .toggle($model.uiFixFilePickerNew))
                     Toggle("Fix local notifications", isOn: $model.uiFixLocalNotification)
+                        .helixFocusable("t.Fix local notifications", .toggle($model.uiFixLocalNotification))
                     if #available(iOS 26.0, *) {
                         Toggle("Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
+                            .helixFocusable("t.Fix background tasks", .toggle($model.uiFixBackgroundTaskIdentifiers))
                     }
                     Toggle("Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
+                        .helixFocusable("t.Use Helix bundle ID", .toggle($model.uiUseLCBundleId))
                     Toggle("Hide Helix from the app", isOn: $model.uiHideLiveContainer)
+                        .helixFocusable("t.Hide Helix from the app", .toggle($model.uiHideLiveContainer))
                     Toggle("Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
+                        .helixFocusable("t.Don't inject TweakLoader", .toggle($model.uiDontInjectTweakLoader))
                         .disabled(model.uiTweakLoaderInjectFailed)
                     if model.uiDontInjectTweakLoader {
                         Toggle("Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
+                            .helixFocusable("t.Don't load TweakLoader", .toggle($model.uiDontLoadTweakLoader))
                     }
                     Toggle("Classic mode", isOn: $model.uiClassicMode)
+                        .helixFocusable("t.Classic mode", .toggle($model.uiClassicMode))
                     Toggle("Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
+                        .helixFocusable("t.Spoof SDK version", .toggle($model.uiSpoofSDKVersion))
                     Toggle("Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
+                        .helixFocusable("t.Symlink inbox (file picker)", .toggle($model.uiDoSymlinkInbox))
                     Button("Force re-sign") {
                         Task { await forceResign() }
                     }
