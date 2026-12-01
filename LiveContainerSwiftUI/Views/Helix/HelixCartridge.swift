@@ -44,7 +44,7 @@ struct HelixCartridge: View {
                     .resizable().scaledToFill()
                     .frame(width: label, height: label)
                     .clipped()
-                    .overlay { HelixLabelShine(active: selected) }
+                    .overlay { HelixSweep(active: selected) }
                 Text(app.helixName.uppercased())
                     .font(.system(size: max(9, width * 0.062), weight: .heavy))
                     .tracking(0.6)
@@ -101,36 +101,15 @@ struct HelixCartridge: View {
     }
 }
 
-/// A soft band of light that sweeps across the selected cartridge's label every few seconds.
-private struct HelixLabelShine: View {
-    let active: Bool
-
-    var body: some View {
-        GeometryReader { g in
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, .white.opacity(0.32), .clear],
-                                     startPoint: .leading, endPoint: .trailing))
-                .frame(width: g.size.width * 0.45, height: g.size.height * 1.8)
-                .rotationEffect(.degrees(18))
-                .phaseAnimator([false, true]) { band, crossed in
-                    band.offset(x: crossed ? g.size.width * 1.2 : -g.size.width * 0.75, y: -g.size.height * 0.4)
-                } animation: { crossed in
-                    crossed ? .easeInOut(duration: 1.1).delay(2.4) : nil
-                }
-        }
-        .opacity(active ? 1 : 0)
-        .clipped()
-        .allowsHitTesting(false)
-    }
-}
-
 /// The selected cartridge bobs gently, as if held up off the shelf.
 struct HelixCartridgeFloat: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
-        content.phaseAnimator([false, true]) { view, up in
-            view.offset(y: active ? (up ? -5 : 2) : 0)
+        // One phase when still, so nothing keeps redrawing.
+        let on = active && HelixThemeStore.shared.animates
+        content.phaseAnimator(on ? [false, true] : [false]) { view, up in
+            view.offset(y: on ? (up ? -5 : 2) : 0)
         } animation: { _ in
             .easeInOut(duration: 1.8)
         }

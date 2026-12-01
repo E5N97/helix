@@ -68,6 +68,7 @@ struct LCSettingsView: View {
                     HelixStorageSummary()
                 }
                 .listRowBackground(Helix.panel)
+                HelixThemeSection()
                 Section {
                     Button {
                         sharedModel.panel = .health

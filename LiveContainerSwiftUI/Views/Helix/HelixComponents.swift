@@ -12,10 +12,11 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 enum Helix {
-    static let cream = Color(red: 1.0, green: 0.94, blue: 0.84)
-    static let ink = Color(red: 0.05, green: 0.045, blue: 0.04)
+    // From the theme picked in Settings → Theme (HelixTheme.swift). Views that use these redraw when it changes.
+    static var cream: Color { HelixThemeStore.shared.current.accent }
+    static var ink: Color { HelixThemeStore.shared.current.ink }
     static let panel = Color.white.opacity(0.07)
-    static let ready = Color(red: 0.32, green: 0.85, blue: 0.5)
+    static var ready: Color { HelixThemeStore.shared.current.ready }
 
     static func caption(_ text: String) -> some View {
         Text(text.uppercased())
@@ -175,6 +176,7 @@ struct HelixSectionBar: View {
                             .font(.system(size: 15, weight: tab == item.0 ? .bold : .medium))
                             .foregroundStyle(tab == item.0 ? Helix.cream : .white.opacity(0.6))
                         Capsule().fill(tab == item.0 ? Helix.cream : .clear).frame(height: 2)
+                            .shadow(color: tab == item.0 ? Helix.cream.opacity(0.7) : .clear, radius: 5)
                             .matchedGeometryEffect(id: tab == item.0 ? "bar" : item.1, in: ns)
                     }
                     .fixedSize()
@@ -199,6 +201,11 @@ struct HelixTopBar<Actions: View>: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Text("HELIX").font(.system(size: 15, weight: .heavy)).tracking(3).foregroundStyle(Helix.cream)
+                    .overlay {
+                        HelixSweep(strength: 0.9, pause: 6)
+                            .mask { Text("HELIX").font(.system(size: 15, weight: .heavy)).tracking(3) }
+                    }
+                    .shadow(color: Helix.cream.opacity(0.35), radius: 8)
                 Spacer()
                 actions
             }
@@ -277,19 +284,28 @@ struct HelixBackdrop: View {
     }
 
     var body: some View {
-        let second = (hue + 0.12).truncatingRemainder(dividingBy: 1)
-        ZStack {
-            Helix.ink
-            RadialGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.5).opacity(0.75), .clear],
-                           center: .topTrailing, startRadius: 0, endRadius: 640)
-            RadialGradient(colors: [Color(hue: second, saturation: 0.55, brightness: 0.42).opacity(0.5), .clear],
-                           center: .bottomLeading, startRadius: 0, endRadius: 600)
-            RadialGradient(colors: [Color(red: 0.55, green: 0.38, blue: 0.2).opacity(0.22), .clear],
-                           center: .center, startRadius: 0, endRadius: 460)
+        let animates = HelixThemeStore.shared.animates
+        // With motion on, each light drifts on its own slow loop, so the background breathes without
+        // drawing the eye. 20 redraws a second is plenty for something this slow.
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !animates)) { context in
+            lights(at: animates ? context.date.timeIntervalSinceReferenceDate : 0)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.7), value: seed)
+    }
+
+    private func lights(at t: Double) -> some View {
+        let second = (hue + 0.12).truncatingRemainder(dividingBy: 1)
+        return ZStack {
+            Helix.ink
+            RadialGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.5).opacity(0.75), .clear],
+                           center: UnitPoint(x: 1 + 0.12 * sin(t / 9), y: 0.1 * cos(t / 11)), startRadius: 0, endRadius: 640)
+            RadialGradient(colors: [Color(hue: second, saturation: 0.55, brightness: 0.42).opacity(0.5), .clear],
+                           center: UnitPoint(x: 0.12 * cos(t / 10), y: 1 + 0.1 * sin(t / 8)), startRadius: 0, endRadius: 600)
+            RadialGradient(colors: [HelixThemeStore.shared.current.glow.opacity(0.24), .clear],
+                           center: UnitPoint(x: 0.5 + 0.18 * sin(t / 13), y: 0.5 + 0.14 * cos(t / 12)), startRadius: 0, endRadius: 460)
+        }
     }
 }
 
@@ -361,6 +377,8 @@ struct HelixHero: View {
                 .buttonStyle(HelixPressStyle())
                 .foregroundStyle(Helix.ink)
                 .background(Helix.cream, in: Capsule())
+                .overlay { HelixSweep(strength: 0.55, pause: 3.5).clipShape(Capsule()) }
+                .shadow(color: Helix.cream.opacity(0.35), radius: 14, y: 4)
                 .padding(.top, 4)
             }
             .padding(.horizontal, 18)
@@ -405,6 +423,7 @@ struct HelixTile: View {
                         }
                     }
                     .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app, size: 22).offset(x: -6, y: -6) }
+                    .shadow(color: isSelected ? Helix.cream.opacity(0.3) : .clear, radius: 12)
                 Text(app.helixName)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
@@ -417,7 +436,8 @@ struct HelixTile: View {
                 }
                 Capsule().fill(isSelected ? Helix.cream : .clear).frame(width: size, height: 2)
             }
-            .scaleEffect(isSelected ? 1.02 : 1)
+            .scaleEffect(isSelected ? 1.04 : 1)
+            .animation(.spring(response: 0.35, dampingFraction: 0.6), value: isSelected)
         }
         .buttonStyle(HelixPressStyle())
     }
@@ -640,6 +660,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     .padding(.horizontal, 34).frame(height: 50)
                     .foregroundStyle(Helix.ink)
                     .background(Helix.cream, in: Capsule())
+                    .overlay { HelixSweep(strength: 0.55, pause: 3.5).clipShape(Capsule()) }
+                    .shadow(color: Helix.cream.opacity(0.35), radius: 14, y: 4)
                 }
                 .buttonStyle(HelixPressStyle())
                 Button { onDetails(app) } label: {
