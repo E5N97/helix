@@ -81,7 +81,7 @@ struct HelixSettingsView: View {
                     HelixSettingsRow(icon: health.checks.isEmpty || health.overall.color == .green ? "checkmark.seal.fill" : "stethoscope",
                                      tint: .pink, title: "Setup and health", detail: health.summary) { sharedModel.panel = .health }
                     HelixSettingsRow(icon: "bolt.fill", tint: .yellow, title: "JIT",
-                                     detail: HelixDebugger.isReady ? "Built-in" : "Not set up") { sharedModel.panel = .jit }
+                                     detail: HelixVPNStatus.shared.settingsDetail) { sharedModel.panel = .jit }
                     HelixSettingsRow(icon: "memorychip.fill", tint: .blue, title: "Device and memory") { sharedModel.panel = .device }
                     HelixSettingsRow(icon: "battery.75percent", tint: .green, title: "Usage") { sharedModel.panel = .usage }
                 } header: {
@@ -330,6 +330,10 @@ struct HelixSettingsView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .scrollContentBackground(.hidden)
+        .task { await HelixVPNStatus.shared.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await HelixVPNStatus.shared.refresh() }
+        }
         .onAppear() {
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .settings, let link = sharedModel.deepLink else { return }

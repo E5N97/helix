@@ -1058,6 +1058,10 @@ struct HelixSlideCard: View {
                                 .tint(Helix.cream)
                             }
                             .padding(.horizontal, 16).frame(minHeight: 52)
+                            if app.jitMethod == .builtIn {
+                                Divider().overlay(.white.opacity(0.08))
+                                HelixVPNRow()
+                            }
                         }
                         Divider().overlay(.white.opacity(0.08))
                         HStack {

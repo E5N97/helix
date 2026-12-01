@@ -9,6 +9,7 @@
 
 import UIKit
 import WidgetKit
+import SwiftUI
 
 struct HelixWidgetSnapshot: Codable {
     struct Game: Codable {
@@ -22,6 +23,15 @@ struct HelixWidgetSnapshot: Codable {
     var updated: Date
     var games: [Game]
     var weekSeconds: Double
+    /// Seconds played on each of the last 7 days, oldest first; the last is today.
+    var days: [Double]? = nil
+    /// Days in a row with some play, up to today (or yesterday, if nothing yet today).
+    var streak: Int? = nil
+    /// When SideStore's signing runs out and Helix stops opening.
+    var signedUntil: Date? = nil
+    /// The Helix theme, as red, green, blue.
+    var accent: [Double]? = nil
+    var ink: [Double]? = nil
 }
 
 @MainActor
@@ -75,7 +85,11 @@ enum HelixWidgetData {
             try? FileManager.default.removeItem(at: folder.appendingPathComponent(f))
         }
 
-        let snapshot = HelixWidgetSnapshot(updated: Date(), games: games, weekSeconds: week.values.reduce(0, +))
+        let (days, streak) = Self.history(sessions)
+        let theme = HelixThemeStore.shared.current
+        let snapshot = HelixWidgetSnapshot(updated: Date(), games: games, weekSeconds: week.values.reduce(0, +),
+                                           days: days, streak: streak, signedUntil: HelixSigning.expiry,
+                                           accent: rgb(theme.accent), ink: rgb(theme.ink))
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         // Compare without the timestamp, so an unchanged library doesn't wake the widget.
@@ -86,6 +100,25 @@ enum HelixWidgetData {
         lastWritten = check
         try? data.write(to: folder.appendingPathComponent("snapshot.json"), options: .atomic)
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Play per day for the last week, and the current streak of days played.
+    private static func history(_ sessions: [HelixSession]) -> ([Double], Int) {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        var perDay: [Date: Double] = [:]
+        for s in sessions where s.seconds >= 60 { perDay[cal.startOfDay(for: s.start), default: 0] += s.seconds }
+        let days = (0..<7).map { i in perDay[cal.date(byAdding: .day, value: i - 6, to: today)!] ?? 0 }
+        var streak = 0
+        var day = perDay[today] == nil ? cal.date(byAdding: .day, value: -1, to: today)! : today
+        while perDay[day] != nil { streak += 1; day = cal.date(byAdding: .day, value: -1, to: day)! }
+        return (days, streak)
+    }
+
+    private static func rgb(_ color: Color) -> [Double] {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [r, g, b].map(Double.init)
     }
 
     /// Icons at widget size (the full 540 px ones are far bigger than a widget needs).

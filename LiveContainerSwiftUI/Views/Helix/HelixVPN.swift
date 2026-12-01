@@ -15,6 +15,7 @@ import Foundation
 import UIKit
 import Darwin
 import SwiftUI
+import Observation
 
 enum HelixVPN {
     /// The device's lockdown port, which answers through the VPN when it's on.
@@ -77,6 +78,71 @@ struct HelixVPNAlert: ViewModifier {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("\(app?.helixName ?? "This game") uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.")
+        }
+    }
+}
+
+/// The last known LocalDevVPN state, for Settings and the game card. nil until first checked.
+@MainActor @Observable
+final class HelixVPNStatus {
+    static let shared = HelixVPNStatus()
+    private(set) var connected: Bool?
+
+    func refresh() async {
+        guard HelixDebugger.isReady else { return }
+        set(await HelixVPN.isReachable())
+    }
+
+    func set(_ value: Bool) {
+        connected = value
+        NSLog("[Helix] LocalDevVPN check: %@", value ? "device answered" : "no answer")
+    }
+
+    /// "Built-in · VPN on", for the JIT row in Settings.
+    var settingsDetail: String {
+        guard HelixDebugger.isReady else { return "Not set up" }
+        switch connected {
+        case true?: return "Built-in · VPN on"
+        case false?: return "Built-in · VPN off"
+        case nil: return "Built-in"
+        }
+    }
+}
+
+extension Bool {
+    /// Passes a VPN check's result through, noting it in HelixVPNStatus on the way.
+    @MainActor func helixRecordVPN() -> Bool {
+        HelixVPNStatus.shared.set(self)
+        return self
+    }
+}
+
+/// A game card row for built-in JIT games: is LocalDevVPN on right now?
+struct HelixVPNRow: View {
+    private var status: HelixVPNStatus { .shared }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(status.connected == true ? Helix.ready : status.connected == false ? Color.orange : Color.white.opacity(0.3))
+                .frame(width: 9, height: 9)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("LocalDevVPN").foregroundStyle(.white)
+                Text(status.connected == true ? "Connected. JIT is ready to turn on."
+                     : status.connected == false ? "Off. Turn it on before you play."
+                     : "Checking…")
+                    .font(.caption).foregroundStyle(.white.opacity(0.55))
+            }
+            Spacer()
+            if status.connected == false {
+                Button("Open") { HelixVPN.open() }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Helix.cream)
+            }
+        }
+        .padding(.horizontal, 16).frame(minHeight: 52)
+        .task { await status.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await status.refresh() }
         }
     }
 }

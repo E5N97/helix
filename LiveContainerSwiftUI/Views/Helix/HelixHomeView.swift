@@ -862,7 +862,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 sharedModel.pendingIssue = issue
                 return
             }
-            if !skipVPNCheck, app.helixUsesBuiltInJIT, !(await HelixVPN.isReachable()) {
+            if !skipVPNCheck, app.helixUsesBuiltInJIT, !(await HelixVPN.isReachable()).helixRecordVPN() {
                 // JIT would time out inside the game: say so here, while it's easy to fix.
                 HelixLaunchLog.shared.markLastFailed("LocalDevVPN not connected")
                 vpnOffer = app

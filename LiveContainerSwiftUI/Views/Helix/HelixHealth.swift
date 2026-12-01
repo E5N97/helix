@@ -489,7 +489,7 @@ final class HelixHealth: ObservableObject {
         // 4. JIT provider
         let stik = UIApplication.shared.canOpenURL(URL(string: "stikjit://")!)
         if HelixDebugger.isReady {
-            let vpn = await HelixVPN.isReachable()
+            let vpn = (await HelixVPN.isReachable()).helixRecordVPN()
             list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
                                    detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. "
                                        + (vpn ? "LocalDevVPN is connected right now." : "LocalDevVPN is off right now; turn it on before playing games that use JIT."),
