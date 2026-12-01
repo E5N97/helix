@@ -73,7 +73,7 @@ struct HelixBuiltInJITCard: View {
                         Text("JIT couldn't start").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
                         Text(message).font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
                         Button("OK") { jit.dismissFailure() }
-                            .buttonStyle(.plain)
+                            .buttonStyle(HelixPlainStyle())
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(Helix.ink)
                             .padding(.horizontal, 22).frame(height: 40)
                             .background(Helix.cream, in: Capsule())

@@ -43,7 +43,16 @@ enum HelixSafe {
     }
 }
 
-struct HelixPressStyle: ButtonStyle {
+/// Helix's springy press, and reachable with a controller or keyboard inside a focus scope.
+struct HelixPressStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HelixAutoFocus(content: Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                        .buttonStyle(HelixPressVisual()),
+                       kind: .button(configuration.trigger))
+    }
+}
+
+private struct HelixPressVisual: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
@@ -188,7 +197,7 @@ struct HelixSectionBar: View {
                     .contentShape(Rectangle())
                     .padding(.vertical, -10).padding(.horizontal, -8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HelixPlainStyle())
             }
             Spacer(minLength: 0)
         }
@@ -501,7 +510,7 @@ struct HelixShelfView<Menu: View>: View {
                 .padding(.horizontal, 18)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(HelixPlainStyle())
             .accessibilityLabel("\(title), \(apps.count) apps, \(collapsed ? "collapsed" : "expanded")")
             if !collapsed {
             ScrollViewReader { proxy in
@@ -1247,8 +1256,8 @@ struct HelixSlideCard: View {
             Button("Add") { HelixCollections.set(collectionName, for: app) }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app) }
-        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app) }
+        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app).helixFocusScope("sheet", onBack: { showLaunchOptions = false }) }
+        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app).helixFocusScope("sheet", onBack: { showSnapshots = false }) }
         .sheet(isPresented: $showLog) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -1264,6 +1273,7 @@ struct HelixSlideCard: View {
             }
             .background(Self.panelColor.ignoresSafeArea())
             .presentationDetents([.medium, .large])
+            .helixFocusScope("sheet", onBack: { showLog = false })
         }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("OK", role: .cancel) {}
@@ -1394,7 +1404,7 @@ struct HelixSlideCard: View {
             .padding(.horizontal, 16).frame(minHeight: 52)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HelixPlainStyle())
         .helixFocusable("action." + title, .button(action))
     }
 }

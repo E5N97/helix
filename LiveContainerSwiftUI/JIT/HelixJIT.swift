@@ -213,13 +213,13 @@ struct HelixJITCard: View {
                     HStack(spacing: 10) {
                         if session.phase == .waiting {
                             Button("Launch now") { session.launchNow() }
-                                .buttonStyle(.plain)
+                                .buttonStyle(HelixPlainStyle())
                                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Helix.ink)
                                 .padding(.horizontal, 18).frame(height: 40)
                                 .background(Helix.cream, in: Capsule())
                         }
                         Button(isFailure ? "OK" : "Cancel") { session.cancel() }
-                            .buttonStyle(.plain)
+                            .buttonStyle(HelixPlainStyle())
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                             .padding(.horizontal, 18).frame(height: 40)
                             .background(.white.opacity(0.12), in: Capsule())

@@ -62,7 +62,7 @@ struct HelixMultitaskSettingsView: View {
                                 .padding(.horizontal, 16).frame(minHeight: 62)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(HelixPlainStyle())
                         }
                     }
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.06)))

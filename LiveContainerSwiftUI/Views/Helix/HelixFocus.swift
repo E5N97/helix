@@ -77,11 +77,17 @@ final class HelixFocus {
         scopes.append(scope)
         focused = nil
         activeScope = scopes.last?.id
+#if DEBUG
+        NSLog("[HelixFocus] scopes: %@", scopes.map(\.name).joined(separator: " > "))
+#endif
     }
 
     func popScope(_ id: String) {
         scopes.removeAll { $0.id == id }
         activeScope = scopes.last?.id
+#if DEBUG
+        NSLog("[HelixFocus] scopes: %@", scopes.map(\.name).joined(separator: " > "))
+#endif
         if let f = focused, items[f]?.scope == id { focused = nil }
         for (key, item) in items where item.scope == id { items[key] = nil; scrollViews[key] = nil }
         remembered[id] = nil
@@ -113,8 +119,8 @@ final class HelixFocus {
         if focused == id { focused = nil }
     }
 
-    fileprivate func setScrollView(_ id: String, _ view: UIScrollView?) {
-        scrollViews[id] = WeakScroll(view: view)
+    fileprivate func setScrollView(_ id: String, _ view: UIScrollView?, anchor: UIView) {
+        scrollViews[id] = WeakScroll(view: view, anchor: anchor)
     }
 
     // MARK: Input
@@ -179,7 +185,8 @@ final class HelixFocus {
 
     private func back(_ scope: Scope) {
         // A page pushed inside a panel (a game in Storage) goes back first.
-        if let id = focused, let nav = scrollViews[id]?.view?.helixNavigationController, nav.viewControllers.count > 1 {
+        let anchorID = focused ?? items.first { $0.value.scope == scope.id && $0.value.visible }?.key
+        if let id = anchorID, let nav = scrollViews[id]?.anchor?.helixNavigationController, nav.viewControllers.count > 1 {
             nav.popViewController(animated: true)
             focused = nil
             return
@@ -261,7 +268,7 @@ final class HelixFocus {
     }
 }
 
-private struct WeakScroll { weak var view: UIScrollView? }
+private struct WeakScroll { weak var view: UIScrollView?; weak var anchor: UIView? }
 
 private extension UIView {
     var helixNavigationController: UINavigationController? {
@@ -304,6 +311,11 @@ private struct HelixFocusableModifier: ViewModifier {
     @Environment(\.helixFocusScope) private var scope
 
     func body(content: Content) -> some View {
+        // Outside any scope (the Library has its own navigation): nothing to do.
+        if scope == HelixFocusScopeKey.defaultValue { content } else { registered(content) }
+    }
+
+    @ViewBuilder private func registered(_ content: Content) -> some View {
         let fullID = scope + "/" + id
         let focus = HelixFocus.shared
         let on = focus.showing && focus.focused == fullID
@@ -324,6 +336,7 @@ private struct HelixFocusableModifier: ViewModifier {
                     .allowsHitTesting(false)
             }
             .scaleEffect(on ? 1.015 : 1)
+            .environment(\.helixFocusManaged, true)
     }
 }
 
@@ -339,6 +352,9 @@ private struct HelixFocusScopeModifier: ViewModifier {
         let scopeID = id + "#" + token
         content
             .environment(\.helixFocusScope, scopeID)
+            .environment(\.helixFocusManaged, false)
+            .buttonStyle(HelixFocusButtonStyle())
+            .toggleStyle(HelixFocusToggleStyle())
             .onAppear { HelixFocus.shared.pushScope(.init(id: scopeID, name: id, onBack: onBack, other: other)) }
             .onDisappear { HelixFocus.shared.popScope(scopeID) }
             .overlay(alignment: .bottom) {
@@ -367,7 +383,8 @@ private struct HelixScrollFinder: UIViewRepresentable {
             while let s = v, !(s is UIScrollView) { v = s.superview }
             let found = v as? UIScrollView
             let id = id
-            MainActor.assumeIsolated { HelixFocus.shared.setScrollView(id, found) }
+            let me = self
+            MainActor.assumeIsolated { HelixFocus.shared.setScrollView(id, found, anchor: me) }
         }
     }
 }
@@ -422,5 +439,69 @@ extension HelixFocusKind {
             set(all[(i + by + all.count) % all.count])
         }
         return .choice(next: { step(1) }, previous: { step(-1) })
+    }
+}
+
+// MARK: - Automatic focus for buttons and toggles
+
+private struct HelixFocusManagedKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Set inside a control that already called .helixFocusable, so the buttons it's built from don't register again.
+    var helixFocusManaged: Bool {
+        get { self[HelixFocusManagedKey.self] }
+        set { self[HelixFocusManagedKey.self] = newValue }
+    }
+}
+
+/// Registers a button or toggle with the focus engine on its own, when it sits inside a focus scope
+/// and nothing around it registered already. Outside a scope (the Library) it costs nothing.
+struct HelixAutoFocus<Content: View>: View {
+    let content: Content
+    let kind: HelixFocusKind
+    @Environment(\.helixFocusScope) private var scope
+    @Environment(\.helixFocusManaged) private var managed
+    @State private var token = "auto." + UUID().uuidString
+
+    var body: some View {
+        if scope == HelixFocusScopeKey.defaultValue || managed {
+            content
+        } else {
+            content.helixFocusable(token, kind)
+        }
+    }
+}
+
+/// The default look for buttons inside a focus scope, plus focus.
+struct HelixFocusButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HelixAutoFocus(content: Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                        .buttonStyle(.automatic),
+                       kind: .button(configuration.trigger))
+    }
+}
+
+/// .plain, plus focus.
+struct HelixPlainStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HelixAutoFocus(content: Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                        .buttonStyle(.plain),
+                       kind: .button(configuration.trigger))
+    }
+}
+
+/// .borderless, plus focus.
+struct HelixBorderlessStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HelixAutoFocus(content: Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                        .buttonStyle(.borderless),
+                       kind: .button(configuration.trigger))
+    }
+}
+
+/// The default switch inside a focus scope, plus focus.
+struct HelixFocusToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HelixAutoFocus(content: Toggle(configuration).toggleStyle(.automatic), kind: .toggle(configuration.$isOn))
     }
 }

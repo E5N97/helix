@@ -30,6 +30,7 @@ struct HelixStorageView: View {
             if let open {
                 HelixStorageDetail(item: open, back: { withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { self.open = nil } },
                                    removed: { Task { try? await Task.sleep(for: .milliseconds(900)); await refresh() }; withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { self.open = nil } })
+                    .helixFocusScope("page", onBack: { withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { self.open = nil } })
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             } else {
                 list.transition(.move(edge: .leading).combined(with: .opacity))

@@ -139,7 +139,7 @@ struct HelixAppSettingsView: View {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundColor(.gray)
                             }
-                            .buttonStyle(BorderlessButtonStyle())
+                            .buttonStyle(HelixBorderlessStyle())
                         } else {
                             Text("No file selected")
                                 .foregroundColor(.gray)
@@ -375,6 +375,7 @@ struct HelixAppSettingsView: View {
         }
         .sheet(isPresented: $selectUnusedContainerSheetShow) {
             LCSelectContainerView(isPresent: $selectUnusedContainerSheetShow, delegate: self)
+                .helixFocusScope("sheet", onBack: { selectUnusedContainerSheetShow = false })
         }
         .fileImporter(isPresented: $choosingStorage, allowedContentTypes: [.folder]) { result in
             Task { await importDataStorage(result: result) }

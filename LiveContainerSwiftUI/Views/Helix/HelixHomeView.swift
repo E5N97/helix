@@ -267,13 +267,13 @@ struct HelixHomeView : View, LCAppModelDelegate {
             SafariView(url: $safariViewURL)
         }
         .sheet(isPresented: Binding(get: { sheetView != nil }, set: { if !$0 { sheetView = nil } })) {
-            NavigationStack { sheetView }.preferredColorScheme(.dark)
+            NavigationStack { sheetView }.preferredColorScheme(.dark).helixFocusScope("sheet", onBack: { sheetView = nil })
         }
         .sheet(isPresented: $helpPresent) {
-            LCHelpView(isPresent: $helpPresent)
+            LCHelpView(isPresent: $helpPresent).helixFocusScope("sheet", onBack: { helpPresent = false })
         }
         .sheet(isPresented: $customSortViewPresent) {
-            LCCustomSortView()
+            LCCustomSortView().helixFocusScope("sheet", onBack: { customSortViewPresent = false })
         }
         .onAppear() {
             HelixUpdates.shared.check()
@@ -613,7 +613,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                         Button { searchContext.query = "" } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.5))
                         }
-                        .buttonStyle(.plain).accessibilityLabel("Clear search")
+                        .buttonStyle(HelixPlainStyle()).accessibilityLabel("Clear search")
                     }
                 }
                 .padding(.horizontal, 14).frame(height: 38)

@@ -205,7 +205,7 @@ struct HelixSaveHistoryView: View {
                         Button { try? FileManager.default.removeItem(at: e.id); reload() } label: {
                             Image(systemName: "trash").foregroundStyle(.white.opacity(0.6))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(HelixPlainStyle())
                         Button("Restore") { pending = e }
                             .font(.system(size: 13, weight: .semibold)).foregroundStyle(Helix.ink)
                             .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
@@ -355,7 +355,7 @@ struct HelixSaveHistorySettingsView: View {
                                 }
                                 .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(HelixPlainStyle())
                         }
                     }
                     .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -370,7 +370,7 @@ struct HelixSaveHistorySettingsView: View {
             .padding(.horizontal, 22).padding(.bottom, 40)
         }
         .sheet(item: Binding(get: { openApp.map(HelixAppRef.init) }, set: { openApp = $0?.app }), onDismiss: { tick += 1 }) { ref in
-            HelixSaveHistoryView(app: ref.app)
+            HelixSaveHistoryView(app: ref.app).helixFocusScope("sheet", onBack: { openApp = nil })
         }
         .alert("Delete every copy?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) {
@@ -413,6 +413,7 @@ struct HelixLaunchOptionsView: View {
                             Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code)
                         }
                     }
+                    .helixFocusable("language", .cycling([""] + languages, get: { language }, set: { language = $0 }))
                 } footer: { Text("Start the app in one of the languages it includes, whatever your iPhone is set to.") }
                 Section {
                     TextField("-fullscreen -width 1920", text: $args, axis: .vertical)
