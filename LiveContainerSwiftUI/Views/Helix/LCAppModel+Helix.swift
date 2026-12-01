@@ -99,6 +99,11 @@ extension LCAppModel {
 
     /// Built-in JIT: the game launches full screen as usual and Helix's helper attaches as the
     /// debugger. Returns whether built-in JIT is used, or nil if the launch should stop.
+    /// This launch will turn on JIT with Helix's built-in debugger, so it needs LocalDevVPN.
+    var helixUsesBuiltInJIT: Bool {
+        (appInfo.isJITNeeded || appInfo.is32bit) && HelixDebugger.isReady && jitMethod == .builtIn
+    }
+
     func helixPrepareBuiltInJIT(jitNeeded: Bool) async -> Bool? {
         guard jitNeeded && HelixDebugger.isReady && jitMethod == .builtIn else { return false }
         guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {

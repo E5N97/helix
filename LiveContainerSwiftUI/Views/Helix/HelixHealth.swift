@@ -35,7 +35,7 @@ enum HelixStatus {
 
 /// What the "Fix" button does. Most problems can only be fixed in SideStore, so most fixes take you there or explain how.
 enum HelixFix {
-    case importCertificate, setUpJIT, getStikDebug, openSideStore
+    case importCertificate, setUpJIT, getStikDebug, openSideStore, openLocalDevVPN
 
     var title: String {
         switch self {
@@ -43,6 +43,7 @@ enum HelixFix {
         case .setUpJIT: "Set up JIT"
         case .getStikDebug: "Get StikDebug"
         case .openSideStore: "Open SideStore"
+        case .openLocalDevVPN: "Open LocalDevVPN"
         }
     }
 
@@ -57,6 +58,8 @@ enum HelixFix {
             UIApplication.shared.open(URL(string: "https://github.com/StikDebug/StikDebug")!)
         case .openSideStore:
             UIApplication.shared.open(URL(string: "sidestore://")!)
+        case .openLocalDevVPN:
+            HelixVPN.open()
         }
     }
 }
@@ -486,8 +489,11 @@ final class HelixHealth: ObservableObject {
         // 4. JIT provider
         let stik = UIApplication.shared.canOpenURL(URL(string: "stikjit://")!)
         if HelixDebugger.isReady {
+            let vpn = await HelixVPN.isReachable()
             list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
-                                   detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected.", fix: nil))
+                                   detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. "
+                                       + (vpn ? "LocalDevVPN is connected right now." : "LocalDevVPN is off right now; turn it on before playing games that use JIT."),
+                                   fix: vpn ? nil : .openLocalDevVPN))
         } else if !stik {
             list.append(HelixCheck(id: "jit", title: "JIT", status: .warn,
                                    detail: "Not set up. You only need it for apps that use JIT, such as emulators. Import a pairing file or pair this device in Settings → JIT.",

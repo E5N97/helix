@@ -41,6 +41,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     // ipa choosing stuff
     @State var choosingIPA = false
     @State private var safeOffer: LCAppModel?
+    @State private var vpnOffer: LCAppModel?
     @State private var collectionText = ""
     @State private var collectionForApp: LCAppModel?
     @State var errorShow = false
@@ -416,6 +417,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } message: {
             Text("It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.")
         }
+        .modifier(HelixVPNAlert(app: $vpnOffer) { launchApp($0, skipSafeCheck: true, skipVPNCheck: true) })
         .task { HelixStartup.libraryAppeared(); await installFromInbox() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await installFromInbox() } }
@@ -827,10 +829,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
     }
 
-    func launchApp(_ app: LCAppModel, skipSafeCheck: Bool = false) {
+    func launchApp(_ app: LCAppModel, skipSafeCheck: Bool = false, skipVPNCheck: Bool = false) {
         // However Play was pressed, the cartridge drops and clicks first; then this runs again for real.
         if !HelixLaunchDrop.shared.takeClearance(app.helixId) {
-            HelixLaunchDrop.shared.drop(app.helixId) { launchApp(app, skipSafeCheck: skipSafeCheck) }
+            HelixLaunchDrop.shared.drop(app.helixId) { launchApp(app, skipSafeCheck: skipSafeCheck, skipVPNCheck: skipVPNCheck) }
             return
         }
         if let folder = app.uiSelectedContainer?.folderName, MultitaskManager.isUsing(container: folder) {
@@ -858,6 +860,12 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 // A known problem: explain it now instead of failing inside the app.
                 HelixLaunchLog.shared.markLastFailed(issue.raw)
                 sharedModel.pendingIssue = issue
+                return
+            }
+            if !skipVPNCheck, app.helixUsesBuiltInJIT, !(await HelixVPN.isReachable()) {
+                // JIT would time out inside the game: say so here, while it's easy to fix.
+                HelixLaunchLog.shared.markLastFailed("LocalDevVPN not connected")
+                vpnOffer = app
                 return
             }
             do {
