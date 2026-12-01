@@ -21,86 +21,34 @@ struct LCTabView: View {
 
     let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
     
-    private func helixPage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ZStack(alignment: .top) {
-            content()
-                .contentMargins(.top, 128, for: .scrollContent)
-                .ignoresSafeArea(edges: .top)
-            HelixTopBar(tab: $sharedModel.selectedTab) { EmptyView() }
-                .padding(.bottom, 16)
-                .background {
-                    // Content scrolls under the header, so it needs a soft backing to read.
-                    LinearGradient(stops: [.init(color: Helix.ink.opacity(0.92), location: 0), .init(color: Helix.ink.opacity(0.7), location: 0.75),
-                                           .init(color: Helix.ink.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
-                }
-        }
-        .background(Helix.ink.ignoresSafeArea())
-        .transition(.opacity)
-    }
-
     var body: some View {
-        ZStack {
-            // Library stays alive: it owns installs, deep links and JIT prompts.
-            HelixHomeView()
-                .opacity(sharedModel.selectedTab == .library ? 1 : 0)
-                .allowsHitTesting(sharedModel.selectedTab == .library)
-                .accessibilityHidden(sharedModel.selectedTab != .library)
-            switch sharedModel.selectedTab {
-            case .settings: helixPage { LCSettingsView() }
-            default: EmptyView()
-            }
-        }
-        .background(Helix.ink.ignoresSafeArea())
-        .overlay {
-            if let panel = sharedModel.panel {
-                HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? "Library" : "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
-                    switch panel {
-                    case .storage: LCStorageManagementView()
-                    case .data: LCDataManagementView()
-                    case .legal: HelixLegalView()
-                    case .diagnose: LCJITLessDiagnoseView()
-                    case .multitask: LCMultitaskSettingView()
-                    case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
-                    case .health: HelixHealthView()
-                    case .device: HelixDeviceView()
-                    case .backups: HelixSaveHistorySettingsView()
-                    case .welcome: HelixWelcomeView()
-                    case .repair: HelixRepairView()
-                    case .usage: HelixUsageView()
-                    case .jit: HelixJITSettingsView()
+        TabView(selection: $sharedModel.selectedTab) {
+            if DataManager.shared.model.multiLCStatus != 2 {
+                LCSourcesView()
+                    .tabItem {
+                        Label("lc.tabView.sources".loc, systemImage: "books.vertical")
                     }
+                    .tag(LCTabIdentifier.sources)
+            }
+            LCAppListView()
+                .tabItem {
+                    Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
                 }
-                .id(panel.id)
+                .tag(LCTabIdentifier.apps)
+            if DataManager.shared.model.multiLCStatus != 2 {
+                LCTweaksView()
+                    .tabItem{
+                        Label("lc.tabView.tweaks".loc, systemImage: "wrench.and.screwdriver")
+                    }
+                    .tag(LCTabIdentifier.tweaks)
             }
-        }
-        .alert(sharedModel.pendingIssue?.title ?? "", isPresented: Binding(
-            get: { sharedModel.pendingIssue != nil },
-            set: { if !$0 { sharedModel.pendingIssue = nil } }
-        )) {
-            if let fix = sharedModel.pendingIssue?.fix {
-                Button(fix.title) { fix.perform() }
-            }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(sharedModel.pendingIssue?.advice ?? "")
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: false)
-                Task {
-                    await HelixHealth.shared.run()
-                    if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
-                    await HelixResign.runIfNeeded()
+            
+            LCSettingsView()
+                .tabItem {
+                    Label("lc.tabView.settings".loc, systemImage: "gearshape.fill")
                 }
-            }
+                .tag(LCTabIdentifier.settings)
         }
-        .overlay { HelixJITCard() }
-        .overlay { HelixBuiltInJITCard() }
-        .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)
-        .preferredColorScheme(.dark)
-        .tint(Helix.cream)
         .downloadAlert(helper: downloadHelper)
         .environmentObject(downloadHelper)
         .alert("lc.common.error".loc, isPresented: $errorShow){
@@ -149,26 +97,10 @@ struct LCTabView: View {
         .task {
             closeDuplicatedWindow()
             checkLastLaunchError()
-            // Let the Library draw first; checks and housekeeping can wait a moment.
-            try? await Task.sleep(for: .milliseconds(800))
-            if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
-            await HelixHealth.shared.run()
-            HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: true)
-            if !UserDefaults.standard.bool(forKey: "helix.welcomeShown") {
-                // First run: the three-step guide.
-                UserDefaults.standard.set(true, forKey: "helix.welcomeShown")
-                sharedModel.panel = .welcome
-            } else if !UserDefaults.standard.bool(forKey: "helix.setupShown"), HelixHealth.shared.overall == .fail {
-                // First time something is wrong: open the setup assistant once.
-                UserDefaults.standard.set(true, forKey: "helix.setupShown")
-                sharedModel.panel = .health
-            }
             checkTeamId()
             checkAndSaveBundleId()
             checkGetTaskAllow()
             checkPrivateContainerBookmark()
-            try? await Task.sleep(for: .seconds(3))
-            await HelixResign.runIfNeeded()
         }
         .onReceive(pub) { out in
             if let scene1 = sceneDelegate.window?.windowScene, let scene2 = out.object as? UIWindowScene, scene1 == scene2 {
@@ -185,11 +117,11 @@ struct LCTabView: View {
     func dispatchURL(url: URL) {
         repeat {
             if url.isFileURL {
-                sharedModel.selectedTab = .library
+                sharedModel.selectedTab = .apps
                 break
             }
             if url.scheme?.lowercased() == "sidestore" {
-                sharedModel.selectedTab = .library
+                sharedModel.selectedTab = .apps
                 break
             }
             
@@ -199,7 +131,7 @@ struct LCTabView: View {
             
             switch host {
             case "livecontainer-launch", "install", "open-web-page", "open-url":
-                sharedModel.selectedTab = .library
+                sharedModel.selectedTab = .apps
             case "certificate":
                 sharedModel.selectedTab = .settings
             case "source":
@@ -236,13 +168,6 @@ struct LCTabView: View {
             return
         }
         UserDefaults.standard.removeObject(forKey: "error")
-        HelixLaunchLog.shared.recordLateError(errorStr)
-        let issue = HelixExplain.issue(for: errorStr)
-        if issue.title != "The app couldn't open" {
-            // A problem Helix understands: explain it and offer the fix instead of the raw crash text.
-            sharedModel.pendingIssue = issue
-            return
-        }
         errorInfo = errorStr
         crashReportShow = true
     }
@@ -252,7 +177,20 @@ struct LCTabView: View {
     }
     
     func checkTeamId() {
-        if UserDefaults.standard.string(forKey: "LCCertificateTeamId") != nil {
+        if let certificateTeamId = UserDefaults.standard.string(forKey: "LCCertificateTeamId") {
+            if DataManager.shared.model.multiLCStatus != 2 {
+                return
+            }
+            
+            guard let primaryLCTeamId = Bundle.main.infoDictionary?["PrimaryLiveContainerTeamId"] as? String else {
+                print("Unable to find PrimaryLiveContainerTeamId")
+                return
+            }
+            if certificateTeamId != primaryLCTeamId {
+                errorInfo = "lc.settings.multiLC.teamIdMismatch".loc
+                errorShow = true
+                return
+            }
             return
         }
         
@@ -261,13 +199,26 @@ struct LCTabView: View {
             return
         }
         
+        if DataManager.shared.model.multiLCStatus == 2 {
+            guard let primaryLCTeamId = Bundle.main.infoDictionary?["PrimaryLiveContainerTeamId"] as? String else {
+                print("Unable to find PrimaryLiveContainerTeamId")
+                return
+            }
+            if currentTeamId != primaryLCTeamId {
+                errorInfo = "lc.settings.multiLC.teamIdMismatch".loc
+                errorShow = true
+                return
+            }
+        }
         UserDefaults.standard.set(currentTeamId, forKey: "LCCertificateTeamId")
     }
     
     func checkAndSaveBundleId() {
-#if targetEnvironment(simulator)
-        return
-#endif
+        if DataManager.shared.model.multiLCStatus == 2 {
+            let scheme = UserDefaults.lcAppUrlScheme() ?? ""
+            LCUtils.appGroupUserDefault.set(Bundle.main.bundleIdentifier, forKey: "LCBundleID.\(scheme)")
+        }
+        
         if UserDefaults.standard.bool(forKey: "LCBundleIdChecked") {
             return
         }
@@ -297,9 +248,6 @@ struct LCTabView: View {
     }
     
     func checkGetTaskAllow() {
-#if targetEnvironment(simulator)
-        return
-#endif
         let task = SecTaskCreateFromSelf(nil)
         guard let value = SecTaskCopyValueForEntitlement(task, "get-task-allow" as CFString, nil), (value.takeRetainedValue() as? NSNumber)?.boolValue ?? false else {
             errorInfo = "lc.settings.notDevCert".loc
@@ -309,6 +257,9 @@ struct LCTabView: View {
     }
     
     func checkPrivateContainerBookmark() {
+        if sharedModel.multiLCStatus == 2 {
+            return
+        }
         if LCUtils.appGroupUserDefault.object(forKey: "LCLaunchExtensionPrivateDocBookmark") != nil {
             return
         }

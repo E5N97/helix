@@ -9,6 +9,29 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
+enum JITEnablerType : Int, CaseIterable, Identifiable {
+    var id: Int { rawValue }
+    case SideJITServer = 0
+    case StikJIT = 1
+    case JITStreamerEBLegacy = 2
+    case StikJITLC = 3
+    case SideStore = 4
+    case StosDebug = 5
+    case StosDebugLC = 6
+    
+    var displayName: String {
+        switch self {
+        case .StikJIT: "StikDebug"
+        case .StikJITLC: "StikDebug (Another LiveContainer/Multitask)"
+        case .StosDebug: "StosDebug"
+        case .StosDebugLC: "StosDebug (Another LiveContainer/Multitask)"
+        case .SideStore: "SideStore"
+        case .JITStreamerEBLegacy: "JitStreamer-EB (Relaunch)"
+        case .SideJITServer: "SideJITServer/JITStreamer 2.0"
+        }
+    }
+}
+
 struct LCSettingsView: View {
     @State var errorShow = false
     @State var errorInfo = ""
@@ -31,6 +54,9 @@ struct LCSettingsView: View {
     @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) var dynamicColors = true
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) var darkModeIcon = false
     
+    @AppStorage("LCSideJITServerAddress", store: LCUtils.appGroupUserDefault) var sideJITServerAddress : String = ""
+    @AppStorage("LCDeviceUDID", store: LCUtils.appGroupUserDefault) var deviceUDID: String = ""
+    @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) var JITEnabler: JITEnablerType = .SideJITServer
     
     @State var store : Store = .Unknown
     
@@ -53,134 +79,10 @@ struct LCSettingsView: View {
         _store = State(initialValue: LCUtils.store())
     }
     
-    @State private var showTweaks = false
-    @ObservedObject private var health = HelixHealth.shared
-    @State private var expiryReminders = HelixSigning.remindersOn
-    @State private var autoGroups = HelixCategories.enabled
-    @State private var recordUsage = HelixUsageStore.enabled
-    @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
-    @AppStorage("helix.autoBackup") private var autoBackup = true
-
     var body: some View {
         NavigationView {
             Form {
-                Section {
-                    HelixStorageSummary()
-                }
-                .listRowBackground(Helix.panel)
-                HelixThemeSection()
-                Section {
-                    Button {
-                        sharedModel.panel = .health
-                    } label: {
-                        HStack {
-                            HStack(spacing: 12) {
-                                Image(systemName: "stethoscope")
-                                Text("Setup and health").lineLimit(1)
-                            }
-                            .layoutPriority(1)
-                            Spacer(minLength: 8)
-                            Circle().fill(health.checks.isEmpty ? .gray : health.overall.color).frame(width: 9, height: 9)
-                            Text(health.summary).foregroundStyle(.secondary).font(.footnote).lineLimit(1).minimumScaleFactor(0.7).truncationMode(.tail)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .device
-                    } label: {
-                        HStack {
-                            Label("Device and memory", systemImage: "memorychip")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .backups
-                    } label: {
-                        HStack {
-                            Label("Save history", systemImage: "clock.arrow.circlepath")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .jit
-                    } label: {
-                        HStack {
-                            Label("JIT", systemImage: "bolt")
-                            Spacer()
-                            Text(HelixDebugger.isReady ? "Built-in" : "Not set up").foregroundStyle(.secondary).font(.footnote)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .usage
-                    } label: {
-                        HStack {
-                            Label("Usage", systemImage: "battery.75percent")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .repair
-                    } label: {
-                        HStack {
-                            Label("Library repair", systemImage: "wrench.and.screwdriver")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Button {
-                        sharedModel.panel = .welcome
-                    } label: {
-                        HStack {
-                            Label("Setup guide", systemImage: "list.number")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                    if let days = HelixSigning.daysLeft, days <= 2 {
-                        Button {
-                            HelixFix.openSideStore.perform()
-                        } label: {
-                            Label("Refresh Helix in SideStore", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                    }
-                    Toggle("Record battery and heat while apps run", isOn: $recordUsage)
-                        .onChange(of: recordUsage) { _, on in HelixUsageStore.enabled = on }
-                    Toggle("Sort apps into groups automatically", isOn: $autoGroups)
-                        .onChange(of: autoGroups) { _, on in
-                            HelixCategories.enabled = on
-                            HelixCategories.invalidate()
-                            HelixStats.shared.objectWillChange.send()
-                        }
-                    Toggle("Remind me before Helix expires", isOn: $expiryReminders)
-                        .onChange(of: expiryReminders) { _, on in
-                            Task { if await !HelixSigning.setReminders(on) { expiryReminders = false } }
-                        }
-                } footer: {
-                    if let days = HelixSigning.daysLeft {
-                        Text(days > 0 ? "This install of Helix expires in \(days) day\(days == 1 ? "" : "s"). Refresh it in SideStore before then." : "This install of Helix has expired. Refresh it in SideStore.")
-                    } else {
-                        Text("Signing details aren't available for this install.")
-                    }
-                }
-                .listRowBackground(Helix.panel)
-                Section {
-                    Button {
-                        sharedModel.panel = .tweaks
-                    } label: {
-                        HStack {
-                            Label("Tweaks", systemImage: "wrench.and.screwdriver")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                } footer: {
-                    Text("Add-on libraries that get injected into your apps.")
-                }
-.listRowBackground(Helix.panel)
+                if sharedModel.multiLCStatus != 2 {
                     Section{
                         if !certificateDataFound {
                             Button {
@@ -207,136 +109,204 @@ struct LCSettingsView: View {
                             }
                         }
                         
-                        Button {
-                            sharedModel.panel = .diagnose
+                        NavigationLink {
+                            LCJITLessDiagnoseView()
                         } label: {
-                            HStack {
-                                Text("lc.settings.jitlessDiagnose".loc)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            }
+                            Text("lc.settings.jitlessDiagnose".loc)
                         }
 
                     } header: {
-                        Text("lc.settings.jitLess".loc).helixHeader()
-        } footer: {
+                        Text("lc.settings.jitLess".loc)
+                    } footer: {
                         Text("lc.settings.jitLessDesc".loc)
                     }
-.listRowBackground(Helix.panel)
+                }
+                if (store != .Unknown && store != .ADP) || LCUtils.isAppGroupAltStoreLike() {
+                    Section{
+                        NavigationLink {
+                            LCMultiLCManagementView()
+                        } label: {
+                            if sharedModel.multiLCStatus == 0 {
+                                Text("lc.settings.multiLC".loc)
+                            } else if sharedModel.multiLCStatus == 2 {
+                                Text("lc.settings.multiLCIsSecond".loc)
+                            }
+                            
+                        }
+                        .disabled(sharedModel.multiLCStatus == 2)
+                        
+                        if(sharedModel.multiLCStatus == 2) {
+                            NavigationLink {
+                                LCJITLessDiagnoseView()
+                            } label: {
+                                Text("lc.settings.jitlessDiagnose".loc)
+                            }
+                        }
+                    } footer: {
+                        Text("lc.settings.multiLCDesc".loc)
+                    }
+                }
                 
                 if #available(iOS 16.1, *) {
                     Section {
-                        Button {
-                            sharedModel.panel = .multitask
+                        NavigationLink {
+                            LCMultitaskSettingView()
                         } label: {
-                            HStack {
-                                Text("lc.appBanner.multitask".loc)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            }
+                            Text("lc.appBanner.multitask".loc)
                         }
                     } footer: {
                         Text("lc.settings.multitaskDesc".loc)
                     }
-.listRowBackground(Helix.panel)
                 }
                 
-                
-                
-                
-                
-                
-                
+                Section {
+                    if JITEnabler == .SideJITServer || JITEnabler == .JITStreamerEBLegacy {
+                        HStack {
+                            Text("lc.settings.JitAddress".loc)
+                            Spacer()
+                            TextField(JITEnabler == .SideJITServer ? "http://x.x.x.x:8080" : "http://[fd00::]:9172", text: $sideJITServerAddress)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    if JITEnabler == .SideJITServer {
+                        HStack {
+                            Text("lc.settings.JitUDID".loc)
+                            Spacer()
+                            TextField("", text: $deviceUDID)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    Picker(selection: $JITEnabler) {
+                        ForEach(JITEnablerType.allCases) { enablerType in
+                            Text(enablerType.displayName).tag(enablerType)
+                        }
+                    } label: {
+                        Text("lc.settings.jitEnabler".loc)
+                    }
+
+                } header: {
+                    Text("JIT")
+                } footer: {
+                    Text("lc.settings.JitDesc".loc)
+                }
                 
                 Section {
-                    Picker("Layout", selection: $controllerLayout) {
-                        ForEach(HelixControllerLayout.allCases) { Text($0.title).tag($0.rawValue) }
+                    Picker(selection: $selected32BitEmulator) {
+                        ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
+                            Text("lc.common.none".loc).tag("")
+                            Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
+                        }
+                    } label: {
+                        Text("lc.settings.selected32BitEmulator".loc)
+                    }
+                }
+                
+                Section{
+                    Toggle(isOn: $dynamicColors) {
+                        Text("lc.settings.dynamicColors".loc)
+                    }
+                    if #available(iOS 18.0, *) {
+                        Toggle(isOn: $darkModeIcon) {
+                            Text("lc.settings.darkModeIcon".loc)
+                        }
+                    }
+                    
+                } header: {
+                    Text("lc.settings.interface".loc)
+                } footer: {
+                    Text("lc.settings.dynamicColors.desc".loc)
+                }
+                Section{
+                    Toggle(isOn: $frameShortIcon) {
+                        Text("lc.settings.FrameIcon".loc)
                     }
                 } header: {
-                    Text("Controller").helixHeader()
+                    Text("lc.common.miscellaneous".loc)
                 } footer: {
-                    Text((HelixControllerLayout(rawValue: controllerLayout) ?? .standard).detail)
+                    Text("lc.settings.FrameIconDesc".loc)
                 }
-                .listRowBackground(Helix.panel)
+                
                 Section {
-                    Toggle("Back up data before updating an app", isOn: $autoBackup)
-                } header: {
-                    Text("Backups").helixHeader()
-                } footer: {
-                    Text("Installing a new version over an app zips its data first. The newest three are kept in Helix's Documents, in Backups.")
-                }
-                .listRowBackground(Helix.panel)
-                Section {
-                    DisclosureGroup("Advanced") {
-Toggle(isOn: $silentSwitchApp) {
+                    Toggle(isOn: $silentSwitchApp) {
                         Text("lc.settings.silentSwitchApp".loc)
                     }
-Toggle(isOn: $silentOpenWebPage) {
+                } footer: {
+                    Text("lc.settings.silentSwitchAppDesc".loc)
+                }
+                
+                Section {
+                    Toggle(isOn: $silentOpenWebPage) {
                         Text("lc.settings.silentOpenWebPage".loc)
                     }
-Toggle(isOn: $strictHiding) {
-                            Text("lc.settings.strictHiding".loc)
-                        }
-Toggle(isOn: $dontSignApp) {
-                        Text("lc.settings.dontSign".loc)
-                    }
-                    }
-                    .tint(Helix.cream)
+                } footer: {
+                    Text("lc.settings.silentOpenWebPageDesc".loc)
                 }
-                .listRowBackground(Helix.panel)
-                
-                
                 
                 if sharedModel.isHiddenAppUnlocked {
-                    
+                    Section {
+                        Toggle(isOn: $strictHiding) {
+                            Text("lc.settings.strictHiding".loc)
+                        }
+                    } footer: {
+                        Text("lc.settings.strictHidingDesc".loc)
+                    }
                 }
                 
-                
-
-                
+                Section {
+                    Toggle(isOn: $dontSignApp) {
+                        Text("lc.settings.dontSign".loc)
+                    }
+                } footer: {
+                    Text("lc.settings.dontSignDesc".loc)
+                }
 
                 Section {
                     Button {
-                        sharedModel.panel = .data
+                        clearNotifications()
                     } label: {
-                        HStack {
-                            Label("Data and files", systemImage: "externaldrive")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        }
+                        Text("lc.settings.clearNotifications".loc)
                     }
                 }
-                .listRowBackground(Helix.panel)
+
+                Section {
+                    if sharedModel.multiLCStatus != 2 {
+                        NavigationLink {
+                            LCStorageManagementView()
+                        } label: {
+                            Text("lc.settings.storageManagement".loc)
+                        }
+                    }
+                    NavigationLink {
+                        LCDataManagementView()
+                    } label: {
+                        Text("lc.settings.dataManagement".loc)
+                    }
+                }
                 
                 Section {
                     HStack {
-                        Text("Helix")
-                        Spacer()
-                        Text(HelixBuild.display).foregroundStyle(.secondary)
-                    }
-                    Button {
-                        UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!)
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image("GitHub").resizable().scaledToFit().frame(width: 20, height: 20)
-                            Text("E5N97 on GitHub")
-                            Spacer()
-                            Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        Image("GitHub")
+                        Button("LiveContainer/LiveContainer") {
+                            openGitHub()
                         }
                     }
-                    Button {
-                        sharedModel.panel = .legal
-                    } label: {
-                        HStack {
-                            Text("Open-source licences")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    HStack {
+                        Image("Twitter")
+                        Button("khanhduytran0") {
+                            openTwitter()
+                        }
+                    }
+                    HStack {
+                        Image("GitHub")
+                        Button("Huge_Black") {
+                            openGitHub2()
                         }
                     }
                 } header: {
-                    Text("About").helixHeader()
+                    Text("lc.settings.about".loc)
+                } footer: {
+                    Text("lc.settings.warning".loc)
                 }
-                .listRowBackground(Helix.panel)
                 
                 VStack{
                     Text(LCUtils.getVersionInfo())
@@ -401,17 +371,13 @@ Toggle(isOn: $dontSignApp) {
                         }
                         .disabled(NSClassFromString("FLEXManager") == nil)
                     } header: {
-                        Text("Developer Settings").helixHeader()
-        } footer: {
+                        Text("Developer Settings")
+                    } footer: {
                         Text("lc.settings.injectLCItselfDesc".loc)
                     }
-.listRowBackground(Helix.panel)
                 }
             }
             .navigationBarTitle("lc.tabView.settings".loc)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .background { HelixBackdrop(seed: "Settings") }
             .alert("lc.common.error".loc, isPresented: $errorShow){
             } message: {
                 Text(errorInfo)
@@ -478,7 +444,6 @@ Toggle(isOn: $dontSignApp) {
             )
         }
         .navigationViewStyle(StackNavigationViewStyle())
-        .scrollContentBackground(.hidden)
         .onAppear() {
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .settings, let link = sharedModel.deepLink else { return }
@@ -625,7 +590,7 @@ Toggle(isOn: $dontSignApp) {
                     kSecAttrAccount as String: "signingCertificate",
                     kSecReturnData as String: true,
                     kSecMatchLimit as String: kSecMatchLimitOne,
-                    kSecAttrService as String: "com.E5N97.helix",
+                    kSecAttrService as String: "com.kdt.livecontainer",
                     kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
                 ]
                 
@@ -654,7 +619,7 @@ Toggle(isOn: $dontSignApp) {
                     kSecAttrAccount as String: "signingCertificatePassword",
                     kSecReturnData as String: true,
                     kSecMatchLimit as String: kSecMatchLimitOne,
-                    kSecAttrService as String: "com.E5N97.helix",
+                    kSecAttrService as String: "com.kdt.livecontainer",
                     kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
                 ]
                 
@@ -680,7 +645,7 @@ Toggle(isOn: $dontSignApp) {
             storeScheme = "sidestore"
         }
         
-        guard let url = URL(string: "\(storeScheme.lowercased())://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
+        guard let url = URL(string: "\(storeScheme.lowercased())://certificate?callback_template=livecontainer%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
             errorInfo = "Failed to initialize certificate import URL."
             errorShow = true
             return
