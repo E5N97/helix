@@ -15,7 +15,7 @@
 
 #import "HelixGameRuntime.h"
 #import "../FoundationPrivate.h"
-#import "../LCSharedUtils.h"
+#import "LCSharedUtils+Helix.h"
 #import "../UIKitPrivate.h"
 #import "../utils.h"
 
