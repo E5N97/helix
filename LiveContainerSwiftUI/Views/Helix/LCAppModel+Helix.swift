@@ -49,6 +49,24 @@ extension LCAppModel {
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
     }
 
+    /// Multitasking: Helix's own windows, unless Settings → Multitask asks for separate iPad windows
+    /// (LiveContainer's native windows).
+    func helixLaunchMultitask(completion: @escaping (NSNumber?, Error?) -> Void) {
+        if UIApplication.shared.supportsMultipleScenes && LCUtils.appGroupUserDefault.integer(forKey: "LCMultitaskMode") == 1 {
+            LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pid, error in completion(pid, error) }
+            return
+        }
+        HelixWindows.shared.open(app: self, completion: completion)
+    }
+
+    func helixLaunchMultitask() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            helixLaunchMultitask { _, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+    }
+
     /// Built-in JIT: the game launches full screen as usual and Helix's helper attaches as the
     /// debugger. Returns whether built-in JIT is used, or nil if the launch should stop.
     func helixPrepareBuiltInJIT(jitNeeded: Bool) async -> Bool? {

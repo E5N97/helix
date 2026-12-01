@@ -319,7 +319,7 @@ struct HelixHero: View {
     @ObservedObject var app: LCAppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var heroHeight: CGFloat { sizeClass == .regular ? 560 : 470 }
-    private var iconSize: CGFloat { sizeClass == .regular ? 190 : 150 }
+    private var iconSize: CGFloat { sizeClass == .regular ? 180 : 138 }   // cartridge width
     @ObservedObject private var stats = HelixStats.shared
     var topInset: CGFloat = 0
     let onPlay: () -> Void
@@ -347,14 +347,10 @@ struct HelixHero: View {
                             .opacity(0.62)
                     }
                     .clipped()
-                Image(uiImage: app.helixIcon)
-                    .resizable().scaledToFit()
-                    .frame(width: iconSize, height: iconSize)
-                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2237, style: .continuous))
-                    .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
+                HelixCartridge(app: app, width: iconSize, selected: false)
                     .modifier(HelixCartridgeFloat(active: true))
                     .modifier(HelixDropEffect(id: app.helixId, distance: 90))
-                    .offset(y: 16 + topInset * 0.3)
+                    .offset(y: -14 + topInset * 0.3)
             }
             .id(app.helixId)
             .transition(.opacity)
@@ -406,21 +402,13 @@ struct HelixTile: View {
     let action: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
-    private var size: CGFloat { sizeClass == .regular ? 148 : 112 }
+    /// Cartridge width; its name is printed on the label.
+    private var size: CGFloat { sizeClass == .regular ? 128 : 100 }
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 7) {
-                Image(uiImage: app.helixIcon)
-                    .resizable().scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
-                    .overlay {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
-                                .strokeBorder(Helix.cream, lineWidth: 2)
-                        }
-                    }
+                HelixCartridge(app: app, width: size, selected: isSelected)
                     .overlay(alignment: .topTrailing) {
                         if app.isAppRunning {
                             Circle().fill(Helix.ready).frame(width: 12, height: 12)
@@ -429,19 +417,13 @@ struct HelixTile: View {
                         }
                     }
                     .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app, size: 22).offset(x: -6, y: -6) }
-                    .shadow(color: isSelected ? Helix.cream.opacity(0.3) : .clear, radius: 12)
-                Text(app.helixName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(isSelected ? 1 : 0.8))
-                    .lineLimit(1).frame(width: size, alignment: .leading)
                 if let dup = dupes.label(for: app) {
                     Text(dup)
                         .font(.system(size: 10, weight: .medium)).foregroundStyle(Helix.cream.opacity(0.75))
                         .lineLimit(1).frame(width: size, alignment: .leading)
-                        .padding(.top, -4)
                 }
-                Capsule().fill(isSelected ? Helix.cream : .clear).frame(width: size, height: 2)
             }
+            .offset(y: isSelected ? -6 : 0)
             .scaleEffect(isSelected ? 1.04 : 1)
             .animation(.spring(response: 0.35, dampingFraction: 0.6), value: isSelected)
         }
@@ -500,7 +482,7 @@ struct HelixShelfView<Menu: View>: View {
                     }
                 }
                 .padding(.horizontal, 18)
-                .padding(.vertical, 3)
+                .padding(.vertical, 12)   // room for the selected cartridge's lift and glow
             }
             .onChange(of: selectedID) { _, id in
                 if let id, apps.contains(where: { $0.helixId == id }) {

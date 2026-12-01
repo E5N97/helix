@@ -834,9 +834,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
             return
         }
         if let folder = app.uiSelectedContainer?.folderName, MultitaskManager.isUsing(container: folder) {
-            var found = MultitaskWindowManager.openExistingAppWindow(dataUUID: folder)
-            if !found { found = MultitaskDockManager.shared.bringMultitaskViewToFront(uuid: folder) }
-            if found { return }
+            // Already open in a Helix window (or one of LiveContainer's separate iPad windows): show it.
+            if HelixWindows.shared.bringToFront(dataUUID: folder) || MultitaskWindowManager.openExistingAppWindow(dataUUID: folder) { return }
         }
         Task { @MainActor in
             if app.appInfo.isLocked && !sharedModel.isHiddenAppUnlocked {

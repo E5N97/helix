@@ -357,7 +357,7 @@ class LCAppModel: ObservableObject, Hashable {
         if jitNeeded && !builtInJIT {
             if multitask, #available(iOS 17.4, *) {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                    LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pidNumber, error in
+                    self.helixLaunchMultitask { pidNumber, error in
                         if let error {
                             continuation.resume(throwing: error)
                             return
@@ -377,7 +377,7 @@ class LCAppModel: ObservableObject, Hashable {
                 await delegate?.jitLaunch(withScript: jitScriptParam ?? "", appName: self.appInfo.displayName(), classicMode: classicMode)
             }
         } else if multitask && !builtInJIT, #available(iOS 16.0, *) {
-            try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())
+            try await helixLaunchMultitask()
         } else {
             if #available(iOS 26.0, *), FileManager.default.fileExists(atPath: "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE") {
                 let fileContents = "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE".data(using: .utf8)
