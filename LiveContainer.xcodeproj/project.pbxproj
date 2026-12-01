@@ -312,6 +312,7 @@
 			membershipExceptions = (
 				Views/LCTabView.swift,
 				Views/Settings/LCSettingsView.swift,
+				Views/AppList/AppSettings/LCAppSettingsView.swift,
 			);
 			target = 17413FB42D9C0BAE00F3F928 /* LiveContainerSwiftUI */;
 		};

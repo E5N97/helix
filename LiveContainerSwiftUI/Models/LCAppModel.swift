@@ -10,40 +10,7 @@ protocol LCAppModelDelegate {
 }
 
 class LCAppModel: ObservableObject, Hashable {
-
-    /// Which StikDebug script this app uses (universal unless changed).
-    var jitScript: HelixJITScript {
-        get { HelixJITScript.stored(for: appInfo.relativeBundlePath ?? "", hasCustom: !(jitLaunchScriptJs ?? "").isEmpty) }
-        set { objectWillChange.send(); HelixJITScript.store(newValue, for: appInfo.relativeBundlePath ?? "") }
-    }
-    var jitScriptParam: String? {
-        if jitScript == .app, let own = appOwnJITScript { return own }
-        return jitScript.param(custom: jitLaunchScriptJs)
-    }
-
-    /// The script this app sent when it asked StikDebug for JIT (base64), if Helix caught one.
-    var appOwnJITScript: String? {
-        UserDefaults.standard.string(forKey: "helix.jit.appScript.\(appInfo.relativeBundlePath ?? "")")
-    }
-
-    /// Built-in JIT unless this app is set to use StikDebug.
-    var jitMethod: HelixJITMethod {
-        get { HelixJITMethod.stored(for: appInfo.relativeBundlePath ?? "") }
-        set { objectWillChange.send(); HelixJITMethod.store(newValue, for: appInfo.relativeBundlePath ?? "") }
-    }
-
-    /// Keeps the screen on while this app runs (handy for games played with a controller).
-    var keepAwake: Bool {
-        get { UserDefaults.standard.bool(forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
-        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
-    }
     
-    /// Shows the performance pill (frame rate, memory, CPU, heat) over this app while it runs.
-    var perfOverlay: Bool {
-        get { UserDefaults.standard.bool(forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
-        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
-    }
-
     @Published var appInfo : LCAppInfo
     
     @Published var isAppRunning = false
@@ -259,8 +226,7 @@ class LCAppModel: ObservableObject, Hashable {
         if isAppRunning {
             return
         }
-        let awake = keepAwake
-        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
+        helixApplyKeepAwake()
         
         if uiContainers.isEmpty {
             let newName = NSUUID().uuidString
@@ -387,16 +353,7 @@ class LCAppModel: ObservableObject, Hashable {
 #if targetEnvironment(simulator)
         jitNeeded = false
 #endif
-        // Built-in JIT: launch full screen as usual; Helix's helper attaches as the debugger.
-        var builtInJIT = false
-        if jitNeeded && HelixDebugger.isReady && jitMethod == .builtIn {
-            guard await HelixBuiltInJIT.shared.prepare(appName: appInfo.displayName()) else {
-                UserDefaults.standard.removeObject(forKey: "selected")
-                return
-            }
-            HelixDebugger.setPendingLaunch(script: jitScriptParam)
-            builtInJIT = true
-        }
+        guard let builtInJIT = await helixPrepareBuiltInJIT(jitNeeded: jitNeeded) else { return }
         if jitNeeded && !builtInJIT {
             if multitask, #available(iOS 17.4, *) {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

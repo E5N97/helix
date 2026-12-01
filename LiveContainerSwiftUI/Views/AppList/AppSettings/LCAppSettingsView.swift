@@ -48,6 +48,21 @@ struct LCAppSettingsView: View {
     var body: some View {
         Form {
             Section {
+                HStack {
+                    Text("lc.appSettings.bundleId".loc)
+                    Spacer()
+                    Text(appInfo.relativeBundlePath)
+                        .foregroundColor(.gray)
+                        .multilineTextAlignment(.trailing)
+                        .textSelection(.enabled)
+                }
+                HStack {
+                    Text("lc.appSettings.remark".loc)
+                    Spacer()
+                    TextField("lc.appSettings.remarkPlaceholder".loc, text: $model.uiRemark)
+                        .foregroundColor(.gray)
+                        .multilineTextAlignment(.trailing)
+                }
                 if !model.uiIsShared {
                     Menu {
                         Picker(selection: $model.uiTweakFolder , label: Text("")) {
@@ -84,15 +99,14 @@ struct LCAppSettingsView: View {
                             Task { await moveToAppGroup()}
                         }
                     }
-                } else {
+                } else if sharedModel.multiLCStatus != 2 {
                     Button("lc.appSettings.toPrivateApp".loc) {
                         Task { await movePrivateDoc() }
                     }
                 }
             } header: {
-                Text("lc.common.data".loc).helixHeader()
-        }
-.listRowBackground(Helix.panel)
+                Text("lc.common.data".loc)
+            }
             
             Section {
                 List{
@@ -110,20 +124,37 @@ struct LCAppSettingsView: View {
                     } label: {
                         Text("lc.appSettings.newDataFolder".loc)
                     }
+                    Button {
+                        choosingStorage = true
+                    } label: {
+                        Text("lc.appSettings.selectExternalStorage".loc)
+                    }
+                    if(!model.uiIsShared) {
+                        Button {
+                            selectUnusedContainerSheetShow = true
+                        } label: {
+                            Text("lc.container.selectUnused".loc)
+                        }
+                    }
                 }
                 
             } header: {
-                Text("lc.common.container".loc).helixHeader()
-        }
-.listRowBackground(Helix.panel)
+                Text("lc.common.container".loc)
+            }
             
             
             Section {
-                Toggle("Helper process support", isOn: $model.uiHelperProcessesSupport)
-                    .disabled(model.uiIs32bit)
-                if model.uiIsJITNeeded, !model.uiIs32bit {
+                Toggle(isOn: $model.uiHelperProcessesSupport) {
+                    Text("lc.appSettings.helperProcessesSupport".loc)
+                }
+                .disabled(model.uiIs32bit)
+                Toggle(isOn: $model.uiIsJITNeeded) {
+                    Text("lc.appSettings.launchWithJit".loc)
+                }
+                .disabled(model.uiIs32bit)
+                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit {
                     HStack {
-                        Text("Custom script")
+                        Text("lc.appSettings.jit26.script".loc)
                         Spacer()
                         if let base64String = model.jitLaunchScriptJs, !base64String.isEmpty {
                             // Show a generic name since we're not storing the filename
@@ -169,12 +200,23 @@ struct LCAppSettingsView: View {
                     }
                 }
                 if model.uiIs32bit {
+                    Picker(selection: $model.uiSelected32BitEmulator) {
+                        ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
+                            Text("lc.common.default".loc).tag("")
+                            Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
+                        }
+                    } label: {
+                        Text("lc.appSettings.selected32BitEmulator".loc)
+                    }
                 }
             } footer: {
+                    if #available(iOS 26.0, *), model.uiIsJITNeeded {
+                        Text("lc.appSettings.launchWithJitDesc".loc + "\n" + "lc.appSettings.jit26.scriptDesc".loc)
 
-                    Text("Optional: use your own JavaScript instead of the JIT script chosen on the app\'s card.")
+                    } else {
+                        Text("lc.appSettings.launchWithJitDesc".loc)
+                    }
             }
-.listRowBackground(Helix.panel)
 
             Section {
                 Toggle(isOn: $model.uiIsLocked) {
@@ -199,7 +241,6 @@ struct LCAppSettingsView: View {
                         .transition(.opacity.combined(with: .slide))
                 }
             }
-.listRowBackground(Helix.panel)
             
             if #available(iOS 16.0, *) {
                 Section {
@@ -211,7 +252,6 @@ struct LCAppSettingsView: View {
                         Text("lc.appBanner.multitask".loc)
                     }
                 }
-.listRowBackground(Helix.panel)
             }
             
             Section {
@@ -260,35 +300,111 @@ struct LCAppSettingsView: View {
                     
                 }
             }
-.listRowBackground(Helix.panel)
             
             Section {
-                DisclosureGroup("Advanced") {
-                    Toggle("Fix file picker", isOn: $model.uiFixFilePickerNew)
-                    Toggle("Fix local notifications", isOn: $model.uiFixLocalNotification)
-                    if #available(iOS 26.0, *) {
-                        Toggle("Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
-                    }
-                    Toggle("Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
-                    Toggle("Hide Helix from the app", isOn: $model.uiHideLiveContainer)
-                    Toggle("Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
-                        .disabled(model.uiTweakLoaderInjectFailed)
-                    if model.uiDontInjectTweakLoader {
-                        Toggle("Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
-                    }
-                    Toggle("Classic mode", isOn: $model.uiClassicMode)
-                    Toggle("Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
-                    Toggle("Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
-                    Button("Force re-sign") {
-                        Task { await forceResign() }
-                    }
-                    .disabled(model.isAppRunning)
+                Toggle(isOn: $model.uiFixFilePickerNew) {
+                    Text("lc.appSettings.fixFilePickerNew".loc)
                 }
-                .tint(Helix.cream)
+                Toggle(isOn: $model.uiFixLocalNotification) {
+                    Text("lc.appSettings.fixLocalNotification".loc)
+                }
+                if #available(iOS 26.0, *) {
+                    Toggle(isOn: $model.uiFixBackgroundTaskIdentifiers) {
+                        Text("lc.appSettings.fixBackgroundTaskIdentifiers".loc)
+                    }
+                }
+                Toggle(isOn: $model.uiUseLCBundleId) {
+                    Text("lc.appSettings.useLCBundleId".loc)
+                }
+            } header: {
+                Text("lc.appSettings.fixes".loc)
+            } footer: {
+                Text("lc.appSettings.useLCBundleIdDesc".loc)
             }
-            .listRowBackground(Helix.panel)
+            
+            if SharedModel.isPhone {
+                Section {
+                    Picker(selection: $model.uiOrientationLock) {
+                        Text("lc.common.disabled".loc).tag(LCOrientationLock.Disabled)
+                        Text("lc.apppSettings.orientationLock.landscape".loc).tag(LCOrientationLock.Landscape)
+                        Text("lc.apppSettings.orientationLock.portrait".loc).tag(LCOrientationLock.Portrait)
+                    } label: {
+                        Text("lc.apppSettings.orientationLock".loc)
+                    }
+                }
+            }
+            
+            Section {
+                Toggle(isOn: $model.uiHideLiveContainer) {
+                    Text("lc.appSettings.hideLiveContainer".loc)
+                }
+
+                Toggle(isOn: $model.uiDontInjectTweakLoader) {
+                    Text("lc.appSettings.dontInjectTweakLoader".loc)
+                }.disabled(model.uiTweakLoaderInjectFailed)
+                
+                if model.uiDontInjectTweakLoader {
+                    Toggle(isOn: $model.uiDontLoadTweakLoader) {
+                        Text("lc.appSettings.dontLoadTweakLoader".loc)
+                    }
+                }
+                
+            } footer: {
+                Text("lc.appSettings.hideLiveContainerDesc".loc)
+            }
+            
+            if #available(iOS 16.0, *) {
+                Section {
+                    Toggle(isOn: $model.uiClassicMode) {
+                        Text("lc.appSettings.classicMode".loc)
+                    }
+                } footer: {
+                    Text("lc.appSettings.classicModeDesc".loc)
+                }
+            }
+            
+            Section {
+                Toggle(isOn: $model.uiSpoofSDKVersion) {
+                    Text("lc.appSettings.spoofSDKVersion".loc)
+                }
+            } footer: {
+                Text("lc.appSettings.fspoofSDKVersionDesc".loc)
+            }
 
             
+            Section {
+                Toggle(isOn: $model.uiDoSymlinkInbox) {
+                    Text("lc.appSettings.fixFilePicker".loc)
+                }
+            } footer: {
+                Text("lc.appSettings.fixFilePickerDesc".loc)
+            }
+            
+            Section {
+                Button("lc.appSettings.forceSign".loc) {
+                    Task { await forceResign() }
+                }
+                .disabled(model.isAppRunning)
+            } footer: {
+                Text("lc.appSettings.forceSignDesc".loc)
+            }
+            
+            Section {
+                HStack {
+                    Text("lc.appList.sort.lastLaunched".loc)
+                    Spacer()
+                    Text(formatDate(date: appInfo.lastLaunched))
+                        .foregroundStyle(.gray)
+                }
+                HStack {
+                    Text("lc.appList.sort.installationDate".loc)
+                    Spacer()
+                    Text(formatDate(date: appInfo.installationDate))
+                        .foregroundStyle(.gray)
+                }
+            } header: {
+                Text("lc.common.statistics")
+            }
 
         }
         .navigationTitle(appInfo.displayName())

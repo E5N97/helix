@@ -17,4 +17,6 @@
 #include "MultitaskSupport/VirtualWindowsHostView.h"
 #include "../LiveContainer/FoundationPrivate.h"
 
+#include "Views/Helix/LCAppInfo+Helix.h"
+
 #endif /* LiveContainerSwiftUI_Bridging_Header_h_h */
