@@ -224,6 +224,8 @@ struct HelixTopBar<Actions: View>: View {
             HelixSectionBar(tab: $tab)
         }
         .padding(.horizontal, 18)
+        // L1 / R1 switch tabs; the header stays out of controller focus so Up scrolls the list instead.
+        .environment(\.helixFocusManaged, true)
         // Taps that miss a button stop here instead of reaching the artwork behind the header.
         .background {
             Rectangle().fill(.clear).contentShape(Rectangle()).onTapGesture {}

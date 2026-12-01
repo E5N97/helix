@@ -49,7 +49,7 @@ struct HelixRootView: View {
                 .accessibilityHidden(sharedModel.selectedTab != .library)
             switch sharedModel.selectedTab {
             case .settings: helixPage { HelixSettingsView() }
-                .helixFocusScope("settings", onBack: { withAnimation(.snappy) { sharedModel.selectedTab = .library } })
+                .helixFocusScope("settings", coveredTop: 128, onBack: { withAnimation(.snappy) { sharedModel.selectedTab = .library } })
             default: EmptyView()
             }
         }

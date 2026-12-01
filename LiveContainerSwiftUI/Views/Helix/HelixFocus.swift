@@ -35,6 +35,8 @@ final class HelixFocus {
         let id: String
         /// What kind of screen: "settings", "panel", "card".
         let name: String
+        /// Window height covered by a header drawn over the list (Settings' top bar).
+        var coveredTop: CGFloat = 0
         let onBack: () -> Void
         /// Keys the scope wants first-refusal on when the focus engine can't use them
         /// (a card: Left/Right step between games, Select plays). Return true if handled.
@@ -248,13 +250,57 @@ final class HelixFocus {
     /// Scrolls the focused control into view.
     private func reveal(_ id: String) {
         guard let scroll = scrollViews[id]?.view, let frame = items[id]?.frame else { return }
-        let rect = scroll.convert(frame, from: nil).insetBy(dx: 0, dy: -28)
-        scroll.scrollRectToVisible(rect, animated: true)
+        // A sideways row (theme tiles): bring the item into view in it first.
+        if Self.isSideways(scroll) {
+            scroll.scrollRectToVisible(scroll.convert(frame, from: nil).insetBy(dx: -20, dy: 0), animated: true)
+        }
+        guard let list = verticalScroll(id) else { return }
+        Self.revealVertically(frame, in: list, coveredTop: scopes.last?.coveredTop ?? 0)
+    }
+
+    private static func isSideways(_ s: UIScrollView) -> Bool {
+        s.contentSize.width > s.bounds.width + 1 && s.contentSize.height <= s.bounds.height + 1
+    }
+
+    /// The list a control scrolls with (past a sideways row it sits in).
+    private func verticalScroll(_ id: String) -> UIScrollView? {
+        var scroll = scrollViews[id]?.view
+        while let s = scroll, Self.isSideways(s) {
+            var v = s.superview
+            while let p = v, !(p is UIScrollView) { v = p.superview }
+            scroll = v as? UIScrollView
+        }
+        return scroll
+    }
+
+    /// Scrolls so the item sits clear of what covers the list: the header at the top (the content inset)
+    /// and the hint bar at the bottom. scrollRectToVisible counts those areas as visible, which on a
+    /// short landscape iPhone screen hides the focused row.
+    private static func revealVertically(_ frame: CGRect, in scroll: UIScrollView, coveredTop: CGFloat) {
+        let r = scroll.convert(frame, from: nil)
+        let inset = scroll.adjustedContentInset
+        let offset = scroll.contentOffset.y
+        // Where the visible part of the list starts and ends, in its own coordinates: below the header
+        // drawn over it, above the hint bar.
+        let windowHeight = scroll.window?.bounds.height ?? UIScreen.main.bounds.height
+        let hintBar: CGFloat = HelixInput.shared.showsHints ? 74 : 0
+        let headerEdge = scroll.convert(CGPoint(x: 0, y: coveredTop), from: nil).y
+        let hintEdge = scroll.convert(CGPoint(x: 0, y: windowHeight - hintBar), from: nil).y
+        let top = max(offset + inset.top, headerEdge) + 12
+        let bottom = min(offset + scroll.bounds.height - inset.bottom, hintEdge) - 12
+        var y = offset
+        if r.height > bottom - top || r.minY < top { y -= top - r.minY }
+        else if r.maxY > bottom { y += r.maxY - bottom }
+        let minY = -inset.top
+        let maxY = max(minY, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
+        y = min(max(y, minY), maxY)
+        guard abs(y - offset) > 0.5 else { return }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: true)
     }
 
     /// Nothing further that way on screen: scroll a page (a long list draws rows as they come in), then try again.
     private func pageScroll(_ key: HelixKey) {
-        guard let id = focused, let scroll = scrollViews[id]?.view else { return }
+        guard let id = focused, let scroll = verticalScroll(id) else { return }
         let step = scroll.bounds.height * 0.6 * (key == .down ? 1 : -1)
         let maxY = max(0, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         let minY = -scroll.adjustedContentInset.top
@@ -299,9 +345,9 @@ extension View {
     }
 
     /// Declares a screen that takes controller and keyboard input while it's the newest one open.
-    func helixFocusScope(_ id: String, hints: Bool = true, onBack: @escaping () -> Void,
+    func helixFocusScope(_ id: String, hints: Bool = true, coveredTop: CGFloat = 0, onBack: @escaping () -> Void,
                          other: ((HelixKey) -> Bool)? = nil) -> some View {
-        modifier(HelixFocusScopeModifier(id: id, hints: hints, onBack: onBack, other: other))
+        modifier(HelixFocusScopeModifier(id: id, hints: hints, coveredTop: coveredTop, onBack: onBack, other: other))
     }
 }
 
@@ -343,6 +389,7 @@ private struct HelixFocusableModifier: ViewModifier {
 private struct HelixFocusScopeModifier: ViewModifier {
     let id: String
     let hints: Bool
+    let coveredTop: CGFloat
     let onBack: () -> Void
     let other: ((HelixKey) -> Bool)?
     @ObservedObject private var input = HelixInput.shared
@@ -355,7 +402,7 @@ private struct HelixFocusScopeModifier: ViewModifier {
             .environment(\.helixFocusManaged, false)
             .buttonStyle(HelixFocusButtonStyle())
             .toggleStyle(HelixFocusToggleStyle())
-            .onAppear { HelixFocus.shared.pushScope(.init(id: scopeID, name: id, onBack: onBack, other: other)) }
+            .onAppear { HelixFocus.shared.pushScope(.init(id: scopeID, name: id, coveredTop: coveredTop, onBack: onBack, other: other)) }
             .onDisappear { HelixFocus.shared.popScope(scopeID) }
             .overlay(alignment: .bottom) {
                 if hints && input.showsHints && HelixFocus.shared.activeScope == id + "#" + token {
