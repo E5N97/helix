@@ -21,7 +21,6 @@
 #include <mach-o/ldsyms.h>
 #include <notify.h>
 #include <stdatomic.h>
-#import <GameController/GameController.h>
 #import <Metal/Metal.h>
 #include <mach/task_info.h>
 #include <mach/thread_act.h>
@@ -671,15 +670,38 @@ static void helixManualReattach(NSString *how) {
     helixReviveOrReplace(YES);
 }
 
+// Controllers the game itself has found. Helix never asks GameController for devices on its own:
+// that makes iOS announce the controller and keyboard before the game is listening, and a game
+// that waits for those announcements never sees them (BCD lost its keyboard this way).
+// GameController isn't linked here either, so it only loads if the game uses it.
+static NSMutableSet *helixGameControllers;
+
+static NSString *helixGCName(const char *symbol) {
+    NSString * const *value = (NSString * const *)dlsym(RTLD_DEFAULT, symbol);
+    return value && *value ? *value : @(symbol);
+}
+
+static id helixGet(id object, NSString *name) {
+    SEL sel = NSSelectorFromString(name);
+    return [object respondsToSelector:sel] ? ((id (*)(id, SEL))objc_msgSend)(object, sel) : nil;
+}
+
+static BOOL helixButtonDown(id pad, NSString *name) {
+    id button = helixGet(pad, name);
+    SEL sel = NSSelectorFromString(@"isPressed");
+    return [button respondsToSelector:sel] && ((BOOL (*)(id, SEL))objc_msgSend)(button, sel);
+}
+
 static void helixPollJITShortcut(void) {
     static CFAbsoluteTime heldSince;
     static BOOL hinted, fired;
+    if (!helixGameControllers.count) return;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { heldSince = 0; return; }
 
     BOOL sticks = NO;
-    for (GCController *c in GCController.controllers) {
-        GCExtendedGamepad *pad = c.extendedGamepad;
-        if (pad.leftThumbstickButton.isPressed && pad.rightThumbstickButton.isPressed) { sticks = YES; break; }
+    for (id c in helixGameControllers) {
+        id pad = helixGet(c, @"extendedGamepad");
+        if (helixButtonDown(pad, @"leftThumbstickButton") && helixButtonDown(pad, @"rightThumbstickButton")) { sticks = YES; break; }
     }
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if (sticks) {
@@ -730,12 +752,67 @@ static void helixWatchCmdJ(void) {
 
 }
 
+// Notes in the JIT log how the keyboard reaches the game, for the first few presses. Only looks:
+// every event is passed on unchanged.
+static BOOL helixGameSawKeyboard;
+static void helixTraceKeyboard(void) {
+    Method m = class_getInstanceMethod(UIApplication.class, @selector(sendEvent:));
+    IMP original = method_getImplementation(m);
+    method_setImplementation(m, imp_implementationWithBlock(^(UIApplication *app, UIEvent *event) {
+        static int logged;
+        if (logged < 3 && event.type == UIEventTypePresses) {
+            UIPress *press = ((UIPressesEvent *)event).allPresses.anyObject;
+            if (press.phase == UIPressPhaseBegan && press.key) {
+                logged++;
+                UIWindow *key = nil;
+                for (UIScene *scene in app.connectedScenes) {
+                    if ([scene isKindOfClass:UIWindowScene.class] && ((UIWindowScene *)scene).keyWindow) { key = ((UIWindowScene *)scene).keyWindow; break; }
+                }
+                id responder = helixGet(key, @"firstResponder");
+                NSString *line = [NSString stringWithFormat:@"Keyboard: key %ld reached the game (first responder: %@).",
+                                  (long)press.key.keyCode, responder ? NSStringFromClass([responder class]) : @"none"];
+                if (helixGameSawKeyboard) {
+                    id input = helixGet(helixGet(NSClassFromString(@"GCKeyboard"), @"coalescedKeyboard"), @"keyboardInput");
+                    line = [line stringByAppendingFormat:@" GameController key handler: %@.", helixGet(input, @"keyChangedHandler") ? @"set by the game" : @"not set"];
+                }
+                helixGameLog(line);
+            }
+        }
+        ((void (*)(id, SEL, UIEvent *))original)(app, @selector(sendEvent:), event);
+    }));
+}
+
+/// Learns about controllers and keyboards only when the game's own GameController use finds them.
+static void helixWatchGameControllers(void) {
+    helixGameControllers = [NSMutableSet set];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:helixGCName("GCControllerDidConnectNotification") object:nil queue:nil usingBlock:^(NSNotification *n) {
+        id controller = n.object;
+        if (!controller) return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!helixGameControllers.count) helixGameLog(@"The game found a controller. L3 + R3 is ready.");
+            [helixGameControllers addObject:controller];
+        });
+    }];
+    [center addObserverForName:helixGCName("GCControllerDidDisconnectNotification") object:nil queue:nil usingBlock:^(NSNotification *n) {
+        id controller = n.object;
+        if (controller) dispatch_async(dispatch_get_main_queue(), ^{ [helixGameControllers removeObject:controller]; });
+    }];
+    [center addObserverForName:helixGCName("GCKeyboardDidConnectNotification") object:nil queue:nil usingBlock:^(NSNotification *n) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!helixGameSawKeyboard) helixGameLog(@"The game's GameController found the keyboard.");
+            helixGameSawKeyboard = YES;
+        });
+    }];
+}
+
 static void helixStartJITWatchdog(NSDictionary *pending) {
     helixWatchPending = pending;
     helixSessionFinished = NO;
     static BOOL started;
     if (started) return;
     started = YES;
+    helixWatchGameControllers();   // before the game runs, so its first announcements are seen
     static int alive, attached, finished;
     notify_register_dispatch("com.E5N97.helix.jit.alive", &alive, dispatch_get_main_queue(), ^(int t) {
         helixLastBeat = CFAbsoluteTimeGetCurrent();
@@ -779,7 +856,8 @@ static void helixStartJITWatchdog(NSDictionary *pending) {
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
             helixGameLog(@"Game went to the background.");
         }];
-        helixGameLog(@"Watching for JIT shortcuts (L3 + R3 for 5 s, ⌘J or ⌃J).");
+        helixGameLog(@"Watching for JIT shortcuts (L3 + R3 for 5 s once the game finds a controller, ⌘J or ⌃J).");
+        helixTraceKeyboard();
         [NSTimer scheduledTimerWithTimeInterval:3 repeats:YES block:^(NSTimer *timer) { helixCheckJITHeartbeat(); }];
         [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) { helixPollJITShortcut(); }];
         helixWatchCmdJ();
