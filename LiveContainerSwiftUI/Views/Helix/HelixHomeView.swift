@@ -440,6 +440,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
             if !didAppear { onAppear() }
         }
         .onReceive(HelixInput.shared.events) { handleKey($0) }
+        // Uninstalls asked for elsewhere (Settings → Storage) run through the same code as the card's.
+        .onChange(of: HelixUninstallRequest.shared.pending) { _, request in
+            guard let request else { return }
+            HelixUninstallRequest.shared.pending = nil
+            if let app = (sharedModel.apps + sharedModel.hiddenApps).first(where: { $0.helixId == request.id }) {
+                Task { await uninstall(app, deleteData: request.deleteData) }
+            }
+        }
         .task(id: (sharedModel.apps + sharedModel.hiddenApps).map(\.helixId)) {
             HelixDuplicates.shared.update(sharedModel.apps + sharedModel.hiddenApps)
             HelixStats.shared.migrateKeys(sharedModel.apps + sharedModel.hiddenApps)

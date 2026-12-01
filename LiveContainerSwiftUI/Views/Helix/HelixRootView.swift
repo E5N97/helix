@@ -57,7 +57,7 @@ struct HelixRootView: View {
             if let panel = sharedModel.panel {
                 HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? "Library" : "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
                     switch panel {
-                    case .storage: LCStorageManagementView()
+                    case .storage: HelixStorageView()
                     case .data: LCDataManagementView()
                     case .legal: HelixLegalView()
                     case .diagnose: LCJITLessDiagnoseView()
