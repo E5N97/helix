@@ -947,6 +947,23 @@ struct HelixSlideCard: View {
                     toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
                         .disabled(app.uiIs32bit)
                     Divider().overlay(.white.opacity(0.08))
+                    HStack {
+                        Text("Open in").foregroundStyle(.white)
+                        Spacer()
+                        Picker("", selection: Binding(get: { app.helixOpenIn }, set: { app.helixOpenIn = $0 })) {
+                            ForEach(HelixOpenIn.available) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden()
+                        .tint(Helix.cream)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 52)
+                    if app.helixOpenIn != .fullScreen && app.uiIsJITNeeded && HelixDebugger.isReady && app.jitMethod == .builtIn {
+                        Text("Games using built-in JIT open full screen for now.")
+                            .font(.caption).foregroundStyle(.white.opacity(0.55))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16).padding(.bottom, 10)
+                    }
+                    Divider().overlay(.white.opacity(0.08))
                     toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
                     Divider().overlay(.white.opacity(0.08))
                     toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))

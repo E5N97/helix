@@ -49,10 +49,40 @@ extension LCAppModel {
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
     }
 
-    /// Multitasking: Helix's own windows, unless Settings → Multitask asks for separate iPad windows
-    /// (LiveContainer's native windows).
+    private var helixWindowTypeKey: String { "helix.multitask.type.\(appInfo.relativeBundlePath ?? "")" }
+
+    /// Where this game opens, chosen on its card: full screen, a Helix window, or a separate iPad
+    /// window. "Default" follows Settings → Advanced → Multitask.
+    var helixOpenIn: HelixOpenIn {
+        get {
+            let globalNative = UIApplication.shared.supportsMultipleScenes && LCUtils.appGroupUserDefault.integer(forKey: "LCMultitaskMode") == 1
+            let type = UserDefaults.standard.string(forKey: helixWindowTypeKey)
+            let windowed: HelixOpenIn = (type == "native" || (type == nil && globalNative)) && UIApplication.shared.supportsMultipleScenes ? .iPadWindow : .helixWindow
+            switch uiIsMultitaskModeSpecificed {
+            case .no: return .fullScreen
+            case .yes: return windowed
+            default: return UserDefaults.standard.bool(forKey: "LCLaunchInMultitaskMode") ? windowed : .fullScreen
+            }
+        }
+        set {
+            objectWillChange.send()
+            switch newValue {
+            case .fullScreen:
+                uiIsMultitaskModeSpecificed = .no
+            case .helixWindow:
+                uiIsMultitaskModeSpecificed = .yes
+                UserDefaults.standard.set("helix", forKey: helixWindowTypeKey)
+            case .iPadWindow:
+                uiIsMultitaskModeSpecificed = .yes
+                UserDefaults.standard.set("native", forKey: helixWindowTypeKey)
+            }
+        }
+    }
+
+    /// Multitasking: Helix's own windows, unless this game (or Settings → Advanced → Multitask) asks
+    /// for separate iPad windows (LiveContainer's native windows).
     func helixLaunchMultitask(completion: @escaping (NSNumber?, Error?) -> Void) {
-        if UIApplication.shared.supportsMultipleScenes && LCUtils.appGroupUserDefault.integer(forKey: "LCMultitaskMode") == 1 {
+        if helixOpenIn == .iPadWindow {
             LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pid, error in completion(pid, error) }
             return
         }
@@ -77,5 +107,21 @@ extension LCAppModel {
         }
         HelixDebugger.setPendingLaunch(script: jitScriptParam)
         return true
+    }
+}
+
+enum HelixOpenIn: String, CaseIterable, Identifiable {
+    case fullScreen, helixWindow, iPadWindow
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .fullScreen: "Full screen"
+        case .helixWindow: "Helix window"
+        case .iPadWindow: "iPad window"
+        }
+    }
+    /// iPad windows need iPadOS's multiple-window support.
+    static var available: [HelixOpenIn] {
+        UIApplication.shared.supportsMultipleScenes ? allCases : [.fullScreen, .helixWindow]
     }
 }
