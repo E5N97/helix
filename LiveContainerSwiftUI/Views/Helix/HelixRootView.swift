@@ -55,7 +55,12 @@ struct HelixRootView: View {
         }
         .background(Helix.ink.ignoresSafeArea())
         .overlay {
-            if let panel = sharedModel.panel {
+            if sharedModel.panel == .controllers {
+                // The controller test needs the whole screen (it's too big for a side panel in landscape).
+                HelixControllerTestView(onClose: { withAnimation(.easeOut(duration: 0.2)) { sharedModel.panel = nil } })
+                    .helixFocusScope("panel", hints: false, onBack: { withAnimation(.easeOut(duration: 0.2)) { sharedModel.panel = nil } })
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else if let panel = sharedModel.panel {
                 HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? "Library" : "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
                     switch panel {
                     case .storage: HelixStorageView()
@@ -71,10 +76,10 @@ struct HelixRootView: View {
                     case .repair: HelixRepairView()
                     case .usage: HelixUsageView()
                     case .jit: HelixJITSettingsView()
-                    case .controllers: HelixControllerTestView()
+                    case .controllers: EmptyView()
                     }
                 }
-                .helixFocusScope("panel", hints: panel != .controllers, onBack: { sharedModel.panel = nil })
+                .helixFocusScope("panel", onBack: { sharedModel.panel = nil })
                 .id(panel.id)
             }
         }

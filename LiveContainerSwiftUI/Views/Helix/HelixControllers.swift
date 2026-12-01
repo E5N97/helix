@@ -81,37 +81,164 @@ struct HelixDeviceBadge: View {
 
 // MARK: - Controller test
 
+/// Reads the controller about 60 times a second and keeps track of what has been tested.
+@MainActor @Observable
+final class HelixPadTester {
+    struct Snapshot {
+        var values: [String: Float] = [:]
+        var lx: Float = 0, ly: Float = 0, rx: Float = 0, ry: Float = 0
+    }
+
+    /// Everything counted towards "inputs tested", in the order the board shows them.
+    static let buttonKeys = ["A", "B", "X", "Y", "L1", "R1", "L3", "R3", "UP", "DOWN", "LEFT", "RIGHT", "OPTIONS", "MENU"]
+    static let all = ["L STICK", "R STICK", "L2", "R2"] + buttonKeys
+    static let buckets = 32
+
+    private(set) var now = Snapshot()
+    private(set) var tested: Set<String> = []
+    private(set) var analog: Set<String> = []
+    /// How far each stick has reached in each direction: 32 slices of the circle.
+    private(set) var reachL = [Float](repeating: 0, count: HelixPadTester.buckets)
+    private(set) var reachR = [Float](repeating: 0, count: HelixPadTester.buckets)
+    /// SF Symbols as printed on this controller (✕ ○ □ △ on PlayStation, A B X Y on Xbox).
+    private(set) var symbols: [String: String] = [:]
+
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    func start() {
+        guard task == nil else { return }
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.poll()
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+    }
+
+    func stop() { task?.cancel(); task = nil }
+
+    func reset() {
+        tested = []; analog = []
+        reachL = Array(repeating: 0, count: Self.buckets)
+        reachR = Array(repeating: 0, count: Self.buckets)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func mark(_ key: String) {
+        guard !tested.contains(key) else { return }
+        tested.insert(key)
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    private func poll() {
+        guard let pad = HelixInput.shared.controller?.extendedGamepad else { return }
+        var s = Snapshot()
+        func button(_ key: String, _ e: GCControllerButtonInput?, fallback: String) {
+            guard let e else { return }
+            s.values[key] = e.value
+            if symbols[key] == nil { symbols[key] = fallback.hasPrefix("arrowtriangle") ? fallback : Self.symbol(e, fallback) }
+            if e.isPressed { mark(key) }
+        }
+        button("A", pad.buttonA, fallback: "a.circle"); button("B", pad.buttonB, fallback: "b.circle")
+        button("X", pad.buttonX, fallback: "x.circle"); button("Y", pad.buttonY, fallback: "y.circle")
+        button("L1", pad.leftShoulder, fallback: "l1.rectangle.roundedbottom")
+        button("R1", pad.rightShoulder, fallback: "r1.rectangle.roundedbottom")
+        button("L3", pad.leftThumbstickButton, fallback: "l.joystick.press.down")
+        button("R3", pad.rightThumbstickButton, fallback: "r.joystick.press.down")
+        button("UP", pad.dpad.up, fallback: "arrowtriangle.up.fill"); button("DOWN", pad.dpad.down, fallback: "arrowtriangle.down.fill")
+        button("LEFT", pad.dpad.left, fallback: "arrowtriangle.left.fill"); button("RIGHT", pad.dpad.right, fallback: "arrowtriangle.right.fill")
+        button("OPTIONS", pad.buttonOptions, fallback: "ellipsis.circle")
+        button("MENU", pad.buttonMenu, fallback: "line.3.horizontal.circle")
+        button("HOME", pad.buttonHome, fallback: "house.circle")
+
+        // Triggers: tested at a full pull; "analog" once a value in between has been seen.
+        for (key, t, fallback) in [("L2", pad.leftTrigger, "l2.rectangle.roundedtop"), ("R2", pad.rightTrigger, "r2.rectangle.roundedtop")] {
+            s.values[key] = t.value
+            if symbols[key] == nil { symbols[key] = Self.symbol(t, fallback) }
+            if t.value > 0.08 && t.value < 0.92, !analog.contains(key) { analog.insert(key) }
+            if t.value >= 0.97 { mark(key) }
+        }
+
+        // Sticks: tested once pushed to the edge most of the way round.
+        s.lx = pad.leftThumbstick.xAxis.value; s.ly = pad.leftThumbstick.yAxis.value
+        s.rx = pad.rightThumbstick.xAxis.value; s.ry = pad.rightThumbstick.yAxis.value
+        if record(s.lx, s.ly, into: &reachL) { mark("L STICK") }
+        if record(s.rx, s.ry, into: &reachR) { mark("R STICK") }
+        now = s
+    }
+
+    /// Notes how far the stick reached at this angle. True once it has been round the edge.
+    private func record(_ x: Float, _ y: Float, into reach: inout [Float]) -> Bool {
+        let mag = min(1, (x * x + y * y).squareRoot())
+        if mag > 0.2 {
+            let angle = atan2(y, x)
+            let i = Int(((angle + .pi) / (2 * .pi)) * Float(Self.buckets)) % Self.buckets
+            if mag > reach[i] { reach[i] = mag }
+        }
+        return reach.filter { $0 >= 0.85 }.count >= Self.buckets * 3 / 4
+    }
+
+    private static func symbol(_ e: GCControllerElement, _ fallback: String) -> String {
+        if let name = e.sfSymbolsName, UIImage(systemName: name) != nil { return name }
+        return fallback
+    }
+
+    func symbol(_ key: String) -> String { symbols[key] ?? "circle" }
+    func value(_ key: String) -> Float { now.values[key] ?? 0 }
+    func pressed(_ key: String) -> Bool { value(key) > 0.5 }
+}
+
+/// The controller test, full screen: the controller lighting up as you press, and a board that
+/// ticks off every input once it's been tried. Buttons don't navigate here: hold Back to leave.
 struct HelixControllerTestView: View {
+    let onClose: () -> Void
     @ObservedObject private var input = HelixInput.shared
-    @EnvironmentObject private var sharedModel: SharedModel
+    @State private var tester = HelixPadTester()
     @State private var backSince: Date?
     @State private var holdProgress: Double = 0
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if let c = input.controller, let pad = c.extendedGamepad {
-                    header(c)
-                    TimelineView(.animation) { _ in HelixPadDiagram(pad: pad) }
-                    leaveHint
-                } else {
-                    VStack(spacing: 10) {
-                        Image(systemName: "gamecontroller").font(.system(size: 44)).foregroundStyle(Helix.cream.opacity(0.7))
-                        Text("No controller connected").font(.headline).foregroundStyle(.white)
-                        Text("Pair one in iOS Settings → Bluetooth (PlayStation: hold PS and Create; Xbox: hold the pair button), or plug in a Backbone. It appears here straight away.")
-                            .font(.subheadline).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
+        GeometryReader { g in
+            let wide = g.size.width > g.size.height
+            VStack(alignment: .leading, spacing: wide ? 10 : 16) {
+                topBar
+                if let c = input.controller, c.extendedGamepad != nil {
+                    if wide {
+                        HStack(alignment: .top, spacing: 22) {
+                            VStack(spacing: 12) {
+                                HelixPadDrawing(tester: tester)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                leaveHint
+                            }
+                            HelixTestBoard(tester: tester, compact: true)
+                                .frame(width: min(g.size.width * 0.52, 560))
+                        }
+                    } else {
+                        ScrollView(showsIndicators: false) {
+                            VStack(spacing: 18) {
+                                HelixPadDrawing(tester: tester).frame(height: min(260, g.size.width * 0.6))
+                                HelixTestBoard(tester: tester, compact: false)
+                                leaveHint
+                            }
+                            .padding(.bottom, 24)
+                        }
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 40)
-                }
-                if input.keyboard {
-                    Label("\(input.keyboardName) connected. Escape goes back.", systemImage: "keyboard")
-                        .font(.footnote).foregroundStyle(.white.opacity(0.55))
+                } else {
+                    noController.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 12)
+            .padding(.horizontal, wide ? 28 : 20)
+            .padding(.top, wide ? 12 : 8)
         }
-        .onAppear { input.suspended = true }
-        .onDisappear { input.suspended = false }
+        .background {
+            ZStack {
+                Helix.ink
+                RadialGradient(colors: [Helix.cream.opacity(0.12), .clear], center: .topLeading, startRadius: 0, endRadius: 520)
+            }
+            .ignoresSafeArea()
+        }
+        .onAppear { input.suspended = true; tester.start() }
+        .onDisappear { input.suspended = false; tester.stop() }
         .task {
             // Hold Back for a second to leave (a quick press is just part of the test).
             while !Task.isCancelled {
@@ -120,7 +247,7 @@ struct HelixControllerTestView: View {
                     let since = backSince ?? Date()
                     backSince = since
                     holdProgress = min(Date().timeIntervalSince(since) / 1.0, 1)
-                    if holdProgress >= 1 { sharedModel.panel = nil; return }
+                    if holdProgress >= 1 { onClose(); return }
                 } else {
                     backSince = nil
                     holdProgress = 0
@@ -129,25 +256,39 @@ struct HelixControllerTestView: View {
         }
     }
 
-    private func header(_ c: GCController) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: HelixInput.glyph(of: c)).font(.system(size: 26, weight: .semibold)).foregroundStyle(Helix.cream)
-                .frame(width: 48, height: 48).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(HelixInput.name(of: c)).font(.headline).foregroundStyle(.white)
-                Text(details(c)).font(.caption).foregroundStyle(.white.opacity(0.55))
+    private var topBar: some View {
+        HStack(spacing: 14) {
+            Button(action: onClose) {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
+                    Text("Settings").font(.system(size: 14, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(.white.opacity(0.1), in: Capsule())
             }
+            .buttonStyle(HelixPressStyle())
+            Text("CONTROLLER TEST").font(.system(size: 15, weight: .heavy)).tracking(3).foregroundStyle(Helix.cream)
+                .lineLimit(1).minimumScaleFactor(0.6)
             Spacer()
+            if let c = input.controller {
+                HStack(spacing: 8) {
+                    Image(systemName: HelixInput.glyph(of: c)).font(.system(size: 14, weight: .bold))
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(HelixInput.name(of: c)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(details(c)).font(.system(size: 10)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                    }
+                }
+                .foregroundStyle(.white.opacity(0.85))
+            }
         }
     }
 
     private func details(_ c: GCController) -> String {
-        var parts: [String] = []
+        var parts: [String] = [c.isAttachedToDevice ? "Attached" : "Wireless"]
         if let b = c.battery, b.batteryState != .unknown {
-            parts.append("Battery \(Int(b.batteryLevel * 100))%" + (b.batteryState == .charging ? ", charging" : ""))
+            parts.append("\(Int(b.batteryLevel * 100))%" + (b.batteryState == .charging ? " charging" : ""))
         }
-        if c.vendorName.map({ HelixInput.name(of: c) != $0 }) == true, let v = c.vendorName { parts.append(v) }
-        parts.append(c.isAttachedToDevice ? "Attached" : "Wireless")
         return parts.joined(separator: " · ")
     }
 
@@ -156,165 +297,322 @@ struct HelixControllerTestView: View {
             ZStack {
                 Circle().stroke(.white.opacity(0.15), lineWidth: 3)
                 Circle().trim(from: 0, to: holdProgress).stroke(Helix.cream, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-                if let g = input.glyph(for: .back) { Image(systemName: g).font(.system(size: 11, weight: .bold)).foregroundStyle(.white) }
+                if let g = input.glyph(for: .back) { Image(systemName: g).font(.system(size: 10, weight: .bold)).foregroundStyle(.white) }
             }
-            .frame(width: 26, height: 26)
-            Text("Buttons don't navigate here. Hold Back for a second to leave.")
-                .font(.footnote).foregroundStyle(.white.opacity(0.6))
+            .frame(width: 24, height: 24)
+            Text("Hold to leave").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
+        }
+    }
+
+    private var noController: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "gamecontroller").font(.system(size: 44)).foregroundStyle(Helix.cream.opacity(0.7))
+            Text("No controller connected").font(.headline).foregroundStyle(.white)
+            Text("Pair one in iOS Settings → Bluetooth (PlayStation: hold PS and Create; Xbox: hold the pair button), or plug in a Backbone. It appears here straight away.")
+                .font(.subheadline).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
+                .frame(maxWidth: 460)
+            if input.keyboard {
+                Label("\(input.keyboardName) connected. Escape goes back.", systemImage: "keyboard")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.5)).padding(.top, 6)
+            }
         }
     }
 }
 
-/// The controller, drawn from its live state. Redrawn every frame by the TimelineView around it.
-private struct HelixPadDiagram: View {
-    let pad: GCExtendedGamepad
+// MARK: Board
 
-    private let lit = Helix.cream
-    private let idle = Color.white.opacity(0.1)
+/// Progress, the sticks, the triggers and every button, each ticked off once it's been tried.
+private struct HelixTestBoard: View {
+    let tester: HelixPadTester
+    let compact: Bool
 
     var body: some View {
-        VStack(spacing: 18) {
-            // Triggers and shoulders.
-            HStack(spacing: 14) {
-                trigger(pad.leftTrigger)
-                shoulder(pad.leftShoulder)
-                Spacer(minLength: 8)
-                shoulder(pad.rightShoulder)
-                trigger(pad.rightTrigger)
-            }
-            // D-pad, the small middle buttons, face buttons.
-            HStack(alignment: .center) {
-                dpad
-                Spacer(minLength: 6)
-                VStack(spacing: 10) {
-                    HStack(spacing: 10) {
-                        if let o = pad.buttonOptions { small(o) }
-                        small(pad.buttonMenu)
-                    }
-                    if let home = pad.buttonHome { small(home) }
-                    if let ds = pad as? GCDualSenseGamepad { touchpad(ds) }
+        let done = HelixPadTester.all.filter { tester.tested.contains($0) }.count
+        let total = HelixPadTester.all.count
+        VStack(spacing: compact ? 8 : 10) {
+            // Progress.
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.15), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: CGFloat(done) / CGFloat(total))
+                        .stroke(Helix.ready, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
                 }
-                Spacer(minLength: 6)
-                face
-            }
-            // Sticks.
-            HStack {
-                stick(pad.leftThumbstick, pad.leftThumbstickButton)
+                .frame(width: 18, height: 18)
+                .animation(.snappy, value: done)
+                Text(done == total ? "ALL \(total) INPUTS WORK" : "\(done) / \(total) INPUTS TESTED")
+                    .font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(done == total ? Helix.ready : .white.opacity(0.85))
                 Spacer()
-                stick(pad.rightThumbstick, pad.rightThumbstickButton)
+                if done > 0 {
+                    Button("RESET") { withAnimation(.snappy) { tester.reset() } }
+                        .font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Helix.cream)
+                }
             }
-            .padding(.horizontal, 10)
-        }
-        .padding(18)
-        .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.08)))
-    }
+            .padding(.horizontal, 14).frame(height: compact ? 38 : 44)
+            .background(tile(done == total))
 
-    private func symbol(_ e: GCControllerElement, _ fallback: String) -> String {
-        let name = e.sfSymbolsName ?? fallback
-        return UIImage(systemName: name) != nil ? name : fallback
-    }
-
-    private func trigger(_ b: GCControllerButtonInput) -> some View {
-        VStack(spacing: 4) {
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(idle)
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(lit).frame(height: 44 * CGFloat(b.value))
+            // Sticks and triggers.
+            HStack(spacing: 8) {
+                HelixStickTile(title: "L STICK", x: tester.now.lx, y: tester.now.ly, reach: tester.reachL,
+                               click: tester.pressed("L3"), done: tester.tested.contains("L STICK"))
+                HelixStickTile(title: "R STICK", x: tester.now.rx, y: tester.now.ry, reach: tester.reachR,
+                               click: tester.pressed("R3"), done: tester.tested.contains("R STICK"))
+                VStack(spacing: 8) {
+                    triggerTile("L2"); triggerTile("R2")
+                }
             }
-            .frame(width: 34, height: 44)
-            Image(systemName: symbol(b, "l2.rectangle.roundedtop")).font(.system(size: 13)).foregroundStyle(.white.opacity(0.75))
-            Text(String(format: "%.2f", b.value)).font(.system(size: 9).monospacedDigit()).foregroundStyle(.white.opacity(0.45))
-        }
-    }
+            .frame(height: compact ? 150 : 170)
 
-    private func shoulder(_ b: GCControllerButtonInput) -> some View {
-        Image(systemName: symbol(b, "l1.rectangle.roundedbottom"))
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(b.isPressed ? Helix.ink : .white.opacity(0.8))
-            .frame(width: 58, height: 30)
-            .background(b.isPressed ? lit : idle, in: Capsule())
-    }
-
-    private func small(_ b: GCControllerButtonInput) -> some View {
-        Image(systemName: symbol(b, "circle"))
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(b.isPressed ? Helix.ink : .white.opacity(0.8))
-            .frame(width: 34, height: 26)
-            .background(b.isPressed ? lit : idle, in: Capsule())
-    }
-
-    private func touchpad(_ ds: GCDualSenseGamepad) -> some View {
-        let p = ds.touchpadPrimary
-        let touching = p.xAxis.value != 0 || p.yAxis.value != 0
-        return ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(ds.touchpadButton.isPressed ? lit.opacity(0.5) : idle)
-            if touching {
-                Circle().fill(lit).frame(width: 8, height: 8)
-                    .offset(x: CGFloat(p.xAxis.value) * 34, y: CGFloat(-p.yAxis.value) * 14)
+            // Buttons.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                ForEach(HelixPadTester.buttonKeys, id: \.self) { key in buttonTile(key) }
             }
         }
-        .frame(width: 80, height: 36)
     }
 
-    private var dpad: some View {
-        let d = pad.dpad
-        let s: CGFloat = 30
-        return VStack(spacing: 2) {
-            arrow("arrowtriangle.up.fill", d.up.isPressed, s)
-            HStack(spacing: 2 + s) {
-                arrow("arrowtriangle.left.fill", d.left.isPressed, s)
-                arrow("arrowtriangle.right.fill", d.right.isPressed, s)
+    private func tile(_ done: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(done ? Helix.ready.opacity(0.08) : .white.opacity(0.05))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(done ? Helix.ready.opacity(0.6) : .white.opacity(0.1), lineWidth: 1))
+    }
+
+    private func triggerTile(_ key: String) -> some View {
+        let v = tester.value(key)
+        let done = tester.tested.contains(key)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: tester.symbol(key)).font(.system(size: 12, weight: .semibold))
+                if done { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Helix.ready) }
+                Spacer()
+                Text("\(Int((v * 100).rounded()))%").font(.system(size: 11, weight: .bold, design: .monospaced)).monospacedDigit()
             }
-            arrow("arrowtriangle.down.fill", d.down.isPressed, s)
+            .foregroundStyle(.white.opacity(0.85))
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.1))
+                    Capsule().fill(v > 0 ? Helix.cream : .clear).frame(width: g.size.width * CGFloat(v))
+                }
+            }
+            .frame(height: 6)
+            Text(tester.analog.contains(key) ? "ANALOG" : " ").font(.system(size: 8, weight: .bold, design: .monospaced))
+                .tracking(1).foregroundStyle(Helix.ready.opacity(0.8))
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(tile(done))
+    }
+
+    private func buttonTile(_ key: String) -> some View {
+        let on = tester.pressed(key)
+        let done = tester.tested.contains(key)
+        return ZStack(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(on ? Helix.cream : done ? Helix.ready.opacity(0.1) : .white.opacity(0.05))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(done ? Helix.ready.opacity(0.6) : .white.opacity(0.1), lineWidth: 1))
+            Image(systemName: tester.symbol(key))
+                .font(.system(size: compact ? 15 : 17, weight: .semibold))
+                .foregroundStyle(on ? Helix.ink : .white.opacity(done ? 0.95 : 0.6))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if done && !on {
+                Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(Helix.ready).padding(5)
+            }
+        }
+        .frame(height: compact ? 40 : 46)
+        .scaleEffect(on ? 0.94 : 1)
+        .animation(.snappy(duration: 0.12), value: on)
+    }
+}
+
+/// A stick: where it is now, and the shape of everywhere it has reached (a full circle once it's been round).
+private struct HelixStickTile: View {
+    let title: String
+    let x: Float, y: Float
+    let reach: [Float]
+    let click: Bool
+    let done: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                if done { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Helix.ready) }
+                Text(title).font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1)
+                    .foregroundStyle(done ? Helix.ready : .white.opacity(0.7))
+            }
+            GeometryReader { g in
+                let side = min(g.size.width, g.size.height)
+                let r = side / 2
+                ZStack {
+                    Circle().fill(.white.opacity(0.04))
+                    // Everywhere the stick has reached.
+                    Path { p in
+                        for i in 0..<reach.count {
+                            let a = (Double(i) + 0.5) / Double(reach.count) * 2 * .pi - .pi
+                            let m = CGFloat(reach[i]) * r
+                            let pt = CGPoint(x: r + cos(a) * m, y: r - sin(a) * m)
+                            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                        }
+                        p.closeSubpath()
+                    }
+                    .fill((done ? Helix.ready : Helix.cream).opacity(0.18))
+                    Circle().strokeBorder(click ? Helix.cream : (done ? Helix.ready.opacity(0.7) : .white.opacity(0.2)), lineWidth: click ? 3 : 1.5)
+                    Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
+                    Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                    Circle().fill(Helix.cream).frame(width: side * 0.16, height: side * 0.16)
+                        .shadow(color: Helix.cream.opacity(0.7), radius: 6)
+                        .offset(x: CGFloat(x) * (r - side * 0.08), y: -CGFloat(y) * (r - side * 0.08))
+                }
+                .frame(width: side, height: side)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Text(String(format: "%+.2f %+.2f", x, y)).font(.system(size: 9, design: .monospaced)).monospacedDigit()
+                .foregroundStyle(.white.opacity(0.45))
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(done ? Helix.ready.opacity(0.08) : .white.opacity(0.05))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(done ? Helix.ready.opacity(0.6) : .white.opacity(0.1), lineWidth: 1))
+        )
+    }
+}
+
+// MARK: Drawing
+
+/// A controller drawn in Helix's style, lighting up as you press.
+private struct HelixPadDrawing: View {
+    let tester: HelixPadTester
+
+    var body: some View {
+        GeometryReader { g in
+            // A controller is about twice as wide as it is tall (grips included).
+            // The body is about twice as wide as tall; the triggers stand above it.
+            let w = min(g.size.width, g.size.height * 1.55)
+            let h = w * 0.52
+            ZStack {
+                shell(w, h)
+                shoulders(w, h)
+                dpad(w).position(x: w * 0.25, y: h * 0.38)
+                face(w).position(x: w * 0.75, y: h * 0.38)
+                small("OPTIONS", w).position(x: w * 0.41, y: h * 0.25)
+                small("MENU", w).position(x: w * 0.59, y: h * 0.25)
+                small("HOME", w).position(x: w * 0.5, y: h * 0.44)
+                stick(tester.now.lx, tester.now.ly, click: tester.pressed("L3"), w).position(x: w * 0.36, y: h * 0.66)
+                stick(tester.now.rx, tester.now.ry, click: tester.pressed("R3"), w).position(x: w * 0.64, y: h * 0.66)
+            }
+            .frame(width: w, height: h)
+            .position(x: g.size.width / 2, y: g.size.height / 2 + w * 0.06)
         }
     }
 
-    private func arrow(_ name: String, _ on: Bool, _ s: CGFloat) -> some View {
-        Image(systemName: name).font(.system(size: 11))
+    private func shell(_ w: CGFloat, _ h: CGFloat) -> some View {
+        let shape = HelixPadShape()
+        return shape
+            .fill(LinearGradient(colors: [.white.opacity(0.11), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.stroke(.white.opacity(0.16), lineWidth: 1.2))
+            .frame(width: w, height: h)
+            .shadow(color: Helix.cream.opacity(0.12), radius: 30)
+    }
+
+    private func shoulders(_ w: CGFloat, _ h: CGFloat) -> some View {
+        ZStack {
+            trigger("L2", w).position(x: w * 0.22, y: -h * 0.13)
+            trigger("R2", w).position(x: w * 0.78, y: -h * 0.13)
+            bumper("L1", w).position(x: w * 0.22, y: -h * 0.015)
+            bumper("R1", w).position(x: w * 0.78, y: -h * 0.015)
+        }
+        .frame(width: w, height: h)
+    }
+
+    private func trigger(_ key: String, _ w: CGFloat) -> some View {
+        let v = CGFloat(tester.value(key))
+        return ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: w * 0.02, style: .continuous).fill(.white.opacity(0.08))
+            RoundedRectangle(cornerRadius: w * 0.02, style: .continuous).fill(Helix.cream).frame(height: w * 0.07 * v)
+        }
+        .frame(width: w * 0.15, height: w * 0.07)
+        .overlay(Text(key).font(.system(size: w * 0.026, weight: .bold, design: .monospaced)).foregroundStyle(v > 0.5 ? Helix.ink : .white.opacity(0.6)))
+    }
+
+    private func bumper(_ key: String, _ w: CGFloat) -> some View {
+        let on = tester.pressed(key)
+        return Capsule().fill(on ? Helix.cream : .white.opacity(0.12))
+            .frame(width: w * 0.17, height: w * 0.035)
+            .overlay(Text(key).font(.system(size: w * 0.022, weight: .bold, design: .monospaced)).foregroundStyle(on ? Helix.ink : .white.opacity(0.6)))
+    }
+
+    private func dpad(_ w: CGFloat) -> some View {
+        let s = w * 0.052
+        return VStack(spacing: 1) {
+            arm("UP", "arrowtriangle.up.fill", s)
+            HStack(spacing: s + 2) { arm("LEFT", "arrowtriangle.left.fill", s); arm("RIGHT", "arrowtriangle.right.fill", s) }
+            arm("DOWN", "arrowtriangle.down.fill", s)
+        }
+    }
+
+    private func arm(_ key: String, _ symbol: String, _ s: CGFloat) -> some View {
+        let on = tester.pressed(key)
+        return Image(systemName: symbol).font(.system(size: s * 0.38))
+            .foregroundStyle(on ? Helix.ink : .white.opacity(0.55))
+            .frame(width: s, height: s)
+            .background(on ? Helix.cream : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: s * 0.22, style: .continuous))
+    }
+
+    private func face(_ w: CGFloat) -> some View {
+        let s = w * 0.058
+        return VStack(spacing: 0) {
+            faceButton("Y", s)
+            HStack(spacing: s * 0.9) { faceButton("X", s); faceButton("B", s) }
+            faceButton("A", s)
+        }
+    }
+
+    private func faceButton(_ key: String, _ s: CGFloat) -> some View {
+        let on = tester.pressed(key)
+        return Image(systemName: tester.symbol(key)).font(.system(size: s * 0.55, weight: .semibold))
             .foregroundStyle(on ? Helix.ink : .white.opacity(0.7))
             .frame(width: s, height: s)
-            .background(on ? lit : idle, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(Circle().fill(on ? Helix.cream : .white.opacity(0.12)))
+            .shadow(color: on ? Helix.cream.opacity(0.8) : .clear, radius: 8)
     }
 
-    private var face: some View {
-        let s: CGFloat = 36
-        return VStack(spacing: 0) {
-            faceButton(pad.buttonY, "y.circle", s)
-            HStack(spacing: s) {
-                faceButton(pad.buttonX, "x.circle", s)
-                faceButton(pad.buttonB, "b.circle", s)
-            }
-            faceButton(pad.buttonA, "a.circle", s)
+    private func small(_ key: String, _ w: CGFloat) -> some View {
+        let on = tester.pressed(key)
+        return Image(systemName: tester.symbol(key)).font(.system(size: w * 0.022, weight: .semibold))
+            .foregroundStyle(on ? Helix.ink : .white.opacity(0.55))
+            .frame(width: w * 0.05, height: w * 0.032)
+            .background(on ? Helix.cream : .white.opacity(0.1), in: Capsule())
+            .opacity(tester.now.values[key] == nil ? 0.25 : 1)
+    }
+
+    private func stick(_ x: Float, _ y: Float, click: Bool, _ w: CGFloat) -> some View {
+        let r = w * 0.065
+        return ZStack {
+            Circle().fill(.black.opacity(0.3))
+            Circle().strokeBorder(click ? Helix.cream : .white.opacity(0.18), lineWidth: click ? 3 : 1)
+            Circle().fill(click ? Helix.cream : .white.opacity(0.22))
+                .frame(width: r * 1.1, height: r * 1.1)
+                .offset(x: CGFloat(x) * r * 0.45, y: -CGFloat(y) * r * 0.45)
+                .shadow(color: (abs(x) + abs(y)) > 0.1 ? Helix.cream.opacity(0.6) : .clear, radius: 8)
         }
+        .frame(width: r * 2, height: r * 2)
     }
+}
 
-    private func faceButton(_ b: GCControllerButtonInput, _ fallback: String, _ s: CGFloat) -> some View {
-        Image(systemName: symbol(b, fallback))
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(b.isPressed ? Helix.ink : .white.opacity(0.85))
-            .frame(width: s, height: s)
-            .background(Circle().fill(b.isPressed ? lit : idle))
-            .scaleEffect(b.isPressed ? 0.92 : 1)
-    }
-
-    private func stick(_ s: GCControllerDirectionPad, _ click: GCControllerButtonInput?) -> some View {
-        let r: CGFloat = 46
-        let x = CGFloat(s.xAxis.value), y = CGFloat(s.yAxis.value)
-        let pressed = click?.isPressed == true
-        return VStack(spacing: 6) {
-            ZStack {
-                Circle().fill(idle)
-                Circle().strokeBorder(pressed ? lit : .white.opacity(0.15), lineWidth: pressed ? 3 : 1)
-                // Crosshair.
-                Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
-                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
-                Circle().fill(lit).frame(width: 22, height: 22)
-                    .shadow(color: lit.opacity(0.6), radius: 6)
-                    .offset(x: x * (r - 11), y: -y * (r - 11))
-            }
-            .frame(width: r * 2, height: r * 2)
-            Text(String(format: "x %+.2f  y %+.2f", s.xAxis.value, s.yAxis.value))
-                .font(.system(size: 10).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
-        }
+/// The outline: a rounded body with two grips curving down.
+private struct HelixPadShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: w * 0.18, y: 0))
+        p.addLine(to: CGPoint(x: w * 0.82, y: 0))
+        p.addCurve(to: CGPoint(x: w, y: h * 0.62), control1: CGPoint(x: w * 0.97, y: 0), control2: CGPoint(x: w, y: h * 0.3))
+        p.addCurve(to: CGPoint(x: w * 0.84, y: h), control1: CGPoint(x: w, y: h * 0.92), control2: CGPoint(x: w * 0.93, y: h))
+        p.addCurve(to: CGPoint(x: w * 0.66, y: h * 0.8), control1: CGPoint(x: w * 0.76, y: h), control2: CGPoint(x: w * 0.72, y: h * 0.86))
+        p.addLine(to: CGPoint(x: w * 0.34, y: h * 0.8))
+        p.addCurve(to: CGPoint(x: w * 0.16, y: h), control1: CGPoint(x: w * 0.28, y: h * 0.86), control2: CGPoint(x: w * 0.24, y: h))
+        p.addCurve(to: CGPoint(x: 0, y: h * 0.62), control1: CGPoint(x: w * 0.07, y: h), control2: CGPoint(x: 0, y: h * 0.92))
+        p.addCurve(to: CGPoint(x: w * 0.18, y: 0), control1: CGPoint(x: 0, y: h * 0.3), control2: CGPoint(x: w * 0.03, y: 0))
+        p.closeSubpath()
+        return p
     }
 }
