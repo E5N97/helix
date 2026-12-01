@@ -7,7 +7,7 @@ A big one: get JIT back without relaunching, a performance overlay, update alert
 - **Re-enable JIT in place.** When you leave a game for a while, iOS pauses Helix's JIT helper, and after a few
   minutes the game can lose JIT. Coming back, Helix tells you ("JIT dropped"); hold **L3 + R3** for 5 seconds on a
   controller, or press **⌘J** (or **⌃J**) on a keyboard, and JIT is back without relaunching. A Liquid Glass bubble
-  confirms each step.
+  confirms each step. Don't need ⌘J? Turn off **Keyboard shortcut (⌘J)** in Settings → JIT.
 - **Reconnect automatically** (Settings → JIT, off by default). Helix reconnects by itself the moment you're back.
   Off by default so games that hold JIT fine are never touched.
 - **Performance overlay.** Turn it on from a game's card: FPS, GPU busy %, CPU, memory and heat in a small glass
@@ -22,6 +22,9 @@ A big one: get JIT back without relaunching, a performance overlay, update alert
 
 ### Fixed
 
+- **Keyboard and mouse work in games again** (Helix 1.9.7 broke them in some games, such as BCD's keyboard and
+  Kronos's mouse). iOS tells a game once that a keyboard, mouse or controller is connected, and Helix's L3 + R3
+  shortcut made it do that before the game was listening. Helix now waits for the game to find its controller.
 - A paused JIT helper is woken instead of replaced. Replacing it ended the session that was still giving the game
   JIT, and the new helper was refused until the device let go.
 - "JIT on" only shows when the debugger really attached.

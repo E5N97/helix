@@ -53,7 +53,8 @@ run in it.
   [StikDebug](https://github.com/StikDebug/StikDebug) still works as a fallback, per app or for everything.
 - **Get JIT back without relaunching.** If a game loses JIT (iOS pauses Helix's helper when you leave the game for a
   while), hold **L3 + R3** for 5 seconds or press **⌘J** (or **⌃J**) and it reconnects in place. Turn on **Reconnect
-  automatically** in Settings → JIT to have Helix do it for you.
+  automatically** in Settings → JIT to have Helix do it for you, or turn off **Keyboard shortcut (⌘J)** there if you
+  don't want ⌘J.
 - **Performance overlay.** FPS, GPU, CPU, memory and heat in a small glass bubble over any app. Pick the stats, the
   position (six spots) and clear or frosted glass from the app's card; tap the bubble to shrink it to one number.
 - **Update alerts.** Helix checks the sources you've added for newer versions of your apps, badges them, and updates
