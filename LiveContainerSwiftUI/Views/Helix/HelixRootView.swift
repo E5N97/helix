@@ -61,7 +61,7 @@ struct HelixRootView: View {
                     case .data: LCDataManagementView()
                     case .legal: HelixLegalView()
                     case .diagnose: LCJITLessDiagnoseView()
-                    case .multitask: LCMultitaskSettingView()
+                    case .multitask: HelixMultitaskSettingsView()
                     case .tweaks: LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
                     case .health: HelixHealthView()
                     case .device: HelixDeviceView()

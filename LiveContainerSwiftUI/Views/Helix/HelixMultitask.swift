@@ -26,6 +26,11 @@ import UIKit
     private var hostWindow: HelixWindowHost?
     private var dockHost: UIHostingController<HelixDockView>?
 
+    override init() {
+        super.init()
+        UserDefaults.standard.removeObject(forKey: "helix.multitask.fullScreen")   // old, shared by every game
+    }
+
     /// Opens the game picked for launch ("selected" / "selectedContainer") in a Helix window.
     func open(app: LCAppModel, completion: ((NSNumber?, Error?) -> Void)?) {
         guard LCUtils.liveProcessBundleIdentifier() != nil else {
@@ -224,6 +229,14 @@ import UIKit
             .makeKey()
     }
 
+    /// Settings → Multitask → Reset dock: back to bottom centre, flat and full size.
+    func resetDock() {
+        UserDefaults.standard.removeObject(forKey: Self.dockPositionKey)
+        dockModel.setVertical(false)
+        if dockModel.compact { dockModel.toggleCompact() }
+        layoutDock()
+    }
+
     func restore(id: String) {
         guard let window = windows.first(where: { $0.dataUUID == id }) else { return }
         window.restore()
@@ -299,7 +312,8 @@ final class HelixAppWindow: UIViewController, HelixSceneHostDelegate {
         handle = UIHostingController(rootView: HelixFullScreenHandle(icon: icon, model: barModel))
         super.init(nibName: nil, bundle: nil)
         scene = HelixSceneHost(bundleId: bundleId, dataUUID: dataUUID, delegate: self)
-        isFullScreen = UserDefaults.standard.bool(forKey: "helix.multitask.fullScreen")
+        // Each game remembers whether you last had it full screen; new games open as a window.
+        isFullScreen = UserDefaults.standard.bool(forKey: "helix.multitask.fullScreen.\(dataUUID)")
         barModel.fullScreen = isFullScreen
         barModel.onMinimise = { [weak self] in self?.minimise() }
         barModel.onFullScreen = { [weak self] in self?.toggleFullScreen() }
@@ -449,7 +463,7 @@ final class HelixAppWindow: UIViewController, HelixSceneHostDelegate {
         UISelectionFeedbackGenerator().selectionChanged()
         isFullScreen.toggle()
         barModel.fullScreen = isFullScreen
-        UserDefaults.standard.set(isFullScreen, forKey: "helix.multitask.fullScreen")
+        UserDefaults.standard.set(isFullScreen, forKey: "helix.multitask.fullScreen.\(dataUUID)")
         UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
             self.view.frame = self.isFullScreen ? bounds : self.windowedFrame
             self.layoutChrome()
