@@ -102,6 +102,8 @@ final class HelixPadTester {
     private(set) var reachR = [Float](repeating: 0, count: HelixPadTester.buckets)
     /// SF Symbols as printed on this controller (✕ ○ □ △ on PlayStation, A B X Y on Xbox).
     private(set) var symbols: [String: String] = [:]
+    /// A finger on the DualSense touchpad, -1...1 each way.
+    private(set) var touch: CGPoint?
 
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -150,6 +152,12 @@ final class HelixPadTester {
         button("OPTIONS", pad.buttonOptions, fallback: "ellipsis.circle")
         button("MENU", pad.buttonMenu, fallback: "line.3.horizontal.circle")
         button("HOME", pad.buttonHome, fallback: "house.circle")
+        if let ds = pad as? GCDualSenseGamepad {
+            button("TOUCHPAD", ds.touchpadButton, fallback: "hand.point.up.left")
+            let t = ds.touchpadPrimary
+            let p: CGPoint? = (t.xAxis.value == 0 && t.yAxis.value == 0) ? nil : CGPoint(x: CGFloat(t.xAxis.value), y: CGFloat(t.yAxis.value))
+            if p != touch { touch = p }
+        }
 
         // Triggers: tested at a full pull; "analog" once a value in between has been seen.
         for (key, t, fallback) in [("L2", pad.leftTrigger, "l2.rectangle.roundedtop"), ("R2", pad.rightTrigger, "r2.rectangle.roundedtop")] {
@@ -478,50 +486,161 @@ private struct HelixStickTile: View {
 
 // MARK: Drawing
 
-/// A controller drawn in Helix's style, lighting up as you press.
+/// Which controller to draw.
+enum HelixPadStyle {
+    case dualSense, backbone, xbox, generic
+
+    static func of(_ c: GCController?) -> HelixPadStyle {
+#if DEBUG && targetEnvironment(simulator)
+        switch UserDefaults.standard.string(forKey: "helix.debug.padStyle") {
+        case "dualsense": return .dualSense
+        case "backbone": return .backbone
+        case "xbox": return .xbox
+        default: break
+        }
+#endif
+        guard let c else { return .generic }
+        let vendor = (c.vendorName ?? "") + " " + c.productCategory
+        if vendor.localizedCaseInsensitiveContains("backbone") { return .backbone }
+        if c.extendedGamepad is GCDualSenseGamepad || c.extendedGamepad is GCDualShockGamepad { return .dualSense }
+        if c.extendedGamepad is GCXboxGamepad { return .xbox }
+        return .generic
+    }
+
+    /// Where everything sits, as fractions of the drawing's width and height.
+    struct Layout {
+        var aspect: CGFloat          // height ÷ width of the body
+        var dpad: CGPoint, face: CGPoint
+        var lStick: CGPoint, rStick: CGPoint
+        var options: CGPoint, menu: CGPoint, home: CGPoint
+        var lShoulderX: CGFloat, rShoulderX: CGFloat
+        var size: CGFloat = 1        // button size multiplier
+    }
+
+    var layout: Layout {
+        switch self {
+        case .dualSense:
+            // Touchpad in the middle; D-pad and face buttons high; both sticks low and level, PS between them.
+            return Layout(aspect: 0.6, dpad: .init(x: 0.2, y: 0.36), face: .init(x: 0.8, y: 0.36),
+                          lStick: .init(x: 0.36, y: 0.6), rStick: .init(x: 0.64, y: 0.6),
+                          options: .init(x: 0.29, y: 0.17), menu: .init(x: 0.71, y: 0.17), home: .init(x: 0.5, y: 0.6),
+                          lShoulderX: 0.2, rShoulderX: 0.8)
+        case .backbone:
+            // The phone sits between two grips: left stick over the D-pad, face buttons over the right stick.
+            return Layout(aspect: 0.42, dpad: .init(x: 0.105, y: 0.66), face: .init(x: 0.895, y: 0.33),
+                          lStick: .init(x: 0.105, y: 0.33), rStick: .init(x: 0.895, y: 0.66),
+                          options: .init(x: 0.185, y: 0.12), menu: .init(x: 0.815, y: 0.12), home: .init(x: 0.815, y: 0.9),
+                          lShoulderX: 0.105, rShoulderX: 0.895, size: 0.72)
+        case .xbox:
+            // Offset sticks: left stick high, D-pad low; face buttons high, right stick low.
+            return Layout(aspect: 0.52, dpad: .init(x: 0.36, y: 0.66), face: .init(x: 0.75, y: 0.36),
+                          lStick: .init(x: 0.25, y: 0.38), rStick: .init(x: 0.64, y: 0.66),
+                          options: .init(x: 0.42, y: 0.38), menu: .init(x: 0.58, y: 0.38), home: .init(x: 0.5, y: 0.2),
+                          lShoulderX: 0.22, rShoulderX: 0.78)
+        case .generic:
+            return Layout(aspect: 0.52, dpad: .init(x: 0.25, y: 0.38), face: .init(x: 0.75, y: 0.38),
+                          lStick: .init(x: 0.36, y: 0.66), rStick: .init(x: 0.64, y: 0.66),
+                          options: .init(x: 0.41, y: 0.25), menu: .init(x: 0.59, y: 0.25), home: .init(x: 0.5, y: 0.44),
+                          lShoulderX: 0.22, rShoulderX: 0.78)
+        }
+    }
+}
+
+/// The connected controller drawn in Helix's style, lighting up as you press.
 private struct HelixPadDrawing: View {
     let tester: HelixPadTester
+    @ObservedObject private var input = HelixInput.shared
+
+    init(tester: HelixPadTester) { self.tester = tester }
 
     var body: some View {
+        let style = HelixPadStyle.of(input.controller)
+        let l = style.layout
         GeometryReader { g in
-            // A controller is about twice as wide as it is tall (grips included).
-            // The body is about twice as wide as tall; the triggers stand above it.
-            let w = min(g.size.width, g.size.height * 1.55)
-            let h = w * 0.52
+            // Fit the body, leaving room above it for the triggers.
+            let w = min(g.size.width, g.size.height / (l.aspect + 0.16))
+            let h = w * l.aspect
+            let k = l.size
             ZStack {
-                shell(w, h)
-                shoulders(w, h)
-                dpad(w).position(x: w * 0.25, y: h * 0.38)
-                face(w).position(x: w * 0.75, y: h * 0.38)
-                small("OPTIONS", w).position(x: w * 0.41, y: h * 0.25)
-                small("MENU", w).position(x: w * 0.59, y: h * 0.25)
-                small("HOME", w).position(x: w * 0.5, y: h * 0.44)
-                stick(tester.now.lx, tester.now.ly, click: tester.pressed("L3"), w).position(x: w * 0.36, y: h * 0.66)
-                stick(tester.now.rx, tester.now.ry, click: tester.pressed("R3"), w).position(x: w * 0.64, y: h * 0.66)
+                shell(style, w, h)
+                trigger("L2", w * k).position(x: w * l.lShoulderX, y: -w * 0.07)
+                trigger("R2", w * k).position(x: w * l.rShoulderX, y: -w * 0.07)
+                bumper("L1", w * k).position(x: w * l.lShoulderX, y: -w * 0.008)
+                bumper("R1", w * k).position(x: w * l.rShoulderX, y: -w * 0.008)
+                dpad(w * k).position(x: w * l.dpad.x, y: h * l.dpad.y)
+                face(w * k).position(x: w * l.face.x, y: h * l.face.y)
+                small("OPTIONS", w * k).position(x: w * l.options.x, y: h * l.options.y)
+                small("MENU", w * k).position(x: w * l.menu.x, y: h * l.menu.y)
+                small("HOME", w * k).position(x: w * l.home.x, y: h * l.home.y)
+                stick(tester.now.lx, tester.now.ly, click: tester.pressed("L3"), w * k).position(x: w * l.lStick.x, y: h * l.lStick.y)
+                stick(tester.now.rx, tester.now.ry, click: tester.pressed("R3"), w * k).position(x: w * l.rStick.x, y: h * l.rStick.y)
             }
             .frame(width: w, height: h)
             .position(x: g.size.width / 2, y: g.size.height / 2 + w * 0.06)
+            .animation(.smooth, value: style)
         }
     }
 
-    private func shell(_ w: CGFloat, _ h: CGFloat) -> some View {
-        let shape = HelixPadShape()
-        return shape
+    // MARK: Bodies
+
+    @ViewBuilder
+    private func shell(_ style: HelixPadStyle, _ w: CGFloat, _ h: CGFloat) -> some View {
+        switch style {
+        case .dualSense:
+            ZStack {
+                plastic(HelixDualSenseShape(), w, h)
+                // The touchpad, with the light bar glowing along its edges in the theme colour.
+                let pad = RoundedRectangle(cornerRadius: w * 0.025, style: .continuous)
+                pad.fill(tester.pressed("TOUCHPAD") ? Helix.cream.opacity(0.35) : .white.opacity(0.07))
+                    .overlay(pad.stroke(.white.opacity(0.14), lineWidth: 1))
+                    .frame(width: w * 0.32, height: h * 0.32)
+                    .position(x: w * 0.5, y: h * 0.21)
+                    .shadow(color: Helix.cream.opacity(0.35), radius: 10)
+                touchPoint(w, h)
+            }
+        case .backbone:
+            ZStack {
+                plastic(HelixGripShape(left: true), w * 0.23, h).position(x: w * 0.115, y: h / 2)
+                plastic(HelixGripShape(left: false), w * 0.23, h).position(x: w * 0.885, y: h / 2)
+                // The phone held between them, showing Helix.
+                let phone = RoundedRectangle(cornerRadius: h * 0.12, style: .continuous)
+                phone.fill(Color.black.opacity(0.75))
+                    .overlay(phone.stroke(.white.opacity(0.18), lineWidth: 1.5))
+                    .overlay(
+                        LinearGradient(colors: [Helix.cream.opacity(0.18), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .clipShape(phone)
+                    )
+                    .overlay(
+                        Text("HELIX").font(.system(size: w * 0.028, weight: .heavy)).tracking(w * 0.006)
+                            .foregroundStyle(Helix.cream.opacity(0.7))
+                    )
+                    .frame(width: w * 0.56, height: h * 0.86)
+                    .position(x: w / 2, y: h / 2)
+            }
+        case .xbox, .generic:
+            plastic(HelixPadShape(), w, h)
+        }
+    }
+
+    private func plastic<S: Shape>(_ shape: S, _ w: CGFloat, _ h: CGFloat) -> some View {
+        shape
             .fill(LinearGradient(colors: [.white.opacity(0.11), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
             .overlay(shape.stroke(.white.opacity(0.16), lineWidth: 1.2))
             .frame(width: w, height: h)
             .shadow(color: Helix.cream.opacity(0.12), radius: 30)
     }
 
-    private func shoulders(_ w: CGFloat, _ h: CGFloat) -> some View {
-        ZStack {
-            trigger("L2", w).position(x: w * 0.22, y: -h * 0.13)
-            trigger("R2", w).position(x: w * 0.78, y: -h * 0.13)
-            bumper("L1", w).position(x: w * 0.22, y: -h * 0.015)
-            bumper("R1", w).position(x: w * 0.78, y: -h * 0.015)
+    /// A finger on the DualSense touchpad.
+    @ViewBuilder
+    private func touchPoint(_ w: CGFloat, _ h: CGFloat) -> some View {
+        if let p = tester.touch {
+            Circle().fill(Helix.cream).frame(width: w * 0.022, height: w * 0.022)
+                .shadow(color: Helix.cream, radius: 6)
+                .position(x: w * 0.5 + CGFloat(p.x) * w * 0.15, y: h * 0.21 - CGFloat(p.y) * h * 0.15)
         }
-        .frame(width: w, height: h)
     }
+
+    // MARK: Parts
 
     private func trigger(_ key: String, _ w: CGFloat) -> some View {
         let v = CGFloat(tester.value(key))
@@ -598,7 +717,7 @@ private struct HelixPadDrawing: View {
     }
 }
 
-/// The outline: a rounded body with two grips curving down.
+/// A rounded body with two grips curving down (Xbox and others).
 private struct HelixPadShape: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
@@ -614,5 +733,44 @@ private struct HelixPadShape: Shape {
         p.addCurve(to: CGPoint(x: w * 0.18, y: 0), control1: CGPoint(x: 0, y: h * 0.3), control2: CGPoint(x: w * 0.03, y: 0))
         p.closeSubpath()
         return p
+    }
+}
+
+/// A DualSense-style body: a wide flat top for the touchpad and long grips flaring down and out.
+private struct HelixDualSenseShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: w * 0.14, y: h * 0.02))
+        p.addCurve(to: CGPoint(x: w * 0.86, y: h * 0.02), control1: CGPoint(x: w * 0.4, y: -h * 0.03), control2: CGPoint(x: w * 0.6, y: -h * 0.03))
+        p.addCurve(to: CGPoint(x: w * 0.99, y: h * 0.5), control1: CGPoint(x: w * 0.96, y: h * 0.06), control2: CGPoint(x: w * 0.99, y: h * 0.28))
+        p.addCurve(to: CGPoint(x: w * 0.9, y: h), control1: CGPoint(x: w * 1.0, y: h * 0.78), control2: CGPoint(x: w * 0.98, y: h))
+        p.addCurve(to: CGPoint(x: w * 0.71, y: h * 0.78), control1: CGPoint(x: w * 0.82, y: h), control2: CGPoint(x: w * 0.77, y: h * 0.84))
+        p.addCurve(to: CGPoint(x: w * 0.29, y: h * 0.78), control1: CGPoint(x: w * 0.6, y: h * 0.72), control2: CGPoint(x: w * 0.4, y: h * 0.72))
+        p.addCurve(to: CGPoint(x: w * 0.1, y: h), control1: CGPoint(x: w * 0.23, y: h * 0.84), control2: CGPoint(x: w * 0.18, y: h))
+        p.addCurve(to: CGPoint(x: w * 0.01, y: h * 0.5), control1: CGPoint(x: w * 0.02, y: h), control2: CGPoint(x: 0, y: h * 0.78))
+        p.addCurve(to: CGPoint(x: w * 0.14, y: h * 0.02), control1: CGPoint(x: w * 0.01, y: h * 0.28), control2: CGPoint(x: w * 0.04, y: h * 0.06))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// One Backbone grip: flat on the side that holds the phone, rounded on the outside.
+private struct HelixGripShape: Shape {
+    let left: Bool
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        let r = min(w * 0.45, h * 0.3)
+        // Drawn as the left grip; mirrored for the right.
+        var p = Path()
+        p.move(to: CGPoint(x: w, y: h * 0.04))
+        p.addLine(to: CGPoint(x: r, y: 0))
+        p.addQuadCurve(to: CGPoint(x: 0, y: r), control: CGPoint(x: 0, y: 0))
+        p.addLine(to: CGPoint(x: 0, y: h - r))
+        p.addQuadCurve(to: CGPoint(x: r, y: h), control: CGPoint(x: 0, y: h))
+        p.addLine(to: CGPoint(x: w, y: h * 0.96))
+        p.closeSubpath()
+        if left { return p }
+        return p.applying(CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -w, y: 0))
     }
 }
