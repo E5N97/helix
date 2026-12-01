@@ -128,6 +128,9 @@ final class HelixFocus {
     // MARK: Input
 
     private func handle(_ key: HelixKey) {
+#if DEBUG
+        NSLog("[HelixFocus] key %@ focused %@ showing %d", String(describing: key), focused ?? "nil", showing ? 1 : 0)
+#endif
         // Tabs: only from the top level (Library or Settings), not over a panel or card.
         if key == .tabPrev || key == .tabNext {
             guard scopes.allSatisfy({ $0.name == "settings" }) else { return }
@@ -202,6 +205,9 @@ final class HelixFocus {
     }
 
     private func focusFirst(in scope: String) {
+#if DEBUG
+        NSLog("[HelixFocus] focusFirst %@: %d items total, %d in scope, scopes of items: %@", scope, items.count, candidates(in: scope).count, Set(items.values.map { String($0.scope.prefix(12)) + ($0.visible ? "" : "(hidden)") }).joined(separator: ","))
+#endif
         let screen = UIScreen.main.bounds
         let all = candidates(in: scope)
         let onScreen = all.filter { $0.1.intersects(screen) }
@@ -249,6 +255,9 @@ final class HelixFocus {
 
     /// Scrolls the focused control into view.
     private func reveal(_ id: String) {
+#if DEBUG
+        NSLog("[HelixFocus] reveal %@ frame %@ scroll %@ list %@", id, NSCoder.string(for: items[id]?.frame ?? .zero), String(describing: scrollViews[id]?.view.map { type(of: $0) }), String(describing: verticalScroll(id).map { NSCoder.string(for: $0.frame) }))
+#endif
         guard let scroll = scrollViews[id]?.view, let frame = items[id]?.frame else { return }
         // A sideways row (theme tiles): bring the item into view in it first.
         if Self.isSideways(scroll) {
@@ -262,13 +271,15 @@ final class HelixFocus {
         s.contentSize.width > s.bounds.width + 1 && s.contentSize.height <= s.bounds.height + 1
     }
 
-    /// The list a control scrolls with (past a sideways row it sits in).
+    /// The list a control scrolls with: past any scroll area that can't move up and down (a row of
+    /// theme tiles, whether or not it scrolls sideways), to the one around it.
     private func verticalScroll(_ id: String) -> UIScrollView? {
         var scroll = scrollViews[id]?.view
-        while let s = scroll, Self.isSideways(s) {
+        while let s = scroll, s.contentSize.height <= s.bounds.height + 1 {
             var v = s.superview
             while let p = v, !(p is UIScrollView) { v = p.superview }
-            scroll = v as? UIScrollView
+            guard let parent = v as? UIScrollView else { break }
+            scroll = parent
         }
         return scroll
     }
@@ -305,6 +316,9 @@ final class HelixFocus {
         let maxY = max(0, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         let minY = -scroll.adjustedContentInset.top
         let y = min(max(scroll.contentOffset.y + step, minY), maxY)
+#if DEBUG
+        NSLog("[HelixFocus] page %@ offset %.0f -> %.0f content %.0f bounds %.0f inset %.0f/%.0f", key == .down ? "down" : "up", scroll.contentOffset.y, y, scroll.contentSize.height, scroll.bounds.height, scroll.adjustedContentInset.top, scroll.adjustedContentInset.bottom)
+#endif
         guard abs(y - scroll.contentOffset.y) > 1 else { return }
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: true)
         Task { @MainActor in
