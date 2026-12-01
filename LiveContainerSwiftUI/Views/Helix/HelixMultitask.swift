@@ -160,23 +160,59 @@ import UIKit
         dock.view.isUserInteractionEnabled = show
     }
 
+    /// The dock's view has 10 pt of see-through padding (HelixDockView), so its visible edge can go
+    /// to within 2 pt of the screen. Only the top keeps clear of the status bar.
+    private static let dockPadding: CGFloat = 10
+
     private func clampedDockCenter(_ p: CGPoint, size: CGSize, in host: UIWindow) -> CGPoint {
-        let inset = host.safeAreaInsets
-        let minX = inset.left + size.width / 2 + 4, maxX = host.bounds.width - inset.right - size.width / 2 - 4
-        let minY = inset.top + size.height / 2 + 4, maxY = host.bounds.height - inset.bottom - size.height / 2 - 4
+        let reach = Self.dockPadding - 2
+        let minX = size.width / 2 - reach, maxX = host.bounds.width - size.width / 2 + reach
+        let minY = max(host.safeAreaInsets.top, 4) + size.height / 2 - reach
+        let maxY = host.bounds.height - size.height / 2 + reach
         return CGPoint(x: min(max(p.x, minX), max(minX, maxX)), y: min(max(p.y, minY), max(minY, maxY)))
     }
 
-    /// Drag the dock anywhere; it stays where you leave it.
+    /// Drag the dock anywhere; it stays where you leave it. Near the left or right edge it stands up
+    /// as a column and snaps flush to that side.
     @objc private func dragDock(_ pan: UIPanGestureRecognizer) {
-        guard let host = hostWindow, let dock = dockHost?.view else { return }
+        guard let host = hostWindow, let dockController = dockHost, let dock = dockHost?.view else { return }
+        let finger = pan.location(in: host)
+        let edgeZone: CGFloat = 56, flatZone: CGFloat = 110
+        if !dockModel.vertical && (finger.x < edgeZone || finger.x > host.bounds.width - edgeZone) {
+            setDockVertical(true, controller: dockController, around: finger, in: host)
+        } else if dockModel.vertical && finger.x > flatZone && finger.x < host.bounds.width - flatZone {
+            setDockVertical(false, controller: dockController, around: finger, in: host)
+        }
         let t = pan.translation(in: host)
         pan.setTranslation(.zero, in: host)
         dock.center = clampedDockCenter(CGPoint(x: dock.center.x + t.x, y: dock.center.y + t.y), size: dock.bounds.size, in: host)
         if pan.state == .ended || pan.state == .cancelled {
-            UserDefaults.standard.set([Double(dock.center.x / host.bounds.width), Double(dock.center.y / host.bounds.height)], forKey: Self.dockPositionKey)
+            if dockModel.vertical {
+                // Snap flush to the nearer side.
+                let left = dock.center.x < host.bounds.midX
+                let x = left ? -CGFloat.greatestFiniteMagnitude : CGFloat.greatestFiniteMagnitude
+                let target = clampedDockCenter(CGPoint(x: x, y: dock.center.y), size: dock.bounds.size, in: host)
+                UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0) { dock.center = target }
+            }
+            saveDockPosition(dock.center, in: host)
             UISelectionFeedbackGenerator().selectionChanged()
         }
+    }
+
+    private func setDockVertical(_ vertical: Bool, controller: UIHostingController<HelixDockView>, around point: CGPoint, in host: UIWindow) {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        dockModel.setVertical(vertical)
+        controller.view.layoutIfNeeded()
+        let size = controller.sizeThatFits(in: host.bounds.size)
+        let center = controller.view.center
+        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
+            controller.view.bounds = CGRect(origin: .zero, size: size)
+            controller.view.center = self.clampedDockCenter(center, size: size, in: host)
+        }
+    }
+
+    private func saveDockPosition(_ center: CGPoint, in host: UIWindow) {
+        UserDefaults.standard.set([Double(center.x / host.bounds.width), Double(center.y / host.bounds.height)], forKey: Self.dockPositionKey)
     }
 
     private func returnKeyToHelixIfIdle() {
@@ -669,7 +705,15 @@ final class HelixDockModel: ObservableObject {
     @Published var items: [Item] = []
     /// Shrunk to a small pill (double-tap to switch).
     @Published var compact = UserDefaults.standard.bool(forKey: "helix.dock.compact")
+    /// Standing up against the left or right edge.
+    @Published var vertical = UserDefaults.standard.bool(forKey: "helix.dock.vertical")
     var onCompactChanged: () -> Void = {}
+
+    func setVertical(_ on: Bool) {
+        guard on != vertical else { return }
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { vertical = on }
+        UserDefaults.standard.set(on, forKey: "helix.dock.vertical")
+    }
 
     func toggleCompact() {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -684,6 +728,8 @@ final class HelixDockModel: ObservableObject {
 struct HelixDockView: View {
     @ObservedObject var model: HelixDockModel
 
+    private var stack: AnyLayout { model.vertical ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12)) }
+
     var body: some View {
         Group {
             if model.compact { compactDock } else { fullDock }
@@ -693,21 +739,23 @@ struct HelixDockView: View {
     }
 
     private var fullDock: some View {
-        VStack(spacing: 6) {
-            Capsule().fill(.white.opacity(0.35)).frame(width: 34, height: 4)
-            HStack(spacing: 12) {
+        let outer = model.vertical ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
+        return outer {
+            // Grab handle: along the top, or along the inner side when standing up.
+            Capsule().fill(.white.opacity(0.35))
+                .frame(width: model.vertical ? 4 : 34, height: model.vertical ? 34 : 4)
+            stack {
                 ForEach(model.items) { item in
                     Button {
                         UISelectionFeedbackGenerator().selectionChanged()
                         HelixWindows.shared.restore(id: item.id)
                     } label: {
-                        VStack(spacing: 4) {
-                            Image(uiImage: item.icon).resizable().scaledToFill()
-                                .frame(width: 46, height: 46)
-                                .clipShape(RoundedRectangle(cornerRadius: 46 * 0.2237, style: .continuous))
-                                .opacity(item.minimised ? 0.75 : 1)
-                            Circle().fill(item.minimised ? Color.white.opacity(0.35) : Helix.cream).frame(width: 5, height: 5)
-                        }
+                        let dot = Circle().fill(item.minimised ? Color.white.opacity(0.35) : Helix.cream).frame(width: 5, height: 5)
+                        let icon = Image(uiImage: item.icon).resizable().scaledToFill()
+                            .frame(width: 46, height: 46)
+                            .clipShape(RoundedRectangle(cornerRadius: 46 * 0.2237, style: .continuous))
+                            .opacity(item.minimised ? 0.75 : 1)
+                        if model.vertical { HStack(spacing: 4) { icon; dot } } else { VStack(spacing: 4) { icon; dot } }
                     }
                     .buttonStyle(HelixPressStyle())
                     .contextMenu {
@@ -719,9 +767,8 @@ struct HelixDockView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.horizontal, model.vertical ? 8 : 14)
+        .padding(.vertical, model.vertical ? 14 : 8)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.14)))
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -730,10 +777,12 @@ struct HelixDockView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: model.items)
     }
 
-    /// Shrunk: the games' icons overlapping in a small pill, with how many are open.
+    /// Shrunk: the games' icons overlapping in a small pill (a column when standing up), with a count.
     private var compactDock: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: -10) {
+        let outer = model.vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        let icons = model.vertical ? AnyLayout(VStackLayout(spacing: -10)) : AnyLayout(HStackLayout(spacing: -10))
+        return outer {
+            icons {
                 ForEach(model.items.prefix(3)) { item in
                     Image(uiImage: item.icon).resizable().scaledToFill()
                         .frame(width: 26, height: 26)
@@ -745,8 +794,8 @@ struct HelixDockView: View {
                 Text("\(model.items.count)").font(.system(size: 13, weight: .bold)).foregroundStyle(Helix.cream)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, model.vertical ? 7 : 10)
+        .padding(.vertical, model.vertical ? 10 : 7)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.16)))
         .contentShape(Capsule())
