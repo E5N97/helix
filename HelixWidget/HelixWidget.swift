@@ -135,7 +135,11 @@ struct HelixIcon: View {
     let size: CGFloat
     var body: some View {
         Group {
-            if let image { Image(uiImage: image).resizable().scaledToFill() }
+            if let image {
+                // Tinted and clear Home Screens draw images as a flat silhouette by default, which
+                // turns a square icon into a blank tile. Desaturated keeps the artwork readable there.
+                Image(uiImage: image).resizable().widgetAccentedRenderingMode(.accentedDesaturated).scaledToFill()
+            }
             else { Rectangle().fill(cream.opacity(0.15)).overlay(Image(systemName: "gamecontroller.fill").foregroundStyle(cream.opacity(0.6))) }
         }
         .frame(width: size, height: size)

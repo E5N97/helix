@@ -820,6 +820,11 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     func launchApp(_ app: LCAppModel, skipSafeCheck: Bool = false) {
+        // However Play was pressed, the cartridge drops and clicks first; then this runs again for real.
+        if !HelixLaunchDrop.shared.takeClearance(app.helixId) {
+            HelixLaunchDrop.shared.drop(app.helixId) { launchApp(app, skipSafeCheck: skipSafeCheck) }
+            return
+        }
         if let folder = app.uiSelectedContainer?.folderName, MultitaskManager.isUsing(container: folder) {
             var found = MultitaskWindowManager.openExistingAppWindow(dataUUID: folder)
             if !found { found = MultitaskDockManager.shared.bringMultitaskViewToFront(uuid: folder) }
@@ -881,7 +886,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
             guard let bundlePath = appInfo.bundlePath() else { throw CocoaError(.fileNoSuchFile) }
             let fm = FileManager.default
             try fm.removeItem(atPath: bundlePath)
-            removeApp(app: app)
+            HelixHaptics.unclick()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { removeApp(app: app) }
             if deleteData {
                 for container in containers {
                     let dataUUID = container.folderName
@@ -1041,9 +1047,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     /// Shows the outcome for a moment, then hides the indicator.
-    private func finishInstall(ok: Bool, text: String) {
+    private func finishInstall(ok: Bool, text: String, updated: Bool = false) {
         withAnimation(.smooth) { installResult = (ok, text) }
-        UINotificationFeedbackGenerator().notificationOccurred(ok ? .success : .error)
+        if ok && updated { HelixHaptics.doubleClick() }
+        else { UINotificationFeedbackGenerator().notificationOccurred(ok ? .success : .error) }
         Task {
             try? await Task.sleep(for: .seconds(ok ? 2 : 3))
             withAnimation(.smooth) { installResult = nil }
@@ -1292,7 +1299,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             }
 
             self.installprogressVisible = false
-            self.finishInstall(ok: signError == nil, text: signError == nil ? doneText : doneText + ", with a signing warning")
+            self.finishInstall(ok: signError == nil, text: signError == nil ? doneText : doneText + ", with a signing warning", updated: appToReplace != nil)
         }
     }
     

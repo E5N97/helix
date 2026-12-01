@@ -46,9 +46,11 @@ enum HelixSafe {
 struct HelixPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            // Quick in, springy out, like a real button.
+            .animation(configuration.isPressed ? .easeOut(duration: 0.1) : .spring(response: 0.3, dampingFraction: 0.5),
+                       value: configuration.isPressed)
     }
 }
 
@@ -236,6 +238,8 @@ struct HelixInstallHUD: View {
                 if let result {
                     Image(systemName: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                         .font(.system(size: 26)).foregroundStyle(result.ok ? Helix.ready : .red)
+                        .symbolEffect(.bounce, value: result.text)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
                         .transition(.scale.combined(with: .opacity))
                 } else if determinate {
                     Text("\(Int((progress * 100).rounded()))%").font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundStyle(.white)
@@ -348,6 +352,8 @@ struct HelixHero: View {
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2237, style: .continuous))
                     .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
+                    .modifier(HelixCartridgeFloat(active: true))
+                    .modifier(HelixDropEffect(id: app.helixId, distance: 90))
                     .offset(y: 16 + topInset * 0.3)
             }
             .id(app.helixId)
@@ -487,6 +493,9 @@ struct HelixShelfView<Menu: View>: View {
                             }
                         }
                         .contextMenu { menu(app) }
+                        .modifier(HelixDropEffect(id: app.helixId, distance: 40))
+                        .modifier(HelixCascade(index: apps.firstIndex { $0.helixId == app.helixId } ?? 0))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                         .id(app.helixId)
                     }
                 }
@@ -519,8 +528,6 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     @ViewBuilder let topBar: Bar
     @ViewBuilder let menu: (LCAppModel) -> Menu
     @State private var position: String?
-    /// The cartridge sliding into the slot after Play.
-    @State private var inserting: String?
 
     private var current: LCAppModel? { apps.first { $0.helixId == position } ?? apps.first { $0.helixId == selectedID } ?? apps.first }
 
@@ -559,7 +566,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         LazyHStack(spacing: card * 0.14) {
                             ForEach(apps, id: \.helixId) { app in
                                 let selected = app.helixId == current?.helixId
-                                let slotting = inserting == app.helixId
+                                let slotting = HelixLaunchDrop.shared.dropping == app.helixId
                                 Button {
                                     if selected {
                                         onDetails(app)
@@ -569,7 +576,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                                 } label: {
                                     HelixCartridge(app: app, width: card, selected: selected)
                                         .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
-                                        .modifier(HelixCartridgeFloat(active: selected && inserting == nil))
+                                        .modifier(HelixCartridgeFloat(active: selected && !slotting))
                                         // The selected cartridge sits a little higher; Play slides it down into the slot.
                                         .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
                                         .scaleEffect(slotting ? 0.9 : 1)
@@ -625,19 +632,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         }
     }
 
-    /// Slides the cartridge down into the slot, then launches. If Helix is still here a moment later
-    /// (a prompt or an alert came up instead), the cartridge comes back up.
-    private func play(_ app: LCAppModel) {
-        guard inserting == nil else { return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        withAnimation(.easeIn(duration: 0.28)) { inserting = app.helixId }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(300))
-            onPlay(app)
-            try? await Task.sleep(for: .milliseconds(900))
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { inserting = nil }
-        }
-    }
+    /// Play: the launch itself drops the cartridge into the slot first (HelixLaunchDrop).
+    private func play(_ app: LCAppModel) { onPlay(app) }
 
     /// iPad: name, details and full-size buttons under the shelf.
     private func wideInfo(_ app: LCAppModel) -> some View {
