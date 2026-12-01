@@ -999,8 +999,12 @@ struct HelixSlideCard: View {
                         .tint(Helix.cream)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 52)
+                    Text(app.helixOpenIn.summary)
+                        .font(.caption).foregroundStyle(.white.opacity(0.55))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.bottom, 10).padding(.top, -6)
                     if app.helixOpenIn != .fullScreen && app.uiIsJITNeeded && HelixDebugger.isReady && app.jitMethod == .builtIn {
-                        Text("Games using built-in JIT open full screen for now.")
+                        Text("This game uses built-in JIT, so it opens full screen anyway.")
                             .font(.caption).foregroundStyle(.white.opacity(0.55))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 16).padding(.bottom, 10)

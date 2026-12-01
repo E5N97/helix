@@ -120,6 +120,37 @@ enum HelixOpenIn: String, CaseIterable, Identifiable {
         case .iPadWindow: "iPad window"
         }
     }
+    /// One line: what happens when a game opens this way.
+    var summary: String {
+        switch self {
+        case .fullScreen: "The game takes over the whole screen, like a normal app."
+        case .helixWindow: "The game floats in a window over Helix. Run several at once."
+        case .iPadWindow: "The game opens as its own iPad window, arranged by iPadOS."
+        }
+    }
+
+    /// What you can do with it, and when it suits.
+    var details: [String] {
+        switch self {
+        case .fullScreen: [
+            "One game at a time. Helix steps aside while you play.",
+            "Best performance and memory. Games using built-in JIT always open this way.",
+            "To leave, go to the Home Screen and open Helix again.",
+        ]
+        case .helixWindow: [
+            "Move it by its title bar, resize it from the corner.",
+            "Full screen button fills the screen; the small tab at the top brings the controls back.",
+            "Minimise sends it to the Helix dock; tap its icon to bring it back.",
+            "Works on iPhone and iPad.",
+        ]
+        case .iPadWindow: [
+            "Each game is a separate iPadOS window, like a second app.",
+            "Arrange it with Stage Manager or Split View, next to other apps.",
+            "iPad only. Helix's dock and window controls don't apply.",
+        ]
+        }
+    }
+
     /// iPad windows need iPadOS's multiple-window support.
     static var available: [HelixOpenIn] {
         UIApplication.shared.supportsMultipleScenes ? allCases : [.fullScreen, .helixWindow]

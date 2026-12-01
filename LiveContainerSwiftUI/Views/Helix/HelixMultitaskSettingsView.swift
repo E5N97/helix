@@ -35,15 +35,28 @@ struct HelixMultitaskSettingsView: View {
                         ForEach(Array(HelixOpenIn.available.enumerated()), id: \.element) { i, option in
                             if i > 0 { Divider().overlay(.white.opacity(0.08)) }
                             Button { choice.wrappedValue = option } label: {
-                                HStack(spacing: 14) {
+                                HStack(alignment: .top, spacing: 14) {
                                     HelixSettingsIcon(symbol: icon(option), tint: option == .fullScreen ? .gray : (option == .helixWindow ? Helix.cream : .indigo))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(option.title).foregroundStyle(.white)
-                                        Text(detail(option)).font(.caption).foregroundStyle(.white.opacity(0.5))
+                                        .padding(.top, 12)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(option.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                                        Text(option.summary).font(.subheadline).foregroundStyle(.white.opacity(0.75))
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            ForEach(option.details, id: \.self) { line in
+                                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                                    Text("•").foregroundStyle(Helix.cream.opacity(0.8))
+                                                    Text(line).fixedSize(horizontal: false, vertical: true)
+                                                }
+                                            }
+                                        }
+                                        .font(.caption).foregroundStyle(.white.opacity(0.5))
+                                        .padding(.top, 2)
                                     }
+                                    .padding(.vertical, 12)
                                     Spacer()
                                     if choice.wrappedValue == option {
                                         Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Helix.cream)
+                                            .padding(.top, 16)
                                     }
                                 }
                                 .padding(.horizontal, 16).frame(minHeight: 62)
@@ -53,7 +66,7 @@ struct HelixMultitaskSettingsView: View {
                         }
                     }
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.06)))
-                    Text("This is the default. Each game can choose for itself on its card (Open in). Games using built-in JIT always open full screen.")
+                    Text("This is the default for every game. Any game can choose differently on its card, under Launch → Open in.")
                         .font(.caption).foregroundStyle(.white.opacity(0.55))
                 }
 
@@ -88,11 +101,4 @@ struct HelixMultitaskSettingsView: View {
         }
     }
 
-    private func detail(_ option: HelixOpenIn) -> String {
-        switch option {
-        case .fullScreen: "One game at a time, the whole screen"
-        case .helixWindow: "Floating Helix windows with the dock"
-        case .iPadWindow: "Separate iPadOS windows (Stage Manager, Split View)"
-        }
-    }
 }
