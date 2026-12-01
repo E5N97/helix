@@ -499,6 +499,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     @ViewBuilder let topBar: Bar
     @ViewBuilder let menu: (LCAppModel) -> Menu
     @State private var position: String?
+    /// The cartridge sliding into the slot after Play.
+    @State private var inserting: String?
 
     private var current: LCAppModel? { apps.first { $0.helixId == position } ?? apps.first { $0.helixId == selectedID } ?? apps.first }
 
@@ -506,7 +508,11 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         GeometryReader { g in
             // iPad: a bigger shelf with a proper info block under it.
             let wide = sizeClass == .regular && g.size.width > 900
-            let card = wide ? min(g.size.height * 0.36, 330.0) : min(g.size.height * 0.5, 240.0)
+            // Cartridge width. On iPhone it's sized from what's left after the top bar and the
+            // name and Play row (about 174 pt, with room for the lift), so it fits on smaller phones.
+            let card = wide ? min(g.size.height * 0.29, 280.0)
+                            : min(g.size.height * 0.4, 190.0, max(110.0, (g.size.height - 174) / HelixCartridge.aspect))
+            let cardHeight = card * HelixCartridge.aspect
             ZStack {
                 Helix.ink.ignoresSafeArea()
                 if wide, let current { HelixBackdrop(seed: current.helixId) }
@@ -530,35 +536,33 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 VStack(spacing: 0) {
                     topBar
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 22) {
+                        LazyHStack(spacing: card * 0.14) {
                             ForEach(apps, id: \.helixId) { app in
+                                let selected = app.helixId == current?.helixId
+                                let slotting = inserting == app.helixId
                                 Button {
-                                    if app.helixId == current?.helixId {
+                                    if selected {
                                         onDetails(app)
                                     } else {
                                         withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.helixId }
                                     }
                                 } label: {
-                                    Image(uiImage: app.helixIcon)
-                                        .resizable().scaledToFill()
-                                        .frame(width: card, height: card)
-                                        .clipShape(RoundedRectangle(cornerRadius: card * 0.2237, style: .continuous))
-                                        .overlay {
-                                            if app.helixId == current?.helixId {
-                                                RoundedRectangle(cornerRadius: card * 0.2237, style: .continuous)
-                                                    .strokeBorder(Helix.cream, lineWidth: 2.5)
-                                            }
-                                        }
+                                    HelixCartridge(app: app, width: card, selected: selected)
                                         .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
-                                        .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
+                                        .modifier(HelixCartridgeFloat(active: selected && inserting == nil))
+                                        // The selected cartridge sits a little higher; Play slides it down into the slot.
+                                        .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
+                                        .scaleEffect(slotting ? 0.9 : 1)
+                                        .opacity(slotting ? 0 : 1)
+                                        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: selected)
                                 }
                                 .buttonStyle(HelixPressStyle())
                                 .contextMenu { menu(app) }
                                 .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                                     content
-                                        .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                                        .rotation3DEffect(.degrees(phase.value * -34), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
                                         .scaleEffect(phase.isIdentity ? 1 : 0.84)
-                                        .opacity(phase.isIdentity ? 1 : 0.72)
+                                        .opacity(phase.isIdentity ? 1 : 0.7)
                                 }
                             }
                         }
@@ -568,7 +572,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $position, anchor: .center)
                     .scrollClipDisabled()
-                    .frame(height: card + 12)
+                    .frame(height: cardHeight + (wide ? 44 : 30))
                     .frame(maxHeight: .infinity)
 
                     if wide, let current {
@@ -576,7 +580,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     } else {
                     Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
-                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.showsHints) { if let current { onPlay(current) } }
+                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.showsHints) { if let current { play(current) } }
                         hint(HelixInput.shared.glyph(for: .details) ?? "ellipsis", "Details", controller: HelixInput.shared.showsHints) { if let current { onDetails(current) } }
                         if HelixInput.shared.showsHints, let move = HelixInput.shared.glyph(for: .left) {
                             hint(move, "Browse", controller: true) {}
@@ -590,11 +594,28 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             }
             .animation(.easeInOut(duration: 0.35), value: current?.helixId)
             .task(id: current?.helixId) { if let current { await stats.refresh(current) } }
-            .onChange(of: position) { _, id in if let id { selectedID = id } }
+            .onChange(of: position) { old, id in
+                if let id { selectedID = id }
+                if old != nil, id != nil, old != id { UISelectionFeedbackGenerator().selectionChanged() }
+            }
             .onChange(of: selectedID) { _, id in
                 if let id, id != position { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = id } }
             }
             .onAppear { position = selectedID ?? apps.first?.helixId }
+        }
+    }
+
+    /// Slides the cartridge down into the slot, then launches. If Helix is still here a moment later
+    /// (a prompt or an alert came up instead), the cartridge comes back up.
+    private func play(_ app: LCAppModel) {
+        guard inserting == nil else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation(.easeIn(duration: 0.28)) { inserting = app.helixId }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            onPlay(app)
+            try? await Task.sleep(for: .milliseconds(900))
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { inserting = nil }
         }
     }
 
@@ -609,7 +630,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             Text(app.helixName).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
             Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
             HStack(spacing: 12) {
-                Button { onPlay(app) } label: {
+                Button { play(app) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
                         Text(app.isAppRunning ? "Resume" : "Play")
