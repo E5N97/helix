@@ -68,8 +68,8 @@ enum HelixVPN {
 
 /// Shown when Play is pressed on a JIT game while LocalDevVPN is off.
 struct HelixVPNAlert: ViewModifier {
-    @Binding var app: LCAppModel?
-    let playAnyway: (LCAppModel) -> Void
+    @Binding var app: HelixGame?
+    let playAnyway: (HelixGame) -> Void
 
     func body(content: Content) -> some View {
         content.alert("LocalDevVPN isn't connected", isPresented: Binding(get: { app != nil }, set: { if !$0 { app = nil } })) {
@@ -77,7 +77,7 @@ struct HelixVPNAlert: ViewModifier {
             Button("Play anyway") { if let app { playAnyway(app) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(app?.helixName ?? "This game") uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.")
+            Text("\(app?.name ?? "This game") uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.")
         }
     }
 }

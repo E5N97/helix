@@ -125,19 +125,19 @@ final class HelixDuplicates: ObservableObject {
     static let shared = HelixDuplicates()
     @Published private(set) var ids: Set<String> = []
 
-    func update(_ apps: [LCAppModel]) {
+    func update(_ apps: [HelixGame]) {
         var seen: [String: Int] = [:]
-        for app in apps where !app.helixBundleId.isEmpty { seen[app.helixBundleId, default: 0] += 1 }
+        for app in apps where !app.bundleId.isEmpty { seen[app.bundleId, default: 0] += 1 }
         let next = Set(seen.filter { $0.value > 1 }.keys)
         if next != ids { ids = next }
     }
 
     /// Short label like "v1.2 · installed 3 Nov" for a duplicate, nil otherwise.
-    func label(for app: LCAppModel) -> String? {
-        guard ids.contains(app.helixBundleId) else { return nil }
+    func label(for app: HelixGame) -> String? {
+        guard ids.contains(app.bundleId) else { return nil }
         var parts: [String] = []
-        if let v = app.appInfo.version(), !v.isEmpty { parts.append("v\(v)") }
-        if let d = app.appInfo.installationDate {
+        if let v = app.version, !v.isEmpty { parts.append("v\(v)") }
+        if let d = app.installedOn {
             parts.append("added " + d.formatted(.dateTime.day().month(.abbreviated)))
         }
         return parts.isEmpty ? "Copy" : parts.joined(separator: " · ")
@@ -372,7 +372,7 @@ struct HelixAmbience: View {
 /// The selected app, full bleed: its icon blown up and blurred as key art, the
 /// crisp icon on top, and the title, status and Play at the bottom.
 struct HelixHero: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var heroHeight: CGFloat { sizeClass == .regular ? 560 : 470 }
     private var iconSize: CGFloat { sizeClass == .regular ? 180 : 138 }   // cartridge width
@@ -382,11 +382,11 @@ struct HelixHero: View {
 
     private var subline: String { Self.subline(app, stats) }
 
-    static func subline(_ app: LCAppModel, _ stats: HelixStats) -> String {
+    static func subline(_ app: HelixGame, _ stats: HelixStats) -> String {
         var parts: [String] = []
-        if let v = app.appInfo.version() { parts.append("v\(v)") }
-        if let size = stats.sizes[app.helixId], size.total > 0 { parts.append(HelixStats.bytes(size.total)) }
-        if let ago = HelixStats.ago(app.appInfo.lastLaunched) { parts.append("played \(ago)") }
+        if let v = app.version { parts.append("v\(v)") }
+        if let size = stats.sizes[app.id], size.total > 0 { parts.append(HelixStats.bytes(size.total)) }
+        if let ago = HelixStats.ago(app.lastLaunched) { parts.append("played \(ago)") }
         else { parts.append("not played yet") }
         return parts.joined(separator: " · ")
     }
@@ -396,19 +396,19 @@ struct HelixHero: View {
             ZStack {
                 Color.clear
                     .overlay {
-                        Image(uiImage: app.helixIcon)
+                        Image(uiImage: app.icon)
                             .resizable().scaledToFill()
                             .blur(radius: 38)
                             .saturation(1.25)
                             .opacity(0.62)
                     }
                     .clipped()
-                HelixCartridge(app: app.game, width: iconSize, selected: false)
+                HelixCartridge(app: app, width: iconSize, selected: false)
                     .modifier(HelixCartridgeFloat(active: true))
-                    .modifier(HelixDropEffect(id: app.helixId, distance: 90))
+                    .modifier(HelixDropEffect(id: app.id, distance: 90))
                     .offset(y: -14 + topInset * 0.3)
             }
-            .id(app.helixId)
+            .id(app.id)
             .transition(.opacity)
             .frame(height: heroHeight + topInset).frame(maxWidth: .infinity)
             .clipped()
@@ -421,14 +421,14 @@ struct HelixHero: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                    Text(app.isAppRunning ? "RUNNING" : "READY TO PLAY")
+                    Text(app.isRunning ? "RUNNING" : "READY TO PLAY")
                         .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
                 }
-                Text(app.helixName).font(.system(size: 30, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                Text(app.name).font(.system(size: 30, weight: .bold)).foregroundStyle(.white).lineLimit(2)
                 Text(subline)
                     .font(.footnote).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                 Button(action: onPlay) {
-                    Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
+                    Label(app.isRunning ? "Resume" : "Play", systemImage: "play.fill")
                         .font(.system(size: 16, weight: .semibold))
                         .padding(.horizontal, 30).frame(height: 44)
                 }
@@ -440,19 +440,19 @@ struct HelixHero: View {
                 .padding(.top, 4)
             }
             .padding(.horizontal, 18)
-            .id(app.helixId)
+            .id(app.id)
             .transition(.opacity.combined(with: .offset(y: 8)))
         }
         .frame(height: heroHeight + topInset)
-        .animation(.easeOut(duration: 0.3), value: app.helixId)
-        .task(id: app.helixId) { await stats.refresh(app.game) }
+        .animation(.easeOut(duration: 0.3), value: app.id)
+        .task(id: app.id) { await stats.refresh(app) }
     }
 }
 
 // MARK: - Shelves
 
 struct HelixTile: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @ObservedObject private var dupes = HelixDuplicates.shared
     let isSelected: Bool
     let action: () -> Void
@@ -464,15 +464,15 @@ struct HelixTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 7) {
-                HelixCartridge(app: app.game, width: size, selected: isSelected)
+                HelixCartridge(app: app, width: size, selected: isSelected)
                     .overlay(alignment: .topTrailing) {
-                        if app.isAppRunning {
+                        if app.isRunning {
                             Circle().fill(Helix.ready).frame(width: 12, height: 12)
                                 .overlay(Circle().stroke(Helix.ink, lineWidth: 2))
                                 .padding(8)
                         }
                     }
-                    .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app.game, size: 22).offset(x: -6, y: -6) }
+                    .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app, size: 22).offset(x: -6, y: -6) }
                 if let dup = dupes.label(for: app) {
                     Text(dup)
                         .font(.system(size: 10, weight: .medium)).foregroundStyle(Helix.cream.opacity(0.75))
@@ -489,10 +489,10 @@ struct HelixTile: View {
 
 struct HelixShelfView<Menu: View>: View {
     let title: String
-    let apps: [LCAppModel]
+    let apps: [HelixGame]
     @Binding var selectedID: String?
-    let onOpen: (LCAppModel) -> Void
-    @ViewBuilder let menu: (LCAppModel) -> Menu
+    let onOpen: (HelixGame) -> Void
+    @ViewBuilder let menu: (HelixGame) -> Menu
 
     private var collapseKey: String { "helix.collapsed.\(title)" }
     @State private var collapsed = false
@@ -520,28 +520,28 @@ struct HelixShelfView<Menu: View>: View {
             ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(apps, id: \.helixId) { app in
-                        HelixTile(app: app, isSelected: selectedID == app.helixId) {
+                    ForEach(apps, id: \.id) { app in
+                        HelixTile(app: app, isSelected: selectedID == app.id) {
                             // First tap selects, so the hero and glow get their moment; the next opens the card.
-                            if selectedID == app.helixId {
+                            if selectedID == app.id {
                                 onOpen(app)
                             } else {
                                 UISelectionFeedbackGenerator().selectionChanged()
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedID = app.helixId }
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedID = app.id }
                             }
                         }
                         .contextMenu { menu(app) }
-                        .modifier(HelixDropEffect(id: app.helixId, distance: 40))
-                        .modifier(HelixCascade(index: apps.firstIndex { $0.helixId == app.helixId } ?? 0))
+                        .modifier(HelixDropEffect(id: app.id, distance: 40))
+                        .modifier(HelixCascade(index: apps.firstIndex { $0.id == app.id } ?? 0))
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        .id(app.helixId)
+                        .id(app.id)
                     }
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)   // room for the selected cartridge's lift and glow
             }
             .onChange(of: selectedID) { _, id in
-                if let id, apps.contains(where: { $0.helixId == id }) {
+                if let id, apps.contains(where: { $0.id == id }) {
                     withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
                 }
             }
@@ -559,15 +559,15 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     @ObservedObject private var input = HelixInput.shared
     @ObservedObject private var stats = HelixStats.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
-    let apps: [LCAppModel]
+    let apps: [HelixGame]
     @Binding var selectedID: String?
-    let onPlay: (LCAppModel) -> Void
-    let onDetails: (LCAppModel) -> Void
+    let onPlay: (HelixGame) -> Void
+    let onDetails: (HelixGame) -> Void
     @ViewBuilder let topBar: Bar
-    @ViewBuilder let menu: (LCAppModel) -> Menu
+    @ViewBuilder let menu: (HelixGame) -> Menu
     @State private var position: String?
 
-    private var current: LCAppModel? { apps.first { $0.helixId == position } ?? apps.first { $0.helixId == selectedID } ?? apps.first }
+    private var current: HelixGame? { apps.first { $0.id == position } ?? apps.first { $0.id == selectedID } ?? apps.first }
 
     var body: some View {
         GeometryReader { g in
@@ -580,18 +580,18 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             let cardHeight = card * HelixCartridge.aspect
             ZStack {
                 Helix.ink.ignoresSafeArea()
-                if let current { HelixBackdrop(seed: current.helixId) }
+                if let current { HelixBackdrop(seed: current.id) }
                 if let current {
                     Color.clear
                         .overlay {
-                            Image(uiImage: current.helixIcon)
+                            Image(uiImage: current.icon)
                                 .resizable().scaledToFill()
                                 .blur(radius: wide ? 80 : 46)
                                 .saturation(wide ? 1.5 : 1)
                                 .opacity(wide ? 0.3 : 0.42)
                         }
                         .clipped()
-                        .id(current.helixId)
+                        .id(current.id)
                         .transition(.opacity)
                         .ignoresSafeArea()
                 }
@@ -602,18 +602,18 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     topBar
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: card * 0.14) {
-                            ForEach(apps, id: \.helixId) { app in
-                                let selected = app.helixId == current?.helixId
-                                let slotting = HelixLaunchDrop.shared.dropping == app.helixId
+                            ForEach(apps, id: \.id) { app in
+                                let selected = app.id == current?.id
+                                let slotting = HelixLaunchDrop.shared.dropping == app.id
                                 Button {
                                     if selected {
                                         onDetails(app)
                                     } else {
-                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.helixId }
+                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.id }
                                     }
                                 } label: {
-                                    HelixCartridge(app: app.game, width: card, selected: selected)
-                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app.game, size: 30).offset(x: 8, y: -8) }
+                                    HelixCartridge(app: app, width: card, selected: selected)
+                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
                                         .modifier(HelixCartridgeFloat(active: selected && !slotting))
                                         // The selected cartridge sits a little higher; Play slides it down into the slot.
                                         .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
@@ -643,7 +643,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     if wide, let current {
                         wideInfo(current)
                     } else {
-                    Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+                    Text(current?.name ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
                         hint(.select, "play.fill", "Play") { if let current { play(current) } }
                         hint(.details, "ellipsis", "Details") { if let current { onDetails(current) } }
@@ -657,8 +657,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     }
                 }
             }
-            .animation(.easeInOut(duration: 0.35), value: current?.helixId)
-            .task(id: current?.helixId) { if let current { await stats.refresh(current.game) } }
+            .animation(.easeInOut(duration: 0.35), value: current?.id)
+            .task(id: current?.id) { if let current { await stats.refresh(current) } }
             .onChange(of: position) { old, id in
                 if let id { selectedID = id }
                 if old != nil, id != nil, old != id { UISelectionFeedbackGenerator().selectionChanged() }
@@ -666,28 +666,28 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             .onChange(of: selectedID) { _, id in
                 if let id, id != position { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = id } }
             }
-            .onAppear { position = selectedID ?? apps.first?.helixId }
+            .onAppear { position = selectedID ?? apps.first?.id }
         }
     }
 
     /// Play: the launch itself drops the cartridge into the slot first (HelixLaunchDrop).
-    private func play(_ app: LCAppModel) { onPlay(app) }
+    private func play(_ app: HelixGame) { onPlay(app) }
 
     /// iPad: name, details and full-size buttons under the shelf.
-    private func wideInfo(_ app: LCAppModel) -> some View {
+    private func wideInfo(_ app: HelixGame) -> some View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                Text(app.isAppRunning ? "RUNNING" : "READY TO PLAY")
+                Text(app.isRunning ? "RUNNING" : "READY TO PLAY")
                     .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
             }
-            Text(app.helixName).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+            Text(app.name).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
             Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
             HStack(spacing: 12) {
                 Button { play(app) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
-                        Text(app.isAppRunning ? "Resume" : "Play")
+                        Text(app.isRunning ? "Resume" : "Play")
                         if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.85), ink: Helix.cream) }
                     }
                     .font(.system(size: 17, weight: .semibold))
@@ -729,7 +729,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 .padding(.top, 4)
             }
         }
-        .id(app.helixId)
+        .id(app.id)
         .transition(.opacity)
         .padding(.top, 8)
         .padding(.bottom, 36)
@@ -790,7 +790,7 @@ struct HelixControllerHints: View {
 /// The panel that slides in from the right over the dimmed page: art, Play, and
 /// the settings that matter for this app.
 struct HelixSlideCard: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @ObservedObject private var stats = HelixStats.shared
     @ObservedObject private var profiles = HelixProfiles.shared
     let back: String
@@ -886,7 +886,7 @@ struct HelixSlideCard: View {
         ZStack(alignment: .bottom) {
             Color.clear
                 .overlay {
-                    Image(uiImage: app.helixIcon)
+                    Image(uiImage: app.icon)
                         .resizable().scaledToFill()
                         .blur(radius: 34).saturation(1.25).opacity(0.55)
                 }
@@ -894,7 +894,7 @@ struct HelixSlideCard: View {
                 .padding(.trailing, -HelixSafe.trailing)   // the art runs to the screen edge, the text stays inside
             LinearGradient(colors: [.black.opacity(0.35), .clear, Self.panelColor], startPoint: .top, endPoint: .bottom)
                 .padding(.trailing, -HelixSafe.trailing)
-            Image(uiImage: app.helixIcon)
+            Image(uiImage: app.icon)
                 .resizable().scaledToFit()
                 .frame(width: 112, height: 112)
                 .clipShape(RoundedRectangle(cornerRadius: 112 * 0.2237, style: .continuous))
@@ -940,7 +940,7 @@ struct HelixSlideCard: View {
                 Button { showSettings = false } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
-                        Text(app.helixName).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                        Text(app.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).frame(height: 32)
@@ -955,7 +955,7 @@ struct HelixSlideCard: View {
                 .font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
             NavigationStack {
-                HelixAppSettingsView(model: app)
+                HelixAppSettingsView(model: app.engine)
                     .toolbar(.hidden, for: .navigationBar)
                     .background(Self.panelColor)
             }
@@ -975,14 +975,14 @@ struct HelixSlideCard: View {
                 header
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(app.helixName).font(.system(size: 28, weight: .bold)).foregroundStyle(.white).lineLimit(2)
-                        Text(app.appInfo.version().map { "Version \($0)" } ?? "")
+                        Text(app.name).font(.system(size: 28, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                        Text(app.version.map { "Version \($0)" } ?? "")
                             .font(.footnote).foregroundStyle(.white.opacity(0.6))
                     }
 
                 HStack(spacing: 10) {
                     Button(action: { close(); onPlay() }) {
-                        Label(app.isAppRunning ? "Resume" : "Play", systemImage: "play.fill")
+                        Label(app.isRunning ? "Resume" : "Play", systemImage: "play.fill")
                             .font(.system(size: 16, weight: .semibold))
                             .padding(.horizontal, 28).frame(height: 46)
                     }
@@ -1011,13 +1011,13 @@ struct HelixSlideCard: View {
                 }
 
                 if let onSourceUpdate {
-                    HelixUpdateBanner(app: app.game) { url in close(); onSourceUpdate(url) }
+                    HelixUpdateBanner(app: app) { url in close(); onSourceUpdate(url) }
                 }
                 infoTiles
-                if let line = HelixAppStats.summary(for: app.appInfo.relativeBundlePath ?? app.helixId) {
+                if let line = HelixAppStats.summary(for: app.key) {
                     Text(line).font(.caption).foregroundStyle(.white.opacity(0.55)).id(launchLog.entries.count)
                 }
-                if let usage = HelixUsageStore.shared.line(for: app.appInfo.relativeBundlePath ?? app.helixId) {
+                if let usage = HelixUsageStore.shared.line(for: app.key) {
                     Text(usage).font(.caption).foregroundStyle(.white.opacity(0.55))
                 }
 
@@ -1025,25 +1025,25 @@ struct HelixSlideCard: View {
                 VStack(spacing: 0) {
                     profileRow
                     Divider().overlay(.white.opacity(0.08))
-                    toggleRow("Launch with JIT", isOn: $app.uiIsJITNeeded)
-                        .disabled(app.uiIs32bit)
+                    toggleRow("Launch with JIT", isOn: $app.needsJIT)
+                        .disabled(app.is32bit)
                     Divider().overlay(.white.opacity(0.08))
                     HStack {
                         Text("Open in").foregroundStyle(.white)
                         Spacer()
-                        Picker("", selection: Binding(get: { app.helixOpenIn }, set: { app.helixOpenIn = $0 })) {
+                        Picker("", selection: Binding(get: { app.openIn }, set: { app.openIn = $0 })) {
                             ForEach(HelixOpenIn.available) { Text($0.title).tag($0) }
                         }
                         .labelsHidden()
                         .tint(Helix.cream)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 52)
-                    .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.helixOpenIn }, set: { app.helixOpenIn = $0 }))
-                    Text(app.helixOpenIn.summary)
+                    .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.openIn }, set: { app.openIn = $0 }))
+                    Text(app.openIn.summary)
                         .font(.caption).foregroundStyle(.white.opacity(0.55))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16).padding(.bottom, 10).padding(.top, -6)
-                    if app.helixOpenIn != .fullScreen && app.uiIsJITNeeded && HelixDebugger.isReady && app.jitMethod == .builtIn {
+                    if app.openIn != .fullScreen && app.needsJIT && HelixDebugger.isReady && app.jitMethod == .builtIn {
                         Text("This game uses built-in JIT, so it opens full screen anyway.")
                             .font(.caption).foregroundStyle(.white.opacity(0.55))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1062,7 +1062,7 @@ struct HelixSlideCard: View {
                         HStack {
                             Text("Orientation").foregroundStyle(.white)
                             Spacer()
-                            Picker("", selection: $app.uiOrientationLock) {
+                            Picker("", selection: $app.orientation) {
                                 Text("Free").tag(LCOrientationLock.Disabled)
                                 Text("Landscape").tag(LCOrientationLock.Landscape)
                                 Text("Portrait").tag(LCOrientationLock.Portrait)
@@ -1070,25 +1070,25 @@ struct HelixSlideCard: View {
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("orientation", .cycling([LCOrientationLock.Disabled, .Landscape, .Portrait], get: { app.uiOrientationLock }, set: { app.uiOrientationLock = $0 }))
+                        .helixFocusable("orientation", .cycling([LCOrientationLock.Disabled, .Landscape, .Portrait], get: { app.orientation }, set: { app.orientation = $0 }))
                     }
-                    if app.uiContainers.count > 1 {
+                    if app.containers.count > 1 {
                         Divider().overlay(.white.opacity(0.08))
                         HStack {
                             Text("Data container").foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(
-                                get: { app.uiSelectedContainer?.folderName ?? "" },
-                                set: { name in app.uiSelectedContainer = app.uiContainers.first { $0.folderName == name } }
+                                get: { app.selectedContainer?.folderName ?? "" },
+                                set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }
                             )) {
-                                ForEach(app.uiContainers, id: \.folderName) { Text($0.name).tag($0.folderName) }
+                                ForEach(app.containers, id: \.folderName) { Text($0.name).tag($0.folderName) }
                             }
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("container", .cycling(app.uiContainers.map(\.folderName), get: { app.uiSelectedContainer?.folderName ?? "" }, set: { name in app.uiSelectedContainer = app.uiContainers.first { $0.folderName == name } }))
+                        .helixFocusable("container", .cycling(app.containers.map(\.folderName), get: { app.selectedContainer?.folderName ?? "" }, set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }))
                     }
-                    if app.uiIsJITNeeded {
+                    if app.needsJIT {
                         if HelixDebugger.isReady {
                             Divider().overlay(.white.opacity(0.08))
                             HStack {
@@ -1111,18 +1111,18 @@ struct HelixSlideCard: View {
                             Text("JIT script").foregroundStyle(.white)
                             Spacer()
                             Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
-                                ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
+                                ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
                             }
                             .tint(Helix.cream)
                         }
                         .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
+                        .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
                         if hasCustomScript {
                             Divider().overlay(.white.opacity(0.08))
                             actionRow("xmark.circle", "Remove imported script", tint: .white.opacity(0.7)) {
-                                app.jitLaunchScriptJs = nil
+                                app.customJITScript = nil
                                 if app.jitScript == .custom { app.jitScript = .universal }
                             }
                         }
@@ -1132,9 +1132,9 @@ struct HelixSlideCard: View {
 
                 Helix.caption("Play").padding(.top, 6)
                 VStack(spacing: 0) {
-                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app.game); close(); onPlay() }
+                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
                     Divider().overlay(.white.opacity(0.08))
-                    actionRow("terminal", HelixLaunchOptionsView.summary(app.game).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
+                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
                               lastFailed ? "Launch log (last launch failed)" : "Launch log",
@@ -1151,10 +1151,10 @@ struct HelixSlideCard: View {
                     actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow("folder", "Open data folder", action: onFolder)
-                    if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
+                    if let cache = stats.sizes[app.id]?.cache, cache > 0 {
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
-                            Task { await stats.clearCache(app.game) }
+                            Task { await stats.clearCache(app) }
                         }
                     }
                 }
@@ -1162,9 +1162,9 @@ struct HelixSlideCard: View {
 
                 Helix.caption("App").padding(.top, 6)
                 VStack(spacing: 0) {
-                    actionRow(stats.favourites.contains(app.helixId) ? "star.fill" : "star",
-                              stats.favourites.contains(app.helixId) ? "Remove from favourites" : "Add to favourites") {
-                        stats.toggleFavourite(app.helixId)
+                    actionRow(stats.favourites.contains(app.id) ? "star.fill" : "star",
+                              stats.favourites.contains(app.id) ? "Remove from favourites" : "Add to favourites") {
+                        stats.toggleFavourite(app.id)
                     }
                     Divider().overlay(.white.opacity(0.08))
                     HStack(spacing: 12) {
@@ -1172,13 +1172,13 @@ struct HelixSlideCard: View {
                         Text("Collection")
                         Spacer()
                         Menu {
-                            Button("Automatic") { HelixCollections.set(nil, for: app.game) }
+                            Button("Automatic") { HelixCollections.set(nil, for: app) }
                             ForEach(HelixCollections.allNames(), id: \.self) { n in
-                                Button(n) { HelixCollections.set(n, for: app.game) }
+                                Button(n) { HelixCollections.set(n, for: app) }
                             }
                             Button("New collection…") { collectionName = ""; namingCollection = true }
                         } label: {
-                            Text(HelixCollections.name(for: app.game) ?? "Automatic").foregroundStyle(Helix.cream)
+                            Text(HelixCollections.name(for: app) ?? "Automatic").foregroundStyle(Helix.cream)
                         }
                     }
                     .foregroundStyle(.white)
@@ -1193,11 +1193,11 @@ struct HelixSlideCard: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
                     }
-                    if HelixCovers.has(HelixCovers.key(app.appInfo)) {
+                    if HelixCovers.has(HelixCovers.key(app.engine.appInfo)) {
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
-                            HelixCovers.remove(HelixCovers.key(app.appInfo))
-                            app.objectWillChange.send()
+                            HelixCovers.remove(HelixCovers.key(app.engine.appInfo))
+                            app.changed()
                         }
                     }
                     Divider().overlay(.white.opacity(0.08))
@@ -1211,10 +1211,10 @@ struct HelixSlideCard: View {
                 }
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Text(app.appInfo.bundleIdentifier() ?? "")
+                Text(app.engine.appInfo.bundleIdentifier() ?? "")
                     .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
-                if HelixDuplicates.shared.ids.contains(app.helixBundleId) {
-                    Text("Another copy of this app is installed. Each copy has its own folder (\(app.appInfo.relativeBundlePath ?? "?")) and its own saves.")
+                if HelixDuplicates.shared.ids.contains(app.bundleId) {
+                    Text("Another copy of this app is installed. Each copy has its own folder (\(app.engine.appInfo.relativeBundlePath ?? "?")) and its own saves.")
                         .font(.caption2).foregroundStyle(.white.opacity(0.4))
                 }
                 }
@@ -1238,8 +1238,8 @@ struct HelixSlideCard: View {
         .onChange(of: coverItem) { _, item in
             guard let item else { return }
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: HelixCovers.key(app.appInfo)) {
-                    app.objectWillChange.send()
+                if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: HelixCovers.key(app.engine.appInfo)) {
+                    app.changed()
                     HelixStats.shared.objectWillChange.send()
                 } else { notice = "That picture couldn't be used." }
                 coverItem = nil
@@ -1247,7 +1247,7 @@ struct HelixSlideCard: View {
         }
         .fileImporter(isPresented: $addingFiles, allowedContentTypes: [.item, .folder, .zip], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            guard let container = app.uiSelectedContainer else { notice = "Open the app once first, so it has a data folder."; return }
+            guard let container = app.selectedContainer else { notice = "Open the app once first, so it has a data folder."; return }
             do {
                 let n = try HelixFiles.add(urls, to: container)
                 notice = n == 0 ? "Nothing was added." : "Added \(n) item\(n == 1 ? "" : "s") to the app's Documents folder."
@@ -1263,16 +1263,16 @@ struct HelixSlideCard: View {
         }
         .alert("New collection", isPresented: $namingCollection) {
             TextField("Name", text: $collectionName)
-            Button("Add") { HelixCollections.set(collectionName, for: app.game) }
+            Button("Add") { HelixCollections.set(collectionName, for: app) }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app.game).helixFocusScope("sheet", onBack: { showLaunchOptions = false }) }
-        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app.game).helixFocusScope("sheet", onBack: { showSnapshots = false }) }
+        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app).helixFocusScope("sheet", onBack: { showLaunchOptions = false }) }
+        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app).helixFocusScope("sheet", onBack: { showSnapshots = false }) }
         .sheet(isPresented: $showLog) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Launch log").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    let entries = launchLog.entries(for: app.appInfo.relativeBundlePath ?? "")
+                    let entries = launchLog.entries(for: app.key)
                     if entries.isEmpty {
                         Text("Nothing yet. Launches of this app will show up here.").foregroundStyle(.white.opacity(0.6))
                     } else {
@@ -1291,8 +1291,8 @@ struct HelixSlideCard: View {
     }
 
     private var infoTiles: some View {
-        let size = stats.sizes[app.helixId]
-        let launches = stats.launches[app.helixId] ?? 0
+        let size = stats.sizes[app.id]
+        let launches = stats.launches[app.id] ?? 0
         return VStack(spacing: 10) {
             HStack(spacing: 10) {
                 statTile(size.map { HelixStats.bytes($0.app) } ?? "…", "App")
@@ -1301,22 +1301,22 @@ struct HelixSlideCard: View {
             }
             HStack(spacing: 10) {
                 statTile("\(launches)", launches == 1 ? "Launch" : "Launches")
-                statTile(HelixStats.ago(app.appInfo.lastLaunched) ?? "Never", "Last played")
-                statTile(HelixStats.ago(app.appInfo.installationDate) ?? "—", "Installed")
+                statTile(HelixStats.ago(app.lastLaunched) ?? "Never", "Last played")
+                statTile(HelixStats.ago(app.installedOn) ?? "—", "Installed")
             }
         }
-        .task { await stats.refresh(app.game) }
+        .task { await stats.refresh(app) }
     }
 
     private var profileRow: some View {
-        let selected = profiles.selected(for: app.game)
+        let selected = profiles.selected(for: app)
         return HStack {
             Text("Profile").foregroundStyle(.white)
             Spacer()
             Menu {
                 ForEach(profiles.all) { p in
                     Button {
-                        profiles.apply(p, to: app.game)
+                        profiles.apply(p, to: app)
                     } label: {
                         if p.id == selected?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
@@ -1324,7 +1324,7 @@ struct HelixSlideCard: View {
                 Divider()
                 Button { profileName = ""; namingProfile = true } label: { Label("Save current as profile…", systemImage: "plus") }
                 if let s = selected, !s.isBuiltIn {
-                    Button(role: .destructive) { profiles.delete(s); profiles.clearSelection(for: app.game) } label: {
+                    Button(role: .destructive) { profiles.delete(s); profiles.clearSelection(for: app) } label: {
                         Label("Delete \(s.name)", systemImage: "trash")
                     }
                 }
@@ -1337,10 +1337,10 @@ struct HelixSlideCard: View {
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 52)
-        .helixFocusable("profile", .cycling(profiles.all.map(\.id), get: { profiles.selected(for: app.game)?.id ?? profiles.all.first?.id ?? "" }, set: { id in if let p = profiles.all.first(where: { $0.id == id }) { profiles.apply(p, to: app.game) } }))
+        .helixFocusable("profile", .cycling(profiles.all.map(\.id), get: { profiles.selected(for: app)?.id ?? profiles.all.first?.id ?? "" }, set: { id in if let p = profiles.all.first(where: { $0.id == id }) { profiles.apply(p, to: app) } }))
         .alert("Save profile", isPresented: $namingProfile) {
             TextField("Name", text: $profileName)
-            Button("Save") { profiles.saveCurrent(of: app.game, as: profileName) }
+            Button("Save") { profiles.saveCurrent(of: app, as: profileName) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Keeps this app's JIT, screen-awake and orientation settings so you can apply them to any app.")
@@ -1361,18 +1361,18 @@ struct HelixSlideCard: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "Couldn't read that file."; return }
-        app.jitLaunchScriptJs = data.base64EncodedString()
+        app.customJITScript = data.base64EncodedString()
         app.jitScript = .custom
-        notice = "Script imported. \(app.helixName) will use it for JIT."
+        notice = "Script imported. \(app.name) will use it for JIT."
     }
 
-    private var hasCustomScript: Bool { !(app.jitLaunchScriptJs ?? "").isEmpty }
+    private var hasCustomScript: Bool { !(app.customJITScript ?? "").isEmpty }
 
-    private var dataContainer: LCContainer? { app.uiSelectedContainer ?? app.uiContainers.first }
+    private var dataContainer: LCContainer? { app.selectedContainer ?? app.containers.first }
 
     private func backUp() {
         guard let container = dataContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
-        do { HelixBackup.share(try HelixBackup.backup(container: container, appName: app.helixName)) }
+        do { HelixBackup.share(try HelixBackup.backup(container: container, appName: app.name)) }
         catch { notice = error.localizedDescription }
     }
 
@@ -1393,14 +1393,14 @@ struct HelixSlideCard: View {
     private func makeSave(copy: Bool) {
         let name = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try HelixSaves.add(to: app.game, name: name.isEmpty ? "Profile \(app.uiContainers.count + 1)" : name,
-                               copyingFrom: copy ? app.uiSelectedContainer : nil)
+            try HelixSaves.add(to: app, name: name.isEmpty ? "Profile \(app.containers.count + 1)" : name,
+                               copyingFrom: copy ? app.selectedContainer : nil)
             notice = "Save profile added and selected."
         } catch { notice = error.localizedDescription }
     }
 
     private var lastFailed: Bool {
-        launchLog.entries(for: app.appInfo.relativeBundlePath ?? "").first.map { !$0.ok } ?? false
+        launchLog.entries(for: app.key).first.map { !$0.ok } ?? false
     }
 
     private func actionRow(_ icon: String, _ title: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
