@@ -221,6 +221,8 @@ struct HelixTopBar<Actions: View>: View {
                 Spacer()
                 actions
             }
+            // As tall as the Library's round buttons, so HELIX sits at the same height on every page.
+            .frame(minHeight: 38)
             HelixSectionBar(tab: $tab)
         }
         .padding(.horizontal, 18)

@@ -54,22 +54,31 @@ struct HelixDeviceBadge: View {
     @ObservedObject private var input = HelixInput.shared
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let c = input.controller {
-                item(HelixInput.glyph(of: c), HelixInput.name(of: c))
-            }
-            if input.keyboard {
-                item("keyboard", input.keyboardName)
-            }
+        // Names when there's room; just the glyphs when the bar is tight (portrait, with the Library's buttons).
+        ViewThatFits(in: .horizontal) {
+            row(names: true)
+            row(names: false)
         }
         .animation(.snappy, value: input.controller?.vendorName)
         .animation(.snappy, value: input.keyboard)
     }
 
-    private func item(_ glyph: String, _ name: String) -> some View {
+    private func row(names: Bool) -> some View {
+        HStack(spacing: 12) {
+            if let c = input.controller {
+                item(HelixInput.glyph(of: c), HelixInput.name(of: c), named: names)
+            }
+            if input.keyboard {
+                item("keyboard", input.keyboardName, named: names)
+            }
+        }
+        .fixedSize()
+    }
+
+    private func item(_ glyph: String, _ name: String, named: Bool) -> some View {
         HStack(spacing: 5) {
             Image(systemName: glyph).font(.system(size: 12, weight: .bold))
-            Text(name.uppercased()).font(.system(size: 11, weight: .heavy)).tracking(2)
+            if named { Text(name.uppercased()).font(.system(size: 11, weight: .heavy)).tracking(2) }
         }
         .foregroundStyle(Helix.cream.opacity(0.8))
         .lineLimit(1)
