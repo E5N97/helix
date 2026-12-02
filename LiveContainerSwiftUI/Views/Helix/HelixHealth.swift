@@ -167,14 +167,14 @@ final class HelixLaunchLog: ObservableObject {
         }
     }
 
-    func record(app: LCAppModel, mode: String, ok: Bool, message: String? = nil) {
-        let appKey = app.appInfo.relativeBundlePath ?? app.helixId
+    func record(app: HelixGame, mode: String, ok: Bool, message: String? = nil) {
+        let appKey = app.key
         HelixAppStats.opened(appKey, previousOK: entries.first { $0.appKey == appKey }?.ok ?? true)
-        entries.insert(HelixLaunchEntry(date: Date(), appKey: app.appInfo.relativeBundlePath ?? app.helixId, appName: app.helixName,
-                                        mode: mode, jit: app.uiIsJITNeeded, ok: ok, message: message), at: 0)
+        entries.insert(HelixLaunchEntry(date: Date(), appKey: app.key, appName: app.name,
+                                        mode: mode, jit: app.needsJIT, ok: ok, message: message), at: 0)
         if entries.count > 200 { entries.removeLast(entries.count - 200) }
-        UserDefaults.standard.set(app.helixName, forKey: "helix.lastLaunchedApp")
-        UserDefaults.standard.set(app.appInfo.relativeBundlePath ?? app.helixId, forKey: "helix.lastLaunchedKey")
+        UserDefaults.standard.set(app.name, forKey: "helix.lastLaunchedApp")
+        UserDefaults.standard.set(app.key, forKey: "helix.lastLaunchedKey")
         persist()
     }
 
@@ -542,7 +542,7 @@ final class HelixHealth: ObservableObject {
     }
 
     /// Checked right before a launch, so a known problem is explained instead of failing inside the app.
-    func preflight(_ app: LCAppModel, multitask: Bool) -> HelixIssue? {
+    func preflight(_ app: HelixGame, multitask: Bool) -> HelixIssue? {
 #if targetEnvironment(simulator)
         return nil
 #else

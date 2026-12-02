@@ -43,7 +43,7 @@ enum HelixWidgetData {
     }
 
     /// Writes the snapshot and asks iOS to refresh the widget, if anything changed.
-    static func publish(_ apps: [LCAppModel]) {
+    static func publish(_ apps: [HelixGame]) {
         guard let folder else { return }
         let sessions = HelixUsageStore.shared.all()
         let weekAgo = Date().addingTimeInterval(-7 * 86400)
@@ -55,15 +55,14 @@ enum HelixWidgetData {
         }
 
         // Most recently played first; games never played go after, newest install first.
-        let ranked = apps.compactMap { app -> (LCAppModel, String, Date?)? in
-            guard let key = app.appInfo.relativeBundlePath else { return nil }
-            return (app, key, [last[key], app.appInfo.lastLaunched].compactMap { $0 }.max())
+        let ranked = apps.map { app -> (HelixGame, String, Date?) in
+            (app, app.key, [last[app.key], app.lastLaunched].compactMap { $0 }.max())
         }.sorted { a, b in
             switch (a.2, b.2) {
             case let (x?, y?): return x > y
             case (_?, nil): return true
             case (nil, _?): return false
-            default: return (a.0.appInfo.installationDate ?? .distantPast) > (b.0.appInfo.installationDate ?? .distantPast)
+            default: return (a.0.installedOn ?? .distantPast) > (b.0.installedOn ?? .distantPast)
             }
         }.prefix(6)
 
@@ -73,11 +72,11 @@ enum HelixWidgetData {
         for (app, key, played) in ranked {
             let iconName = key.replacingOccurrences(of: "/", with: "_") + ".png"
             let iconURL = folder.appendingPathComponent(iconName)
-            if !FileManager.default.fileExists(atPath: iconURL.path), let png = small(app.helixIcon)?.pngData() {
+            if !FileManager.default.fileExists(atPath: iconURL.path), let png = small(app.icon)?.pngData() {
                 try? png.write(to: iconURL, options: .atomic)
             }
             keepIcons.insert(iconName)
-            games.append(.init(id: key, name: app.helixName, lastPlayed: played,
+            games.append(.init(id: key, name: app.name, lastPlayed: played,
                                totalSeconds: total[key] ?? 0, weekSeconds: week[key] ?? 0, icon: iconName))
         }
         // Drop icons of games no longer shown.

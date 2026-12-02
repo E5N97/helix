@@ -56,28 +56,28 @@ enum HelixCovers {
 }
 
 enum HelixCollections {
-    private static func key(_ app: LCAppModel) -> String { "helix.collection.\(app.appInfo.relativeBundlePath ?? app.helixId)" }
+    private static func key(_ app: HelixGame) -> String { "helix.collection.\(app.key)" }
 
-    static func name(for app: LCAppModel) -> String? {
+    static func name(for app: HelixGame) -> String? {
         let n = UserDefaults.standard.string(forKey: key(app))
         return (n?.isEmpty ?? true) ? nil : n
     }
 
-    @MainActor static func set(_ name: String?, for app: LCAppModel) {
+    @MainActor static func set(_ name: String?, for app: HelixGame) {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let trimmed, !trimmed.isEmpty { UserDefaults.standard.set(trimmed, forKey: key(app)) }
         else { UserDefaults.standard.removeObject(forKey: key(app)) }
         HelixCategories.invalidate()
-        app.objectWillChange.send()
+        app.changed()
         HelixStats.shared.objectWillChange.send()
     }
 
-    @MainActor static func rename(_ old: String, to new: String, in apps: [LCAppModel]) {
+    @MainActor static func rename(_ old: String, to new: String, in apps: [HelixGame]) {
         for app in apps where name(for: app) == old { set(new, for: app) }
     }
 
     /// Takes the apps out of the collection; the apps themselves stay installed.
-    @MainActor static func remove(_ collection: String, in apps: [LCAppModel]) {
+    @MainActor static func remove(_ collection: String, in apps: [HelixGame]) {
         for app in apps where name(for: app) == collection { set(nil, for: app) }
     }
 
@@ -88,7 +88,7 @@ enum HelixCollections {
     }
 
     /// Every collection name in use, sorted.
-    static func names(in apps: [LCAppModel]) -> [String] {
+    static func names(in apps: [HelixGame]) -> [String] {
         Array(Set(apps.compactMap(name(for:)))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 }

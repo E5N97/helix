@@ -43,41 +43,41 @@ final class HelixProfiles: ObservableObject {
         UserDefaults.standard.set(try? JSONEncoder().encode(custom), forKey: listKey)
     }
 
-    private func key(_ app: LCAppModel) -> String { "helix.profile.\(app.appInfo.relativeBundlePath ?? "")" }
+    private func key(_ app: HelixGame) -> String { "helix.profile.\(app.key)" }
 
-    func selectedID(for app: LCAppModel) -> String? { UserDefaults.standard.string(forKey: key(app)) }
+    func selectedID(for app: HelixGame) -> String? { UserDefaults.standard.string(forKey: key(app)) }
 
-    func selected(for app: LCAppModel) -> HelixProfile? {
+    func selected(for app: HelixGame) -> HelixProfile? {
         guard let id = selectedID(for: app) else { return nil }
         return all.first { $0.id == id }
     }
 
-    func apply(_ profile: HelixProfile, to app: LCAppModel) {
-        app.objectWillChange.send()
-        app.uiIsJITNeeded = profile.jit && !app.uiIs32bit
+    func apply(_ profile: HelixProfile, to app: HelixGame) {
+        app.changed()
+        app.needsJIT = profile.jit && !app.is32bit
         // A built-in profile leaves an imported script alone.
-        let hasCustom = !(app.jitLaunchScriptJs ?? "").isEmpty
+        let hasCustom = !(app.customJITScript ?? "").isEmpty
         if profile.script != HelixJITScript.universal.rawValue || !hasCustom {
             app.jitScript = HelixJITScript(rawValue: profile.script) ?? .universal
         }
         app.keepAwake = profile.keepAwake
-        app.uiOrientationLock = LCOrientationLock(rawValue: profile.orientation) ?? .Disabled
+        app.orientation = LCOrientationLock(rawValue: profile.orientation) ?? .Disabled
         UserDefaults.standard.set(profile.id, forKey: key(app))
         objectWillChange.send()
     }
 
-    func clearSelection(for app: LCAppModel) {
+    func clearSelection(for app: HelixGame) {
         UserDefaults.standard.removeObject(forKey: key(app))
         objectWillChange.send()
     }
 
     /// Saves the app's current launch settings under a new name and selects it.
-    func saveCurrent(of app: LCAppModel, as name: String) {
+    func saveCurrent(of app: HelixGame, as name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let profile = HelixProfile(id: UUID().uuidString, name: trimmed, jit: app.uiIsJITNeeded,
+        let profile = HelixProfile(id: UUID().uuidString, name: trimmed, jit: app.needsJIT,
                                    script: app.jitScript.rawValue, keepAwake: app.keepAwake,
-                                   orientation: Int(app.uiOrientationLock.rawValue))
+                                   orientation: Int(app.orientation.rawValue))
         custom.append(profile)
         persist()
         UserDefaults.standard.set(profile.id, forKey: key(app))

@@ -47,9 +47,9 @@ final class HelixUpdates: ObservableObject {
     }
 
     /// A newer version of this app from your sources, if there is one.
-    func update(for app: LCAppModel) -> AltStoreSourceAppVersion? {
-        guard let id = app.appInfo.bundleIdentifier()?.lowercased(), let latest = newest[id],
-              let installed = app.appInfo.version(), !installed.isEmpty else { return nil }
+    func update(for app: HelixGame) -> AltStoreSourceAppVersion? {
+        guard let id = app.engine.appInfo.bundleIdentifier()?.lowercased(), let latest = newest[id],
+              let installed = app.version, !installed.isEmpty else { return nil }
         return Self.isNewer(latest.version, than: installed) ? latest : nil
     }
 
@@ -71,7 +71,7 @@ final class HelixUpdates: ObservableObject {
 
 /// A small "update available" dot for an app's icon.
 struct HelixUpdateBadge: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @ObservedObject private var updates = HelixUpdates.shared
     var size: CGFloat = 26
 
@@ -89,7 +89,7 @@ struct HelixUpdateBadge: View {
 
 /// On an app's card: "Version 1.3 is available" with an Update button.
 struct HelixUpdateBanner: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @ObservedObject private var updates = HelixUpdates.shared
     let onUpdate: (URL) -> Void
 
@@ -99,7 +99,7 @@ struct HelixUpdateBanner: View {
                 Image(systemName: "arrow.down.circle.fill").font(.system(size: 22)).foregroundStyle(Helix.cream)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Version \(latest.version) is available").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    Text("You have \(app.appInfo.version() ?? "an older version"). Updating keeps your saves.")
+                    Text("You have \(app.version ?? "an older version"). Updating keeps your saves.")
                         .font(.caption).foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer(minLength: 8)

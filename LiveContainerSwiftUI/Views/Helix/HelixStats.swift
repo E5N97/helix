@@ -45,12 +45,12 @@ final class HelixStats: ObservableObject {
 
     /// Favourites and launch counts used to be keyed by bundle ID, which two copies of one app share.
     /// Move them to the per-install key once; the first copy found keeps them.
-    func migrateKeys(_ apps: [LCAppModel]) {
+    func migrateKeys(_ apps: [HelixGame]) {
         let flag = "helix.statsKeys.v2"
         guard !apps.isEmpty, !UserDefaults.standard.bool(forKey: flag) else { return }
         var moved = Set<String>()
         for app in apps {
-            let old = app.helixBundleId, new = app.helixId
+            let old = app.bundleId, new = app.id
             guard !old.isEmpty, old != new, !moved.contains(old) else { continue }
             moved.insert(old)
             if favourites.remove(old) != nil { favourites.insert(new) }
@@ -63,13 +63,13 @@ final class HelixStats: ObservableObject {
 
     // MARK: Sizes
 
-    func refresh(_ app: LCAppModel, force: Bool = false) async {
-        let id = app.helixId
+    func refresh(_ app: HelixGame, force: Bool = false) async {
+        let id = app.id
         if !force, sizes[id] != nil, inFlight.contains(id) { return }
         guard !inFlight.contains(id) else { return }
         inFlight.insert(id)
-        let bundle = app.appInfo.bundlePath()
-        let folders = app.uiContainers.map { LCPath.dataPath.appendingPathComponent($0.folderName) }
+        let bundle = app.bundlePath
+        let folders = app.containers.map { LCPath.dataPath.appendingPathComponent($0.folderName) }
         let result = await Task.detached(priority: .utility) { () -> HelixSizes in
             var s = HelixSizes()
             if let bundle { s.app = Self.size(of: URL(fileURLWithPath: bundle)) }
@@ -85,8 +85,8 @@ final class HelixStats: ObservableObject {
     }
 
     /// Empties each container's Library/Caches and tmp. Apps rebuild these themselves.
-    func clearCache(_ app: LCAppModel) async {
-        let folders = app.uiContainers.map { LCPath.dataPath.appendingPathComponent($0.folderName) }
+    func clearCache(_ app: HelixGame) async {
+        let folders = app.containers.map { LCPath.dataPath.appendingPathComponent($0.folderName) }
         await Task.detached(priority: .utility) {
             let fm = FileManager.default
             for f in folders {
@@ -179,7 +179,7 @@ struct HelixStorageSummary: View {
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4)).padding(.top, 8)
         }
         .task {
-            for app in apps { await stats.refresh(app) }
+            for app in apps { await stats.refresh(app.game) }
         }
     }
 }

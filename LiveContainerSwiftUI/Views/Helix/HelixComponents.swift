@@ -403,7 +403,7 @@ struct HelixHero: View {
                             .opacity(0.62)
                     }
                     .clipped()
-                HelixCartridge(app: app, width: iconSize, selected: false)
+                HelixCartridge(app: app.game, width: iconSize, selected: false)
                     .modifier(HelixCartridgeFloat(active: true))
                     .modifier(HelixDropEffect(id: app.helixId, distance: 90))
                     .offset(y: -14 + topInset * 0.3)
@@ -445,7 +445,7 @@ struct HelixHero: View {
         }
         .frame(height: heroHeight + topInset)
         .animation(.easeOut(duration: 0.3), value: app.helixId)
-        .task(id: app.helixId) { await stats.refresh(app) }
+        .task(id: app.helixId) { await stats.refresh(app.game) }
     }
 }
 
@@ -464,7 +464,7 @@ struct HelixTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 7) {
-                HelixCartridge(app: app, width: size, selected: isSelected)
+                HelixCartridge(app: app.game, width: size, selected: isSelected)
                     .overlay(alignment: .topTrailing) {
                         if app.isAppRunning {
                             Circle().fill(Helix.ready).frame(width: 12, height: 12)
@@ -472,7 +472,7 @@ struct HelixTile: View {
                                 .padding(8)
                         }
                     }
-                    .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app, size: 22).offset(x: -6, y: -6) }
+                    .overlay(alignment: .topLeading) { HelixUpdateBadge(app: app.game, size: 22).offset(x: -6, y: -6) }
                 if let dup = dupes.label(for: app) {
                     Text(dup)
                         .font(.system(size: 10, weight: .medium)).foregroundStyle(Helix.cream.opacity(0.75))
@@ -612,8 +612,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                                         withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.helixId }
                                     }
                                 } label: {
-                                    HelixCartridge(app: app, width: card, selected: selected)
-                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
+                                    HelixCartridge(app: app.game, width: card, selected: selected)
+                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app.game, size: 30).offset(x: 8, y: -8) }
                                         .modifier(HelixCartridgeFloat(active: selected && !slotting))
                                         // The selected cartridge sits a little higher; Play slides it down into the slot.
                                         .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
@@ -658,7 +658,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 }
             }
             .animation(.easeInOut(duration: 0.35), value: current?.helixId)
-            .task(id: current?.helixId) { if let current { await stats.refresh(current) } }
+            .task(id: current?.helixId) { if let current { await stats.refresh(current.game) } }
             .onChange(of: position) { old, id in
                 if let id { selectedID = id }
                 if old != nil, id != nil, old != id { UISelectionFeedbackGenerator().selectionChanged() }
@@ -1011,7 +1011,7 @@ struct HelixSlideCard: View {
                 }
 
                 if let onSourceUpdate {
-                    HelixUpdateBanner(app: app) { url in close(); onSourceUpdate(url) }
+                    HelixUpdateBanner(app: app.game) { url in close(); onSourceUpdate(url) }
                 }
                 infoTiles
                 if let line = HelixAppStats.summary(for: app.appInfo.relativeBundlePath ?? app.helixId) {
@@ -1132,9 +1132,9 @@ struct HelixSlideCard: View {
 
                 Helix.caption("Play").padding(.top, 6)
                 VStack(spacing: 0) {
-                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
+                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app.game); close(); onPlay() }
                     Divider().overlay(.white.opacity(0.08))
-                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
+                    actionRow("terminal", HelixLaunchOptionsView.summary(app.game).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
                     Divider().overlay(.white.opacity(0.08))
                     actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
                               lastFailed ? "Launch log (last launch failed)" : "Launch log",
@@ -1154,7 +1154,7 @@ struct HelixSlideCard: View {
                     if let cache = stats.sizes[app.helixId]?.cache, cache > 0 {
                         Divider().overlay(.white.opacity(0.08))
                         actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
-                            Task { await stats.clearCache(app) }
+                            Task { await stats.clearCache(app.game) }
                         }
                     }
                 }
@@ -1172,13 +1172,13 @@ struct HelixSlideCard: View {
                         Text("Collection")
                         Spacer()
                         Menu {
-                            Button("Automatic") { HelixCollections.set(nil, for: app) }
+                            Button("Automatic") { HelixCollections.set(nil, for: app.game) }
                             ForEach(HelixCollections.allNames(), id: \.self) { n in
-                                Button(n) { HelixCollections.set(n, for: app) }
+                                Button(n) { HelixCollections.set(n, for: app.game) }
                             }
                             Button("New collection…") { collectionName = ""; namingCollection = true }
                         } label: {
-                            Text(HelixCollections.name(for: app) ?? "Automatic").foregroundStyle(Helix.cream)
+                            Text(HelixCollections.name(for: app.game) ?? "Automatic").foregroundStyle(Helix.cream)
                         }
                     }
                     .foregroundStyle(.white)
@@ -1263,11 +1263,11 @@ struct HelixSlideCard: View {
         }
         .alert("New collection", isPresented: $namingCollection) {
             TextField("Name", text: $collectionName)
-            Button("Add") { HelixCollections.set(collectionName, for: app) }
+            Button("Add") { HelixCollections.set(collectionName, for: app.game) }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app).helixFocusScope("sheet", onBack: { showLaunchOptions = false }) }
-        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app).helixFocusScope("sheet", onBack: { showSnapshots = false }) }
+        .sheet(isPresented: $showLaunchOptions) { HelixLaunchOptionsView(app: app.game).helixFocusScope("sheet", onBack: { showLaunchOptions = false }) }
+        .sheet(isPresented: $showSnapshots) { HelixSaveHistoryView(app: app.game).helixFocusScope("sheet", onBack: { showSnapshots = false }) }
         .sheet(isPresented: $showLog) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -1305,18 +1305,18 @@ struct HelixSlideCard: View {
                 statTile(HelixStats.ago(app.appInfo.installationDate) ?? "—", "Installed")
             }
         }
-        .task { await stats.refresh(app) }
+        .task { await stats.refresh(app.game) }
     }
 
     private var profileRow: some View {
-        let selected = profiles.selected(for: app)
+        let selected = profiles.selected(for: app.game)
         return HStack {
             Text("Profile").foregroundStyle(.white)
             Spacer()
             Menu {
                 ForEach(profiles.all) { p in
                     Button {
-                        profiles.apply(p, to: app)
+                        profiles.apply(p, to: app.game)
                     } label: {
                         if p.id == selected?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
@@ -1324,7 +1324,7 @@ struct HelixSlideCard: View {
                 Divider()
                 Button { profileName = ""; namingProfile = true } label: { Label("Save current as profile…", systemImage: "plus") }
                 if let s = selected, !s.isBuiltIn {
-                    Button(role: .destructive) { profiles.delete(s); profiles.clearSelection(for: app) } label: {
+                    Button(role: .destructive) { profiles.delete(s); profiles.clearSelection(for: app.game) } label: {
                         Label("Delete \(s.name)", systemImage: "trash")
                     }
                 }
@@ -1337,10 +1337,10 @@ struct HelixSlideCard: View {
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 52)
-        .helixFocusable("profile", .cycling(profiles.all.map(\.id), get: { profiles.selected(for: app)?.id ?? profiles.all.first?.id ?? "" }, set: { id in if let p = profiles.all.first(where: { $0.id == id }) { profiles.apply(p, to: app) } }))
+        .helixFocusable("profile", .cycling(profiles.all.map(\.id), get: { profiles.selected(for: app.game)?.id ?? profiles.all.first?.id ?? "" }, set: { id in if let p = profiles.all.first(where: { $0.id == id }) { profiles.apply(p, to: app.game) } }))
         .alert("Save profile", isPresented: $namingProfile) {
             TextField("Name", text: $profileName)
-            Button("Save") { profiles.saveCurrent(of: app, as: profileName) }
+            Button("Save") { profiles.saveCurrent(of: app.game, as: profileName) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Keeps this app's JIT, screen-awake and orientation settings so you can apply them to any app.")
@@ -1393,7 +1393,7 @@ struct HelixSlideCard: View {
     private func makeSave(copy: Bool) {
         let name = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try HelixSaves.add(to: app, name: name.isEmpty ? "Profile \(app.uiContainers.count + 1)" : name,
+            try HelixSaves.add(to: app.game, name: name.isEmpty ? "Profile \(app.uiContainers.count + 1)" : name,
                                copyingFrom: copy ? app.uiSelectedContainer : nil)
             notice = "Save profile added and selected."
         } catch { notice = error.localizedDescription }

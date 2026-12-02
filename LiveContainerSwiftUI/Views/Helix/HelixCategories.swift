@@ -23,19 +23,19 @@ enum HelixCategories {
     private static var cache: [String: String?] = [:]
 
     /// The group an app belongs to by itself, from its own information.
-    static func auto(for app: LCAppModel) -> String? {
-        let key = app.appInfo.relativeBundlePath ?? app.helixId
+    static func auto(for app: HelixGame) -> String? {
+        let key = app.key
         if let hit = cache[key] { return hit }
         let result = detect(app)
         cache[key] = .some(result)
         return result
     }
 
-    private static func detect(_ app: LCAppModel) -> String? {
-        guard let bundle = app.appInfo.bundlePath() else { return nil }
+    private static func detect(_ app: HelixGame) -> String? {
+        guard let bundle = app.bundlePath else { return nil }
         let url = URL(fileURLWithPath: bundle)
         let info = NSDictionary(contentsOf: url.appendingPathComponent("Info.plist")) as? [String: Any] ?? [:]
-        let name = (app.helixName + " " + (app.appInfo.bundleIdentifier() ?? "") + " " + (info["CFBundleExecutable"] as? String ?? "")).lowercased()
+        let name = (app.name + " " + (app.engine.appInfo.bundleIdentifier() ?? "") + " " + (info["CFBundleExecutable"] as? String ?? "")).lowercased()
 
         if emulators.contains(where: { name.contains($0) }) { return "Emulators" }
 
@@ -67,13 +67,13 @@ enum HelixCategories {
     static func invalidate() { generation += 1; memo = nil }
 
     /// app key -> group. Manual collections first; automatic groups only when they would hold two or more apps.
-    @MainActor static func map(for apps: [LCAppModel]) -> [String: String] {
-        let key = "\(generation)|\(enabled)|" + apps.map { $0.appInfo.relativeBundlePath ?? $0.helixId }.joined(separator: ",")
+    @MainActor static func map(for apps: [HelixGame]) -> [String: String] {
+        let key = "\(generation)|\(enabled)|" + apps.map { $0.key }.joined(separator: ",")
         if let memo, memo.key == key { return memo.map }
         var result: [String: String] = [:]
         var autoGroups: [String: [String]] = [:]
         for app in apps {
-            let id = app.appInfo.relativeBundlePath ?? app.helixId
+            let id = app.key
             if let manual = HelixCollections.name(for: app) { result[id] = manual }
             else if enabled, let g = auto(for: app) { autoGroups[g, default: []].append(id) }
         }

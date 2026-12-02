@@ -12,7 +12,7 @@ import SwiftUI
 import UIKit
 
 struct HelixCartridge: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     let width: CGFloat
     let selected: Bool
 
@@ -40,12 +40,12 @@ struct HelixCartridge: View {
 
             // The label: the game's art with its name printed underneath.
             VStack(spacing: 0) {
-                Image(uiImage: app.helixIcon)
+                Image(uiImage: app.icon)
                     .resizable().scaledToFill()
                     .frame(width: label, height: label)
                     .clipped()
                     .overlay { HelixSweep(active: selected) }
-                Text(app.helixName.uppercased())
+                Text(app.name.uppercased())
                     .font(.system(size: max(9, width * 0.062), weight: .heavy))
                     .tracking(0.6)
                     .foregroundStyle(Helix.cream)
@@ -97,7 +97,7 @@ struct HelixCartridge: View {
         .shadow(color: Helix.cream.opacity(selected ? 0.3 : 0), radius: 24)
         .shadow(color: .black.opacity(0.5), radius: 18, y: 12)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(app.helixName)
+        .accessibilityLabel(app.name)
     }
 }
 
@@ -122,10 +122,10 @@ struct HelixCartridgeFloat: ViewModifier {
 enum HelixCartridgeTint {
     private static var cache: [String: Color] = [:]
 
-    static func color(for app: LCAppModel) -> Color {
-        if let known = cache[app.helixId] { return known }
-        let color = average(app.helixIcon)
-        cache[app.helixId] = color
+    static func color(for app: HelixGame) -> Color {
+        if let known = cache[app.id] { return known }
+        let color = average(app.icon)
+        cache[app.id] = color
         return color
     }
 

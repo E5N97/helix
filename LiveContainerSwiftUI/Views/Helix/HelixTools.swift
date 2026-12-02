@@ -68,32 +68,32 @@ enum HelixSafeLaunch {
     private static let key = "helix.safeRestore"
     private static let stampKey = "helix.safeRestoreDate"
 
-    static func shouldOffer(_ app: LCAppModel) -> Bool {
-        HelixAppStats.record(for: app.appInfo.relativeBundlePath ?? app.helixId).streak >= 2
+    static func shouldOffer(_ app: HelixGame) -> Bool {
+        HelixAppStats.record(for: app.key).streak >= 2
     }
 
-    static func begin(_ app: LCAppModel) {
-        let id = app.appInfo.relativeBundlePath ?? app.helixId
+    static func begin(_ app: HelixGame) {
+        let id = app.key
         var saved = UserDefaults.standard.dictionary(forKey: key) ?? [:]
         if saved[id] == nil {
-            saved[id] = ["tweak": app.uiTweakFolder ?? "", "jit": app.uiIsJITNeeded]
+            saved[id] = ["tweak": app.tweakFolder ?? "", "jit": app.needsJIT]
             UserDefaults.standard.set(saved, forKey: key)
         }
         UserDefaults.standard.set(Date(), forKey: stampKey)
-        app.uiTweakFolder = nil
-        app.uiIsJITNeeded = false
+        app.tweakFolder = nil
+        app.needsJIT = false
         HelixAppStats.clearStreak(id)
     }
 
-    static func restoreIfNeeded(apps: [LCAppModel], force: Bool) {
+    static func restoreIfNeeded(apps: [HelixGame], force: Bool) {
         guard let saved = UserDefaults.standard.dictionary(forKey: key), !saved.isEmpty else { return }
         if !force, let stamp = UserDefaults.standard.object(forKey: stampKey) as? Date, -stamp.timeIntervalSinceNow < 20 { return }
         for app in apps {
-            let id = app.appInfo.relativeBundlePath ?? app.helixId
+            let id = app.key
             guard let original = saved[id] as? [String: Any] else { continue }
             let tweak = original["tweak"] as? String ?? ""
-            app.uiTweakFolder = tweak.isEmpty ? nil : tweak
-            app.uiIsJITNeeded = original["jit"] as? Bool ?? false
+            app.tweakFolder = tweak.isEmpty ? nil : tweak
+            app.needsJIT = original["jit"] as? Bool ?? false
         }
         UserDefaults.standard.removeObject(forKey: key)
     }
@@ -150,7 +150,7 @@ enum HelixFiles {
 @MainActor
 enum HelixSaves {
     /// A second data container for the app: empty, or a copy of the one in use.
-    static func add(to app: LCAppModel, name: String, copyingFrom source: LCContainer?) throws {
+    static func add(to app: HelixGame, name: String, copyingFrom source: LCContainer?) throws {
         let fm = FileManager.default
         let model = DataManager.shared.model
         let folder = UUID().uuidString
@@ -158,7 +158,7 @@ enum HelixSaves {
         try fm.createDirectory(at: dest, withIntermediateDirectories: false)
 
         var free = Set(0..<SharedModel.keychainAccessGroupCount)
-        for c in app.uiContainers { free.remove(c.keychainGroupId) }
+        for c in app.containers { free.remove(c.keychainGroupId) }
         guard let group = free.randomElement() else {
             try? fm.removeItem(at: dest)
             throw NSError(domain: "Helix", code: 1, userInfo: [NSLocalizedDescriptionKey: "This app already has the most save profiles it can have."])
@@ -166,9 +166,9 @@ enum HelixSaves {
 
         model.appDataFolderNames.append(folder)
         let container = LCContainer(folderName: folder, name: name, isShared: false)
-        app.uiContainers.append(container)
-        app.appInfo.containers = app.uiContainers
-        container.makeLCContainerInfoPlist(appIdentifier: app.appInfo.bundleIdentifier() ?? "", keychainGroupId: group)
+        app.engine.uiContainers.append(container)
+        app.engine.appInfo.containers = app.containers
+        container.makeLCContainerInfoPlist(appIdentifier: app.engine.appInfo.bundleIdentifier() ?? "", keychainGroupId: group)
 
         if let source {
             let from = source.containerURL
@@ -176,7 +176,7 @@ enum HelixSaves {
                 try? fm.copyItem(at: item, to: dest.appendingPathComponent(item.lastPathComponent))
             }
         }
-        app.uiSelectedContainer = container
+        app.selectedContainer = container
     }
 }
 

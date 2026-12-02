@@ -118,7 +118,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         return sharedAppSortManager.sortedHiddenApps
     }
     
-    private var groups: [String: String] { HelixCategories.map(for: sharedModel.apps + sharedModel.hiddenApps) }
+    private var groups: [String: String] { HelixCategories.map(for: HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps)) }
     private func group(_ app: LCAppModel) -> String? { groups[app.appInfo.relativeBundlePath ?? app.helixId] }
     private func groupNames(in apps: [LCAppModel]) -> [String] {
         Array(Set(apps.compactMap(group))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
@@ -277,7 +277,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .onAppear() {
             HelixUpdates.shared.check()
-            HelixWidgetData.publish(sharedModel.apps)
+            HelixWidgetData.publish(HelixLibrary.games(for: sharedModel.apps))
             if !isViewAppeared {
                 if let webpageUrlStr = UserDefaults.standard.string(forKey: "webPageToOpen") {
                     Task { await openWebView(urlString: webpageUrlStr) }
@@ -292,10 +292,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             HelixUpdates.shared.check()
-            HelixWidgetData.publish(sharedModel.apps)
+            HelixWidgetData.publish(HelixLibrary.games(for: sharedModel.apps))
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
-            HelixWidgetData.publish(sharedModel.apps)
+            HelixWidgetData.publish(HelixLibrary.games(for: sharedModel.apps))
         }
         .onChange(of: sharedModel.deepLink) { link in
             guard sharedModel.selectedTab == .library, let link else { return }
@@ -409,7 +409,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .alert("\(safeOffer?.helixName ?? "This app") keeps failing", isPresented: Binding(get: { safeOffer != nil }, set: { if !$0 { safeOffer = nil } })) {
             Button("Launch in safe mode") {
-                if let app = safeOffer { HelixSafeLaunch.begin(app); launchApp(app, skipSafeCheck: true) }
+                if let app = safeOffer { HelixSafeLaunch.begin(app.game); launchApp(app, skipSafeCheck: true) }
             }
             Button("Launch normally") {
                 if let app = safeOffer { HelixAppStats.clearStreak(app.appInfo.relativeBundlePath ?? app.helixId); launchApp(app, skipSafeCheck: true) }
@@ -425,7 +425,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .alert("New collection", isPresented: Binding(get: { collectionForApp != nil }, set: { if !$0 { collectionForApp = nil } })) {
             TextField("Name", text: $collectionText)
-            Button("Add") { if let app = collectionForApp { HelixCollections.set(collectionText, for: app) }; collectionForApp = nil }
+            Button("Add") { if let app = collectionForApp { HelixCollections.set(collectionText, for: app.game) }; collectionForApp = nil }
             Button("Cancel", role: .cancel) { collectionForApp = nil }
         } message: { Text("Collections group apps into their own shelf and filter.") }
         .onChange(of: sharedModel.requestAddApp) { _, want in
@@ -453,7 +453,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
         .task(id: (sharedModel.apps + sharedModel.hiddenApps).map(\.helixId)) {
             HelixDuplicates.shared.update(sharedModel.apps + sharedModel.hiddenApps)
-            HelixStats.shared.migrateKeys(sharedModel.apps + sharedModel.hiddenApps)
+            HelixStats.shared.migrateKeys(HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps))
         }
         .task(id: filteredApps.map(\.helixId)) {
             // Keep a real selection so the first tap on the highlighted tile opens its card.
@@ -805,12 +805,12 @@ struct HelixHomeView : View, LCAppModelDelegate {
                   systemImage: HelixStats.shared.favourites.contains(app.helixId) ? "star.slash" : "star")
         }
         Menu {
-            Button("Automatic") { HelixCollections.set(nil, for: app) }
+            Button("Automatic") { HelixCollections.set(nil, for: app.game) }
             ForEach(Array(Set(HelixCollections.allNames() + groupNames(in: sharedModel.apps))).sorted(), id: \.self) { name in
                 Button {
-                    HelixCollections.set(name, for: app)
+                    HelixCollections.set(name, for: app.game)
                 } label: {
-                    if HelixCollections.name(for: app) == name { Label(name, systemImage: "checkmark") } else { Text(name) }
+                    if HelixCollections.name(for: app.game) == name { Label(name, systemImage: "checkmark") } else { Text(name) }
                 }
             }
             Button("New collection…") { collectionText = ""; collectionForApp = app }
@@ -847,14 +847,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     return
                 }
             }
-            if !skipSafeCheck, HelixSafeLaunch.shouldOffer(app) {
+            if !skipSafeCheck, HelixSafeLaunch.shouldOffer(app.game) {
                 safeOffer = app
                 return
             }
             let multitask = app.shouldLaunchInMultitaskMode
             let mode = multitask ? "multitask" : "classic"
-            HelixLaunchLog.shared.record(app: app, mode: mode, ok: true)
-            if let issue = HelixHealth.shared.preflight(app, multitask: multitask) {
+            HelixLaunchLog.shared.record(app: app.game, mode: mode, ok: true)
+            if let issue = HelixHealth.shared.preflight(app.game, multitask: multitask) {
                 // A known problem: explain it now instead of failing inside the app.
                 HelixLaunchLog.shared.markLastFailed(issue.raw)
                 sharedModel.pendingIssue = issue
@@ -870,7 +870,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 HelixRecents.mark(app.helixId)
                 HelixStats.shared.recordLaunch(app.helixId)
                 recents = HelixRecents.all()
-                await HelixResign.waitIfSigning(app)
+                await HelixResign.waitIfSigning(app.game)
                 if let container = app.uiSelectedContainer {
                     let box = HelixContainerBox(container)
                     await Task.detached(priority: .userInitiated) { HelixSnapshots.takeIfDue(box.container) }.value
@@ -1165,7 +1165,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             outputFolder = (target.uiIsShared ? LCPath.lcGroupBundlePath : LCPath.bundlePath).appendingPathComponent(targetPath)
             appRelativePath = targetPath
             appToReplace = target
-            HelixBackup.autoBackup(app: target)
+            HelixBackup.autoBackup(app: target.game)
             if fm.fileExists(atPath: outputFolder.path) {
                 let aside = outputFolder.deletingLastPathComponent().appendingPathComponent(".helix-old-\(UUID().uuidString)")
                 try fm.moveItem(at: outputFolder, to: aside)
@@ -1195,7 +1195,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             appRelativePath = installOptionChosen.nameOfFolderToInstall
             appToReplace = installOptionChosen.appToReplace
             if installOptionChosen.isReplace {
-                if let old = appToReplace { HelixBackup.autoBackup(app: old) }
+                if let old = appToReplace { HelixBackup.autoBackup(app: old.game) }
                 let aside = outputFolder.deletingLastPathComponent().appendingPathComponent(".helix-old-\(UUID().uuidString)")
                 try fm.moveItem(at: outputFolder, to: aside)
                 oldAside = aside

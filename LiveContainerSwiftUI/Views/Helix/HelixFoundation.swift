@@ -34,17 +34,17 @@ enum HelixResign {
         let model = DataManager.shared.model
         var resigned = 0
         var failed: [String] = []
-        for app in model.apps + model.hiddenApps {
-            if app.isAppRunning || app.appInfo.dontSign || app.appInfo.is32bit { continue }
-            let box = HelixInfoBox(app.appInfo)
+        for app in HelixLibrary.games(for: model.apps + model.hiddenApps) {
+            if app.isRunning || app.engine.appInfo.dontSign || app.engine.appInfo.is32bit { continue }
+            let box = HelixInfoBox(app.engine.appInfo)
             let valid = await Task.detached(priority: .utility) { box.info.helixSignaturesValid() }.value
             if valid { continue }
-            signing = app.appInfo.relativeBundlePath
+            signing = app.key
             do {
-                try await app.signApp(force: true)
+                try await app.engine.signApp(force: true)
                 resigned += 1
             } catch {
-                failed.append(app.helixName)
+                failed.append(app.name)
             }
             signing = nil
         }
@@ -57,8 +57,8 @@ enum HelixResign {
     }
 
     /// Called before a launch so the app is never signed twice at once.
-    static func waitIfSigning(_ app: LCAppModel) async {
-        while signing != nil, signing == app.appInfo.relativeBundlePath {
+    static func waitIfSigning(_ app: HelixGame) async {
+        while signing != nil, signing == app.key {
             try? await Task.sleep(for: .milliseconds(200))
         }
     }
@@ -172,7 +172,7 @@ private struct HelixHistoryEntry: Identifiable {
 }
 
 struct HelixSaveHistoryView: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @State private var entries: [HelixHistoryEntry] = []
     @State private var pending: HelixHistoryEntry?
     @State private var importing = false
@@ -180,7 +180,7 @@ struct HelixSaveHistoryView: View {
     @State private var notice: String?
 
     private static let panel = Color(red: 0.085, green: 0.08, blue: 0.075)
-    private var possessive: String { app.helixName.hasSuffix("s") ? app.helixName + "'" : app.helixName + "'s" }
+    private var possessive: String { app.name.hasSuffix("s") ? app.name + "'" : app.name + "'s" }
 
     var body: some View {
         ScrollView {
@@ -253,7 +253,7 @@ struct HelixSaveHistoryView: View {
 
     private func reload() {
         var list: [HelixHistoryEntry] = []
-        if let c = app.uiSelectedContainer {
+        if let c = app.selectedContainer {
             for s in HelixSnapshots.list(c) {
                 let label: String
                 switch s.kind {
@@ -265,7 +265,7 @@ struct HelixSaveHistoryView: View {
             }
         }
         // Zip backups from older versions of Helix.
-        let legacy = HelixBackup.backupsFolder(for: app.helixName)
+        let legacy = HelixBackup.backupsFolder(for: app.name)
         for f in (try? FileManager.default.contentsOfDirectory(at: legacy, includingPropertiesForKeys: [.creationDateKey])) ?? [] where f.pathExtension == "zip" {
             let date = (try? f.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
             list.append(HelixHistoryEntry(id: f, date: date, label: "Older backup", snapshot: nil))
@@ -274,7 +274,7 @@ struct HelixSaveHistoryView: View {
     }
 
     private func restore(_ e: HelixHistoryEntry) {
-        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
         do {
             if let s = e.snapshot { try HelixSnapshots.restore(s, into: c) }
             else { HelixSnapshots.take(c, kind: .restore); try HelixBackup.restore(zip: e.id, into: c) }
@@ -285,15 +285,15 @@ struct HelixSaveHistoryView: View {
 
     private func importZip(_ url: URL) {
         pendingImport = nil
-        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
         HelixSnapshots.take(c, kind: .restore)
         do { try HelixBackup.restore(zip: url, into: c); notice = "Imported." } catch { notice = error.localizedDescription }
         reload()
     }
 
     private func export() {
-        guard let c = app.uiSelectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
-        do { HelixBackup.share(try HelixBackup.backup(container: c, appName: app.helixName)) } catch { notice = error.localizedDescription }
+        guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
+        do { HelixBackup.share(try HelixBackup.backup(container: c, appName: app.name)) } catch { notice = error.localizedDescription }
     }
 }
 
@@ -302,15 +302,15 @@ struct HelixSaveHistorySettingsView: View {
     @EnvironmentObject private var sharedModel: SharedModel
     @State private var enabled = HelixSnapshots.enabled
     @State private var keep = HelixBackup.keepCount
-    @State private var openApp: LCAppModel?
+    @State private var openApp: HelixGame?
     @State private var confirmDelete = false
     @State private var tick = 0
 
-    private var rows: [(LCAppModel, Int)] {
+    private var rows: [(HelixGame, Int)] {
         let _ = tick
-        return (sharedModel.apps + sharedModel.hiddenApps).compactMap { app in
-            let snaps = app.uiContainers.reduce(0) { $0 + HelixSnapshots.list($1).count }
-            let legacy = ((try? FileManager.default.contentsOfDirectory(atPath: HelixBackup.backupsFolder(for: app.helixName).path)) ?? []).count
+        return HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps).compactMap { app in
+            let snaps = app.containers.reduce(0) { $0 + HelixSnapshots.list($1).count }
+            let legacy = ((try? FileManager.default.contentsOfDirectory(atPath: HelixBackup.backupsFolder(for: app.name).path)) ?? []).count
             return snaps + legacy > 0 ? (app, snaps + legacy) : nil
         }
     }
@@ -332,7 +332,7 @@ struct HelixSaveHistorySettingsView: View {
                         Stepper("\(keep) per app", value: $keep, in: 1...10).fixedSize().foregroundStyle(.white.opacity(0.8))
                             .onChange(of: keep) { _, n in
                                 HelixBackup.keepCount = n
-                                for app in sharedModel.apps + sharedModel.hiddenApps { for c in app.uiContainers { HelixSnapshots.prune(c) } }
+                                for app in HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps) { for c in app.containers { HelixSnapshots.prune(c) } }
                             }
                     }
                     .padding(.horizontal, 16).frame(minHeight: 52)
@@ -344,11 +344,11 @@ struct HelixSaveHistorySettingsView: View {
                 if !rows.isEmpty {
                     Helix.caption("Apps").padding(.top, 8)
                     VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.0.helixId) { i, row in
+                        ForEach(Array(rows.enumerated()), id: \.element.0.id) { i, row in
                             if i > 0 { Divider().overlay(.white.opacity(0.08)) }
                             Button { openApp = row.0 } label: {
                                 HStack {
-                                    Text(row.0.helixName).foregroundStyle(.white)
+                                    Text(row.0.name).foregroundStyle(.white)
                                     Spacer()
                                     Text("\(row.1) cop\(row.1 == 1 ? "y" : "ies")").foregroundStyle(.white.opacity(0.55))
                                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
@@ -384,21 +384,21 @@ struct HelixSaveHistorySettingsView: View {
 }
 
 private struct HelixAppRef: Identifiable {
-    let app: LCAppModel
-    var id: String { app.helixId }
+    let app: HelixGame
+    var id: String { app.id }
 }
 
 // MARK: - Launch options
 
 struct HelixLaunchOptionsView: View {
-    @ObservedObject var app: LCAppModel
+    @ObservedObject var app: HelixGame
     @Environment(\.dismiss) private var dismiss
     @State private var language = ""
     @State private var args = ""
     @State private var env = ""
 
     private var languages: [String] {
-        guard let path = app.appInfo.bundlePath() else { return [] }
+        guard let path = app.bundlePath else { return [] }
         let items = (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []
         return items.filter { $0.hasSuffix(".lproj") && $0 != "Base.lproj" }.map { String($0.dropLast(6)) }.sorted()
     }
@@ -440,14 +440,14 @@ struct HelixLaunchOptionsView: View {
     }
 
     private func load() {
-        let info = app.appInfo
+        let info = app.engine.appInfo
         language = info.helixOption(forKey: "helixLanguage") as? String ?? ""
         args = ((info.helixOption(forKey: "helixArgs") as? [String]) ?? []).map { $0.contains(" ") ? "\"\($0)\"" : $0 }.joined(separator: " ")
         env = ((info.helixOption(forKey: "helixEnv") as? [String: String]) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
     }
 
     private func save() {
-        let info = app.appInfo
+        let info = app.engine.appInfo
         info.setHelixOption(language.isEmpty ? nil : language, forKey: "helixLanguage")
         let parsedArgs = Self.split(args)
         info.setHelixOption(parsedArgs.isEmpty ? nil : parsedArgs, forKey: "helixArgs")
@@ -457,7 +457,7 @@ struct HelixLaunchOptionsView: View {
             if parts.count == 2, !parts[0].isEmpty { dict[parts[0]] = parts[1] }
         }
         info.setHelixOption(dict.isEmpty ? nil : dict, forKey: "helixEnv")
-        app.objectWillChange.send()
+        app.changed()
     }
 
     /// Splits on spaces, keeping "quoted text" together.
@@ -472,8 +472,8 @@ struct HelixLaunchOptionsView: View {
         return out
     }
 
-    static func summary(_ app: LCAppModel) -> String? {
-        let info = app.appInfo
+    static func summary(_ app: HelixGame) -> String? {
+        let info = app.engine.appInfo
         var parts: [String] = []
         if let l = info.helixOption(forKey: "helixLanguage") as? String { parts.append(Locale.current.localizedString(forIdentifier: l) ?? l) }
         if let a = info.helixOption(forKey: "helixArgs") as? [String], !a.isEmpty { parts.append("\(a.count) argument\(a.count == 1 ? "" : "s")") }

@@ -87,9 +87,9 @@ enum HelixBackup {
     }
 
     /// Copies every data folder of the app that is about to be replaced (an instant snapshot, see Save history).
-    static func autoBackup(app: LCAppModel) {
+    static func autoBackup(app: HelixGame) {
         guard autoBackupEnabled else { return }
-        for container in app.uiContainers { HelixSnapshots.take(container, kind: .update) }
+        for container in app.containers { HelixSnapshots.take(container, kind: .update) }
     }
 
     static func share(_ url: URL) {

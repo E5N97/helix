@@ -98,7 +98,7 @@ struct HelixRootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: false)
+                HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: false)
                 Task {
                     await HelixHealth.shared.run()
                     if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
@@ -168,7 +168,7 @@ struct HelixRootView: View {
             try? await Task.sleep(for: .milliseconds(800))
             if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
             await HelixHealth.shared.run()
-            HelixSafeLaunch.restoreIfNeeded(apps: sharedModel.apps, force: true)
+            HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: true)
             if !UserDefaults.standard.bool(forKey: "helix.welcomeShown") {
                 // First run: the three-step guide.
                 UserDefaults.standard.set(true, forKey: "helix.welcomeShown")
