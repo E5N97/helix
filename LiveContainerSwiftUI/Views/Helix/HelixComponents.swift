@@ -688,7 +688,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
                         Text(app.isAppRunning ? "Resume" : "Play")
-                        if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.75)) }
+                        if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.85), ink: Helix.cream) }
                     }
                     .font(.system(size: 17, weight: .semibold))
                     .padding(.horizontal, 34).frame(height: 50)

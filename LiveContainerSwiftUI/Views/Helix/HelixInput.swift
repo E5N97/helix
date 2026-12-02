@@ -334,13 +334,15 @@ struct HelixKeyGlyph: View {
     let key: HelixKey
     var size: CGFloat = 19
     var tint: Color = Helix.cream
+    /// The key's lettering; dark by default, light on a dark key.
+    var ink: Color = Helix.ink
     @ObservedObject private var input = HelixInput.shared
 
     var body: some View {
         if let label = input.keyCap(for: key) {
             Text(label)
                 .font(.system(size: size * 0.6, weight: .bold, design: .rounded))
-                .foregroundStyle(Helix.ink)
+                .foregroundStyle(ink)
                 .padding(.horizontal, size * 0.36)
                 .frame(minWidth: size * 1.15, minHeight: size * 1.15)
                 .background(tint, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
