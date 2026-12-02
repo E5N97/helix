@@ -43,9 +43,14 @@ extension HelixInput {
         return "gamecontroller.fill"
     }
 
+    /// Keyboards on the iPad's Smart Connector (the Magic Keyboard) report themselves only as a generic keyboard,
+    /// so on iPad that's taken to be the Magic Keyboard. A named Bluetooth keyboard keeps its own name.
     var keyboardName: String {
         let name = GCKeyboard.coalesced?.vendorName ?? ""
-        return name.isEmpty || name.caseInsensitiveCompare("keyboard") == .orderedSame ? "Keyboard" : name
+        let generic = name.isEmpty || name.localizedCaseInsensitiveContains("generic")
+            || name.caseInsensitiveCompare("keyboard") == .orderedSame
+        guard generic else { return name }
+        return UIDevice.current.userInterfaceIdiom == .pad ? "Magic Keyboard" : "Keyboard"
     }
 }
 

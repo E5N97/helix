@@ -158,6 +158,7 @@ struct HelixRootView: View {
         }
         .task {
             HelixFocus.shared.start()
+            HelixKeyGuard.start()
 #if targetEnvironment(simulator) && DEBUG
             HelixDebugKeys.install()
 #endif

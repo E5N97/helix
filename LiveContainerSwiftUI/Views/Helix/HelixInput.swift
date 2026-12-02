@@ -67,6 +67,10 @@ final class HelixInput: ObservableObject {
             case .escape: key = .back
             case .openBracket: key = .tabPrev
             case .closeBracket: key = .tabNext
+            case .tab:
+                let shift = board.keyboardInput?.button(forKeyCode: .leftShift)?.isPressed == true
+                    || board.keyboardInput?.button(forKeyCode: .rightShift)?.isPressed == true
+                key = shift ? .tabPrev : .tabNext
             default: key = nil
             }
             guard let key else { return }
@@ -116,6 +120,24 @@ final class HelixInput: ObservableObject {
         case (.nintendo, .details): return pad.buttonY
         case (.nintendo, .back): return pad.buttonA
         default: return nil
+        }
+    }
+
+    /// With only a keyboard in use: the key to show for an action, as printed on it ("return", "esc", "tab").
+    /// Nil when a controller is in use, so its own button symbol is shown instead.
+    func keyCap(for key: HelixKey) -> String? {
+        var padInUse = controller != nil && HelixControllerLayout.current != .off
+#if DEBUG && targetEnvironment(simulator)
+        if UserDefaults.standard.bool(forKey: "helix.debug.keyboardHints") { padInUse = false }
+#endif
+        guard keyboard, !padInUse else { return nil }
+        switch key {
+        case .select: return "return"
+        case .details: return "space"
+        case .back: return "esc"
+        case .tabPrev, .tabNext: return "tab"
+        case .left, .right: return "← →"
+        case .up, .down: return "↑ ↓"
         }
     }
 
@@ -247,3 +269,89 @@ enum HelixDebugKeys {
     }
 }
 #endif
+
+// MARK: - Key guard
+
+/// iPadOS has its own keyboard navigation: arrow keys and Tab move a hidden focus through lists and buttons, and
+/// Return or Space presses whatever it is on. Helix reads the keyboard itself (HelixInput), so the two fought: the
+/// arrows moved both, and Return pressed iPadOS's choice, not the row Helix had outlined. These key commands, on
+/// Helix's own window, take those keys first and do nothing with them, so only Helix's navigation acts.
+/// They step aside while you type in a text field and while a game is open in a Helix window.
+@MainActor
+enum HelixKeyGuard {
+    private static var installed: [ObjectIdentifier: [UIKeyCommand]] = [:]
+    private static var editing = false
+    private static var observing = false
+
+    private static let commands: [UIKeyCommand] = {
+        let plain: [String] = [UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputLeftArrow,
+                               UIKeyCommand.inputRightArrow, "\r", " ", "\t", UIKeyCommand.inputEscape]
+        var list = plain.map { UIKeyCommand(input: $0, modifierFlags: [], action: #selector(UIApplication.helixSwallowKey(_:))) }
+        list.append(UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(UIApplication.helixSwallowKey(_:))))
+        for c in list { c.wantsPriorityOverSystemBehavior = true }
+        return list
+    }()
+
+    static func start() {
+        if !observing {
+            observing = true
+            let nc = NotificationCenter.default
+            for (name, on) in [(UITextField.textDidBeginEditingNotification, true), (UITextField.textDidEndEditingNotification, false),
+                               (UITextView.textDidBeginEditingNotification, true), (UITextView.textDidEndEditingNotification, false)] {
+                nc.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { editing = on; refresh() }
+                }
+            }
+        }
+        refresh()
+    }
+
+    static func refresh() {
+        let wanted = !editing && HelixWindows.shared.windows.isEmpty
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for window in ws.windows where window.windowLevel == .normal {
+                guard let root = window.rootViewController else { continue }
+                let id = ObjectIdentifier(root)
+                if wanted, installed[id] == nil {
+                    commands.forEach(root.addKeyCommand)
+                    installed[id] = commands
+                } else if !wanted, let added = installed.removeValue(forKey: id) {
+                    added.forEach(root.removeKeyCommand)
+                }
+            }
+        }
+    }
+}
+
+extension UIApplication {
+    /// The target of HelixKeyGuard's commands: the key has already been read by HelixInput.
+    @objc func helixSwallowKey(_ sender: UIKeyCommand) {}
+}
+
+/// One hint's key: the controller's own button symbol, or with a keyboard, a keycap with the key's name on it.
+struct HelixKeyGlyph: View {
+    let key: HelixKey
+    var size: CGFloat = 19
+    var tint: Color = Helix.cream
+    @ObservedObject private var input = HelixInput.shared
+
+    var body: some View {
+        if let label = input.keyCap(for: key) {
+            Text(label)
+                .font(.system(size: size * 0.6, weight: .bold, design: .rounded))
+                .foregroundStyle(Helix.ink)
+                .padding(.horizontal, size * 0.36)
+                .frame(minWidth: size * 1.15, minHeight: size * 1.15)
+                .background(tint, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    // A keycap's lower edge.
+                    RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                        .stroke(.black.opacity(0.25), lineWidth: 1.5).mask(Rectangle().frame(height: 3))
+                }
+                .fixedSize()
+        } else if let g = input.glyph(for: key) {
+            Image(systemName: g).font(.system(size: size, weight: .semibold)).foregroundStyle(tint)
+        }
+    }
+}

@@ -443,6 +443,13 @@ private struct HelixScrollFinder: UIViewRepresentable {
             var v = superview
             while let s = v, !(s is UIScrollView) { v = s.superview }
             let found = v as? UIScrollView
+            // iPadOS's own keyboard focus in lists would fight Helix's (see HelixKeyGuard).
+            var up: UIView? = self
+            while let u = up {
+                if let cv = u as? UICollectionView { cv.allowsFocus = false; cv.selectionFollowsFocus = false }
+                if let tv = u as? UITableView { tv.allowsFocus = false }
+                up = u.superview
+            }
             let id = id
             let me = self
             MainActor.assumeIsolated { HelixFocus.shared.setScrollView(id, found, anchor: me) }
@@ -459,18 +466,14 @@ struct HelixHintBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            hint(input.glyph(for: .up), "Move")
-            hint(input.glyph(for: .select), "Select")
-            hint(input.glyph(for: .back), "Back")
+            hint(.up, "Move")
+            hint(.select, "Select")
+            hint(.back, "Back")
             if tabs {
-                if input.controller != nil, HelixControllerLayout.current != .off {
-                    HStack(spacing: 4) {
-                        if let l = input.glyph(for: .tabPrev) { Image(systemName: l) }
-                        if let r = input.glyph(for: .tabNext) { Image(systemName: r) }
-                        Text("Tabs")
-                    }
+                if input.keyCap(for: .tabNext) == nil, let l = input.glyph(for: .tabPrev), let r = input.glyph(for: .tabNext) {
+                    HStack(spacing: 4) { Image(systemName: l); Image(systemName: r); Text("Tabs") }
                 } else {
-                    Text("[ ]  Tabs")
+                    hint(.tabNext, "Tabs")
                 }
             }
         }
@@ -484,11 +487,12 @@ struct HelixHintBar: View {
         .environment(\.colorScheme, .dark)
     }
 
-    @ViewBuilder private func hint(_ glyph: String?, _ text: String) -> some View {
-        if let glyph {
-            HStack(spacing: 5) { Image(systemName: glyph); Text(text) }
+    @ViewBuilder private func hint(_ key: HelixKey, _ text: String) -> some View {
+        if input.keyCap(for: key) != nil || input.glyph(for: key) != nil {
+            HStack(spacing: 6) { HelixKeyGlyph(key: key, size: 15); Text(text) }
         }
     }
+
 }
 
 extension HelixFocusKind {

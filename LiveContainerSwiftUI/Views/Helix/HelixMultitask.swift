@@ -21,7 +21,10 @@ import UIKit
 @objc final class HelixWindows: NSObject {
     @objc static let shared = HelixWindows()
 
-    private(set) var windows: [HelixAppWindow] = []
+    private(set) var windows: [HelixAppWindow] = [] {
+        // A game window needs its keys; Helix's key guard steps aside while one is open.
+        didSet { Task { @MainActor in HelixKeyGuard.refresh() } }
+    }
     let dockModel = HelixDockModel()
     private var hostWindow: HelixWindowHost?
     private var dockHost: UIHostingController<HelixDockView>?

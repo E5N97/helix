@@ -645,11 +645,11 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     } else {
                     Text(current?.helixName ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
-                        hint(HelixInput.shared.glyph(for: .select) ?? "play.fill", "Play", controller: HelixInput.shared.showsHints) { if let current { play(current) } }
-                        hint(HelixInput.shared.glyph(for: .details) ?? "ellipsis", "Details", controller: HelixInput.shared.showsHints) { if let current { onDetails(current) } }
-                        if HelixInput.shared.showsHints, let move = HelixInput.shared.glyph(for: .left) {
-                            hint(move, "Browse", controller: true) {}
-                                .allowsHitTesting(false)
+                        hint(.select, "play.fill", "Play") { if let current { play(current) } }
+                        hint(.details, "ellipsis", "Details") { if let current { onDetails(current) } }
+                        if HelixInput.shared.showsHints {
+                            hint(.left, "", "Browse") {}.allowsHitTesting(false)
+                            hint(.tabNext, "", "Settings") {}.allowsHitTesting(false)
                         }
                     }
                     .padding(.top, 6)
@@ -688,7 +688,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
                         Text(app.isAppRunning ? "Resume" : "Play")
-                        if input.showsHints, let g = input.glyph(for: .select) { Image(systemName: g).opacity(0.6) }
+                        if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.75)) }
                     }
                     .font(.system(size: 17, weight: .semibold))
                     .padding(.horizontal, 34).frame(height: 50)
@@ -702,7 +702,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     HStack(spacing: 8) {
                         Image(systemName: "ellipsis")
                         Text("Details")
-                        if input.showsHints, let g = input.glyph(for: .details) { Image(systemName: g).opacity(0.6) }
+                        if input.showsHints { HelixKeyGlyph(key: .details, size: 15, tint: .white.opacity(0.6)) }
                     }
                     .font(.system(size: 17, weight: .semibold))
                     .padding(.horizontal, 28).frame(height: 50)
@@ -713,12 +713,19 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 .buttonStyle(HelixPressStyle())
             }
             .padding(.top, 8)
-            if input.showsHints, let move = input.glyph(for: .left) {
-                HStack(spacing: 6) {
-                    Image(systemName: move).font(.system(size: 15, weight: .semibold))
-                    Text("Browse").font(.system(size: 12, weight: .semibold))
+            if input.showsHints {
+                HStack(spacing: 18) {
+                    HStack(spacing: 6) {
+                        HelixKeyGlyph(key: .left, size: 15, tint: .white.opacity(0.7))
+                        Text("Browse")
+                    }
+                    HStack(spacing: 6) {
+                        HelixKeyGlyph(key: .tabNext, size: 15, tint: .white.opacity(0.7))
+                        Text("Settings")
+                    }
                 }
-                .foregroundStyle(.white.opacity(0.5))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
                 .padding(.top, 4)
             }
         }
@@ -728,12 +735,13 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         .padding(.bottom, 36)
     }
 
-    private func hint(_ icon: String, _ title: String, controller: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func hint(_ key: HelixKey, _ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        let controller = HelixInput.shared.showsHints
+        return Button(action: action) {
             HStack(spacing: 6) {
                 if controller {
-                    // The controller's own button symbol, large enough to read from the sofa.
-                    Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Helix.cream)
+                    // The controller's own button, or the keyboard's key, large enough to read from the sofa.
+                    HelixKeyGlyph(key: key, size: 20)
                 } else {
                     Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(Helix.ink)
                         .frame(width: 22, height: 22).background(Helix.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -757,11 +765,9 @@ struct HelixControllerHints: View {
         if input.showsHints {
             HStack(spacing: 16) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    if let glyph = input.glyph(for: item.0) {
-                        HStack(spacing: 6) {
-                            Image(systemName: glyph)
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(Helix.cream)
+                    if input.keyCap(for: item.0) != nil || input.glyph(for: item.0) != nil {
+                        HStack(spacing: 7) {
+                            HelixKeyGlyph(key: item.0)
                             Text(item.1)
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.9))
