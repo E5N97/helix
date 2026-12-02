@@ -674,6 +674,13 @@ static int helixCPUPercent(void) {
     return (int)(total + 0.5);
 }
 
+// Overlay settings: Helix saves them in its own defaults, which a game in a full-screen launch shares.
+// A game in a Helix window runs in the helper process, which has its own defaults, so Helix also copies
+// them to the shared app group before opening the window (HelixSharedPrefs) and this reads either.
+static id HelixPref(NSString *key) {
+    return [lcUserDefaults objectForKey:key] ?: [lcSharedDefaults objectForKey:key];
+}
+
 static UIWindow *helixForegroundWindow(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
@@ -686,7 +693,7 @@ static UIWindow *helixForegroundWindow(void) {
 static void helixBuildPerfPill(void) {
     UIVisualEffect *effect;
     // Clear glass: the game shows through; a soft shadow keeps the text readable on bright scenes.
-    BOOL frosted = [lcUserDefaults integerForKey:@"helix.perfOverlay.glass"] == 1;
+    BOOL frosted = [HelixPref(@"helix.perfOverlay.glass") integerValue] == 1;
     if (@available(iOS 26.0, *)) effect = [UIGlassEffect effectWithStyle:frosted ? UIGlassEffectStyleRegular : UIGlassEffectStyleClear];
     else effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
     helixPerfPill = [[UIVisualEffectView alloc] initWithEffect:effect];
@@ -730,7 +737,7 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
         [host addSubview:helixPerfPill];
         // Position from Helix (game card → Customise overlay): 0 top left, 1 top right, 2 bottom left,
         // 3 bottom right, 4 top middle, 5 bottom middle.
-        NSInteger corner = [lcUserDefaults integerForKey:@"helix.perfOverlay.position"];
+        NSInteger corner = [HelixPref(@"helix.perfOverlay.position") integerValue];
         BOOL bottom = corner == 2 || corner == 3 || corner == 5;
         UILayoutGuide *safe = host.safeAreaLayoutGuide;
         NSLayoutConstraint *horizontal =
@@ -746,7 +753,7 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
     [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
 
     // Stats switched off in Helix (game card → Customise overlay): 1 FPS, 2 GPU, 4 CPU, 8 Memory, 16 Heat.
-    NSInteger hidden = [lcUserDefaults integerForKey:@"helix.perfOverlay.hidden"];
+    NSInteger hidden = [HelixPref(@"helix.perfOverlay.hidden") integerValue];
     unsigned frames = atomic_exchange_explicit(&helixFrames, 0, memory_order_relaxed);
     double gpu = atomic_exchange(&helixGPUSeconds, 0.0);
     NSMutableArray *parts = [NSMutableArray array];
@@ -803,7 +810,7 @@ static void helixWatchPerfTaps(void) {
 }
 
 static void helixStartPerfPill(NSString *app) {
-    if (!app.length || ![lcUserDefaults boolForKey:[@"helix.perfOverlay." stringByAppendingString:app]]) return;
+    if (!app.length || ![HelixPref([@"helix.perfOverlay." stringByAppendingString:app]) boolValue]) return;
     // Hook once the game's frameworks are loaded, then refresh every second.
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         static BOOL started;
@@ -812,7 +819,7 @@ static void helixStartPerfPill(NSString *app) {
         helixCountFrames(NSClassFromString(@"CAMetalLayer"), @selector(nextDrawable));
         helixCountFrames(NSClassFromString(@"EAGLContext"), NSSelectorFromString(@"presentRenderbuffer:"));
         helixHookGPU();
-        helixPerfCompact = [lcUserDefaults boolForKey:@"helix.perfOverlay.compact"];
+        helixPerfCompact = [HelixPref(@"helix.perfOverlay.compact") boolValue];
         helixWatchPerfTaps();
         __block CFAbsoluteTime last = CFAbsoluteTimeGetCurrent();
         [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {

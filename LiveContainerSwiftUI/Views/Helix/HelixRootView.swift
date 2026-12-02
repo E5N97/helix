@@ -32,7 +32,9 @@ struct HelixRootView: View {
                     // Content scrolls under the header, so it needs a soft backing to read.
                     LinearGradient(stops: [.init(color: Helix.ink.opacity(0.92), location: 0), .init(color: Helix.ink.opacity(0.7), location: 0.75),
                                            .init(color: Helix.ink.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea(edges: .top)
+                        // Edge to edge: in landscape the header sits inside the side margins, and a backing
+                        // that stopped there showed as a hard-edged box.
+                        .ignoresSafeArea(edges: [.top, .horizontal])
                         .allowsHitTesting(false)
                 }
         }

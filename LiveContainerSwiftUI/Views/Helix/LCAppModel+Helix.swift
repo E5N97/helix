@@ -82,6 +82,7 @@ extension LCAppModel {
     /// Multitasking: Helix's own windows, unless this game (or Settings → Advanced → Multitask) asks
     /// for separate iPad windows (LiveContainer's native windows).
     func helixLaunchMultitask(completion: @escaping (NSNumber?, Error?) -> Void) {
+        HelixSharedPrefs.mirror()
         if helixOpenIn == .iPadWindow {
             LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pid, error in completion(pid, error) }
             return
@@ -159,5 +160,21 @@ enum HelixOpenIn: String, CaseIterable, Identifiable {
     /// iPad windows need iPadOS's multiple-window support.
     static var available: [HelixOpenIn] {
         UIApplication.shared.supportsMultipleScenes ? allCases : [.fullScreen, .helixWindow]
+    }
+}
+
+/// Settings the game itself reads (the performance overlay), copied to the shared app group so a game
+/// running in the helper process (a Helix window) sees them too. Full-screen games read Helix's own copy.
+enum HelixSharedPrefs {
+    static func mirror() {
+        let shared = LCUtils.appGroupUserDefault
+        let all = UserDefaults.standard.dictionaryRepresentation()
+        for (key, value) in all where key.hasPrefix("helix.perfOverlay.") {
+            shared.set(value, forKey: key)
+        }
+        // A switched-off overlay leaves no key behind in Helix's defaults; clear stale copies too.
+        for key in shared.dictionaryRepresentation().keys where key.hasPrefix("helix.perfOverlay.") && all[key] == nil {
+            shared.removeObject(forKey: key)
+        }
     }
 }
