@@ -1,3 +1,45 @@
+## Helix 2.0
+
+A new look and a new core: games as cartridges, floating game windows, a controller and keyboard that reach every
+screen, themes, widgets and a controller test.
+
+### New
+
+- **Games as cartridges.** Cover Flow and the portrait shelves show each game as a cartridge tinted from its art.
+  Pressing Play (touch, mouse, Return or controller) drops it into the slot with a haptic click; updates double-click,
+  removals unclick.
+- **Helix windows.** Run games in windows over Helix, several at once: move, resize, full screen, minimise to a dock
+  you can drag anywhere, shrink with a double tap, or stand up on either side. Choose **Open in** on a game's card:
+  Full screen, Helix window, or (iPad) its own iPadOS window. Games using built-in JIT always open full screen.
+- **Controller and keyboard everywhere.** Settings, every panel, game cards, App settings and sheets can all be used
+  with a controller or Magic Keyboard: move with the D-pad, stick or arrows, press ✕ / A or Return to select, flip a
+  switch or change a choice, ○ / B or Escape to go back, **L1 / R1** or **[ ]** to switch between Library and
+  Settings. A hint bar shows your controller's own buttons.
+- **Your controller by name** next to the HELIX wordmark, with its logo.
+- **Controller test** (Settings → Controllers). Draws the controller you have (DualSense, Backbone, Xbox or generic)
+  and lights it up as you press; ticks off all 18 inputs, traces each stick's reach, shows trigger pressure. Hold
+  ○ / B for a second to leave.
+- **Themes.** Eight colour themes with a moving backdrop and light sweeps; **Motion effects** turns the movement off.
+- **iOS-style Settings**, rebuilt in Helix's colours.
+- **LocalDevVPN check.** Before a game with built-in JIT starts, Helix checks the VPN is connected, and offers **Open
+  LocalDevVPN** or **Play anyway** if not. Settings → JIT and the game's card show the VPN state.
+- **Widgets.** Small, medium and large Home Screen widgets in your theme (last game with Play, the week as a chart,
+  your streak, days until Helix needs refreshing) and Lock Screen widgets.
+- **Storage.** Saved data left behind by removed games is listed with its size and a delete button. Tapping a game
+  shows its own page, in Helix's style, with uninstall (keep or delete data).
+
+### Fixed
+
+- The performance overlay now works for games in Helix windows.
+- Widget icons no longer go blank on tinted and clear Home Screens.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. Helix windows use the helper extension, so keep extensions.
+
+---
+
 ## Helix 1.9
 
 A big one: get JIT back without relaunching, a performance overlay, update alerts and a Home Screen widget.
