@@ -43,6 +43,11 @@ extension HelixInput {
         return "gamecontroller.fill"
     }
 
+    /// The Apple logo for a Magic Keyboard, a plain keyboard for any other.
+    var keyboardGlyph: String {
+        keyboardName.localizedCaseInsensitiveContains("magic keyboard") ? "apple.logo" : "keyboard"
+    }
+
     /// Keyboards on the iPad's Smart Connector (the Magic Keyboard) report themselves only as a generic keyboard,
     /// so on iPad that's taken to be the Magic Keyboard. A named Bluetooth keyboard keeps its own name.
     var keyboardName: String {
@@ -74,7 +79,7 @@ struct HelixDeviceBadge: View {
                 item(HelixInput.glyph(of: c), HelixInput.name(of: c), named: names)
             }
             if input.keyboard {
-                item("keyboard", input.keyboardName, named: names)
+                item(input.keyboardGlyph, input.keyboardName, named: names)
             }
         }
         .fixedSize()
