@@ -526,11 +526,11 @@ enum HelixPadStyle {
                           options: .init(x: 0.285, y: 0.2), menu: .init(x: 0.715, y: 0.2), home: .init(x: 0.5, y: 0.64),
                           lShoulderX: 0.2, rShoulderX: 0.8)
         case .backbone:
-            // Left grip: stick, D-pad, then ··· at the bottom. Right grip: face buttons, stick, then home and ≡.
-            return Layout(aspect: 0.46, dpad: .init(x: 0.112, y: 0.6), face: .init(x: 0.888, y: 0.3),
-                          lStick: .init(x: 0.112, y: 0.3), rStick: .init(x: 0.888, y: 0.62),
-                          options: .init(x: 0.075, y: 0.86), menu: .init(x: 0.93, y: 0.86), home: .init(x: 0.85, y: 0.83),
-                          lShoulderX: 0.112, rShoulderX: 0.888, size: 0.88)
+            // Left grip: stick, cross D-pad, then ··· and screenshot. Right grip: face buttons, stick, then home and ≡.
+            return Layout(aspect: 0.53, dpad: .init(x: 0.144, y: 0.54), face: .init(x: 0.856, y: 0.25),
+                          lStick: .init(x: 0.123, y: 0.24), rStick: .init(x: 0.849, y: 0.56),
+                          options: .init(x: 0.107, y: 0.8), menu: .init(x: 0.886, y: 0.8), home: .init(x: 0.808, y: 0.75),
+                          lShoulderX: 0.135, rShoulderX: 0.865, size: 0.95)
         case .xbox:
             // Offset sticks: left stick high, D-pad low; face buttons high, right stick low.
             return Layout(aspect: 0.52, dpad: .init(x: 0.36, y: 0.66), face: .init(x: 0.75, y: 0.36),
@@ -570,13 +570,23 @@ private struct HelixPadDrawing: View {
                 trigger("R2", w * k).position(x: w * l.rShoulderX, y: -w * 0.07)
                 bumper("L1", w * k).position(x: w * l.lShoulderX, y: -w * 0.012)
                 bumper("R1", w * k).position(x: w * l.rShoulderX, y: -w * 0.012)
-                dpad(w * k).position(x: w * l.dpad.x, y: h * l.dpad.y)
-                face(w * k).position(x: w * l.face.x, y: h * l.face.y)
-                small("OPTIONS", w * k, tall: style == .dualSense).position(x: w * l.options.x, y: h * l.options.y)
-                small("MENU", w * k, tall: style == .dualSense).position(x: w * l.menu.x, y: h * l.menu.y)
+                let solid = style == .backbone
+                Group {
+                    if solid { crossPad(w * k) } else { dpad(w * k) }
+                }
+                .position(x: w * l.dpad.x, y: h * l.dpad.y)
+                face(w * k, solid: solid).position(x: w * l.face.x, y: h * l.face.y)
+                small("OPTIONS", w * k, tall: style == .dualSense, solid: solid).position(x: w * l.options.x, y: h * l.options.y)
+                small("MENU", w * k, tall: style == .dualSense, solid: solid).position(x: w * l.menu.x, y: h * l.menu.y)
                 home(style, w * k).position(x: w * l.home.x, y: h * l.home.y)
-                stick(tester.now.lx, tester.now.ly, click: tester.pressed("L3"), w * k).position(x: w * l.lStick.x, y: h * l.lStick.y)
-                stick(tester.now.rx, tester.now.ry, click: tester.pressed("R3"), w * k).position(x: w * l.rStick.x, y: h * l.rStick.y)
+                if solid {
+                    // The screenshot button: iOS keeps it to itself, so it's drawn but never lights.
+                    Image(systemName: "viewfinder.circle.fill").font(.system(size: w * k * 0.04))
+                        .foregroundStyle(Self.line.opacity(0.5))
+                        .position(x: w * 0.182, y: h * 0.75)
+                }
+                stick(tester.now.lx, tester.now.ly, click: tester.pressed("L3"), w * k, solid: solid).position(x: w * l.lStick.x, y: h * l.lStick.y)
+                stick(tester.now.rx, tester.now.ry, click: tester.pressed("R3"), w * k, solid: solid).position(x: w * l.rStick.x, y: h * l.rStick.y)
             }
             .frame(width: w, height: h)
             .position(x: g.size.width / 2, y: g.size.height / 2 + w * 0.06)
@@ -603,19 +613,26 @@ private struct HelixPadDrawing: View {
             }
         case .backbone:
             ZStack {
-                // The bridge between the grips, where the phone goes.
-                let bridge = RoundedRectangle(cornerRadius: h * 0.04, style: .continuous)
-                bridge.fill(.white.opacity(0.03))
-                    .overlay(bridge.stroke(Self.faint, lineWidth: 1.2))
-                    .overlay(Rectangle().fill(Self.faint).frame(width: 1).padding(.vertical, h * 0.04))
+                // The bridge the phone clamps into: a solid band with a split down the middle
+                // and a clamp tab at each end.
+                let bridge = RoundedRectangle(cornerRadius: h * 0.03, style: .continuous)
+                bridge.fill(.white.opacity(0.13))
+                    .overlay(bridge.stroke(Self.line, lineWidth: 1.5))
+                    .overlay(Rectangle().fill(Self.line).frame(width: 1.5))
                     .overlay(
-                        Text("HELIX").font(.system(size: w * 0.026, weight: .heavy)).tracking(w * 0.006)
-                            .foregroundStyle(Helix.cream.opacity(0.8)).offset(x: -w * 0.13)
+                        Text("HELIX").font(.system(size: w * 0.024, weight: .heavy)).tracking(w * 0.005)
+                            .foregroundStyle(Helix.cream).offset(x: -w * 0.11)
                     )
-                    .frame(width: w * 0.6, height: h * 0.44)
-                    .position(x: w / 2, y: h * 0.52)
-                grip(left: true, w, h).position(x: w * 0.112, y: h / 2)
-                grip(left: false, w, h).position(x: w * 0.888, y: h / 2)
+                    .frame(width: w * 0.5, height: h * 0.38)
+                    .position(x: w / 2, y: h * 0.47)
+                ForEach([0.3, 0.7], id: \.self) { x in
+                    let tab = RoundedRectangle(cornerRadius: w * 0.012, style: .continuous)
+                    tab.fill(.white.opacity(0.08)).overlay(tab.stroke(Self.line, lineWidth: 1.2))
+                        .frame(width: w * 0.05, height: h * 0.26)
+                        .position(x: w * x, y: h * 0.47)
+                }
+                grip(left: true, w, h).position(x: w * 0.135, y: h / 2)
+                grip(left: false, w, h).position(x: w * 0.865, y: h / 2)
             }
         case .xbox, .generic:
             outline(HelixPadShape(), w, h)
@@ -630,18 +647,24 @@ private struct HelixPadDrawing: View {
             .shadow(color: Helix.cream.opacity(0.15), radius: 24)
     }
 
-    /// One Backbone grip: straight on the side that holds the phone, a dark edge there, rounded on the outside.
+    /// One Backbone grip: rounded on the outside, with a solid band down the inner edge where it holds the phone.
     private func grip(left: Bool, _ w: CGFloat, _ h: CGFloat) -> some View {
-        let gw = w * 0.21
-        let shape = UnevenRoundedRectangle(topLeadingRadius: left ? gw * 0.38 : gw * 0.1,
-                                           bottomLeadingRadius: left ? gw * 0.5 : gw * 0.3,
-                                           bottomTrailingRadius: left ? gw * 0.3 : gw * 0.5,
-                                           topTrailingRadius: left ? gw * 0.1 : gw * 0.38, style: .continuous)
-        return shape.fill(.white.opacity(0.04))
-            .overlay(shape.stroke(Self.line, lineWidth: 1.8))
-            .overlay(alignment: left ? .trailing : .leading) {
-                Rectangle().fill(Self.faint).frame(width: 1).padding(.vertical, h * 0.08).padding(.horizontal, gw * 0.1)
-            }
+        let gw = w * 0.27
+        let outer = UnevenRoundedRectangle(topLeadingRadius: left ? gw * 0.42 : gw * 0.16,
+                                           bottomLeadingRadius: left ? gw * 0.5 : gw * 0.4,
+                                           bottomTrailingRadius: left ? gw * 0.4 : gw * 0.5,
+                                           topTrailingRadius: left ? gw * 0.16 : gw * 0.42, style: .continuous)
+        let band = UnevenRoundedRectangle(topLeadingRadius: left ? gw * 0.04 : gw * 0.16,
+                                          bottomLeadingRadius: left ? gw * 0.04 : gw * 0.4,
+                                          bottomTrailingRadius: left ? gw * 0.4 : gw * 0.04,
+                                          topTrailingRadius: left ? gw * 0.16 : gw * 0.04, style: .continuous)
+        return ZStack(alignment: left ? .trailing : .leading) {
+            outer.fill(.white.opacity(0.04))
+            band.fill(.white.opacity(0.16)).overlay(band.stroke(Self.line, lineWidth: 1.4))
+                .frame(width: gw * 0.13)
+            outer.stroke(Self.line, lineWidth: 1.8)
+        }
+            .clipShape(outer.inset(by: -1))
             .frame(width: gw, height: h)
             .shadow(color: Helix.cream.opacity(0.12), radius: 20)
     }
@@ -689,6 +712,30 @@ private struct HelixPadDrawing: View {
         }
     }
 
+    /// A one-piece cross D-pad (Backbone, Xbox style): one outline, each arm lighting on its own.
+    private func crossPad(_ w: CGFloat) -> some View {
+        let s = w * 0.048
+        let cross = HelixCrossShape()
+        return ZStack {
+            cross.fill(.white.opacity(0.05))
+            ForEach([("UP", CGSize(width: 0, height: -s)), ("DOWN", CGSize(width: 0, height: s)),
+                     ("LEFT", CGSize(width: -s, height: 0)), ("RIGHT", CGSize(width: s, height: 0))], id: \.0) { key, offset in
+                RoundedRectangle(cornerRadius: s * 0.2, style: .continuous)
+                    .fill(tester.pressed(key) ? Helix.cream : .clear)
+                    .frame(width: s * 0.94, height: s * 0.94)
+                    .offset(offset)
+            }
+            cross.stroke(Self.line, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+            ForEach([("UP", "arrowtriangle.up.fill", CGSize(width: 0, height: -s * 1.1)), ("DOWN", "arrowtriangle.down.fill", CGSize(width: 0, height: s * 1.1)),
+                     ("LEFT", "arrowtriangle.left.fill", CGSize(width: -s * 1.1, height: 0)), ("RIGHT", "arrowtriangle.right.fill", CGSize(width: s * 1.1, height: 0))], id: \.0) { key, symbol, offset in
+                Image(systemName: symbol).font(.system(size: s * 0.3))
+                    .foregroundStyle(tester.pressed(key) ? Helix.ink : Self.faint)
+                    .offset(offset)
+            }
+        }
+        .frame(width: s * 3, height: s * 3)
+    }
+
     private func arm(_ key: String, _ symbol: String, _ s: CGFloat) -> some View {
         let on = tester.pressed(key)
         let shape = RoundedRectangle(cornerRadius: s * 0.28, style: .continuous)
@@ -699,18 +746,33 @@ private struct HelixPadDrawing: View {
             .overlay(shape.stroke(Self.line, lineWidth: 1.3))
     }
 
-    private func face(_ w: CGFloat) -> some View {
+    private func face(_ w: CGFloat, solid: Bool) -> some View {
         let s = w * 0.056
         return VStack(spacing: s * 0.05) {
-            faceButton("Y", s)
-            HStack(spacing: s * 0.95) { faceButton("X", s); faceButton("B", s) }
-            faceButton("A", s)
+            faceButton("Y", s, solid: solid)
+            HStack(spacing: s * 0.95) { faceButton("X", s, solid: solid); faceButton("B", s, solid: solid) }
+            faceButton("A", s, solid: solid)
         }
     }
 
-    private func faceButton(_ key: String, _ s: CGFloat) -> some View {
+    /// Outline buttons for line art; solid ones (the symbol cut out of a filled circle) for the Backbone.
+    private func faceButton(_ key: String, _ s: CGFloat, solid: Bool) -> some View {
         let on = tester.pressed(key)
-        return Image(systemName: tester.symbol(key)).font(.system(size: s * 0.62, weight: .regular))
+        if solid {
+            return AnyView(Image(systemName: Self.filled(tester.symbol(key))).font(.system(size: s * 0.95))
+                .foregroundStyle(on ? Helix.cream : Self.line)
+                .frame(width: s, height: s)
+                .shadow(color: on ? Helix.cream.opacity(0.8) : .clear, radius: 8))
+        }
+        return AnyView(faceOutline(key, s, on))
+    }
+
+    private static func filled(_ name: String) -> String {
+        name.hasSuffix(".fill") || UIImage(systemName: name + ".fill") == nil ? name : name + ".fill"
+    }
+
+    private func faceOutline(_ key: String, _ s: CGFloat, _ on: Bool) -> some View {
+        Image(systemName: tester.symbol(key)).font(.system(size: s * 0.62, weight: .regular))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(on ? Helix.ink : Self.line)
             .frame(width: s, height: s)
@@ -718,8 +780,17 @@ private struct HelixPadDrawing: View {
             .shadow(color: on ? Helix.cream.opacity(0.8) : .clear, radius: 8)
     }
 
-    private func small(_ key: String, _ w: CGFloat, tall: Bool) -> some View {
+    private func small(_ key: String, _ w: CGFloat, tall: Bool, solid: Bool = false) -> some View {
         let on = tester.pressed(key)
+        if solid {
+            return AnyView(Image(systemName: Self.filled(tester.symbol(key))).font(.system(size: w * 0.04))
+                .foregroundStyle(on ? Helix.cream : Self.line)
+                .opacity(tester.now.values[key] == nil ? 0.3 : 1))
+        }
+        return AnyView(smallOutline(key, w, tall: tall, on: on))
+    }
+
+    private func smallOutline(_ key: String, _ w: CGFloat, tall: Bool, on: Bool) -> some View {
         let size = tall ? CGSize(width: w * 0.022, height: w * 0.04) : CGSize(width: w * 0.04, height: w * 0.04)
         return ZStack {
             Capsule().fill(on ? Helix.cream : .clear)
@@ -742,18 +813,37 @@ private struct HelixPadDrawing: View {
                 .foregroundStyle(on ? Helix.cream : Self.line)
                 .shadow(color: on ? Helix.cream : .clear, radius: 8)
         } else {
-            Circle().fill(on ? Helix.cream : (style == .backbone ? Helix.cream.opacity(0.25) : .clear))
+            if style == .backbone {
+                Image(systemName: "house.circle.fill").font(.system(size: w * 0.04))
+                    .foregroundStyle(on ? Helix.cream : Helix.cream.opacity(0.7))
+            } else {
+            Circle().fill(on ? Helix.cream : .clear)
                 .overlay(Circle().stroke(Self.line, lineWidth: 1.2))
                 .overlay(Image(systemName: style == .backbone ? "house.fill" : "circle.fill")
                     .font(.system(size: w * 0.016)).foregroundStyle(on ? Helix.ink : Self.line))
                 .frame(width: w * 0.04, height: w * 0.04)
+            }
         }
     }
 
-    private func stick(_ x: Float, _ y: Float, click: Bool, _ w: CGFloat) -> some View {
+    private func stick(_ x: Float, _ y: Float, click: Bool, _ w: CGFloat, solid: Bool = false) -> some View {
         let r = w * 0.058
         let moved = (abs(x) + abs(y)) > 0.1
-        return ZStack {
+        if solid {
+            // A solid cap, as on the Backbone, sliding with the stick.
+            let cap: Color = click ? Helix.cream : (moved ? Helix.cream.opacity(0.85) : Self.line)
+            let glow: Color = (moved || click) ? Helix.cream.opacity(0.7) : .clear
+            let dx: CGFloat = CGFloat(x) * r * 0.3
+            let dy: CGFloat = -CGFloat(y) * r * 0.3
+            let d: CGFloat = r * 1.65
+            let view = Circle().fill(cap)
+                .frame(width: d, height: d)
+                .offset(x: dx, y: dy)
+                .shadow(color: glow, radius: 10)
+                .frame(width: r * 2, height: r * 2)
+            return AnyView(view)
+        }
+        return AnyView(ZStack {
             Circle().stroke(Self.faint, lineWidth: 1.2)
             // The cap: a ring with a dished centre, moving with the stick.
             ZStack {
@@ -765,7 +855,7 @@ private struct HelixPadDrawing: View {
             .offset(x: CGFloat(x) * r * 0.32, y: -CGFloat(y) * r * 0.32)
             .shadow(color: moved ? Helix.cream.opacity(0.6) : .clear, radius: 8)
         }
-        .frame(width: r * 2, height: r * 2)
+        .frame(width: r * 2, height: r * 2))
     }
 }
 
@@ -837,6 +927,34 @@ private struct HelixTouchpadShape: Shape {
         p.addQuadCurve(to: CGPoint(x: w * 0.13, y: h - r), control: CGPoint(x: w * 0.14, y: h))
         p.addLine(to: CGPoint(x: r * 0.4, y: r * 1.1))
         p.addQuadCurve(to: CGPoint(x: r, y: 0), control: CGPoint(x: 0, y: 0))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A plus-shaped D-pad outline with softened corners.
+private struct HelixCrossShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let a = rect.width / 3, w = rect.width
+        let pts: [CGPoint] = [
+            .init(x: a, y: 0), .init(x: 2 * a, y: 0), .init(x: 2 * a, y: a), .init(x: w, y: a),
+            .init(x: w, y: 2 * a), .init(x: 2 * a, y: 2 * a), .init(x: 2 * a, y: w), .init(x: a, y: w),
+            .init(x: a, y: 2 * a), .init(x: 0, y: 2 * a), .init(x: 0, y: a), .init(x: a, y: a),
+        ]
+        // Round every corner a little by cutting it with a short curve.
+        let r = a * 0.22
+        var p = Path()
+        for i in 0..<pts.count {
+            let prev = pts[(i + pts.count - 1) % pts.count], cur = pts[i], next = pts[(i + 1) % pts.count]
+            func toward(_ from: CGPoint, _ to: CGPoint) -> CGPoint {
+                let dx = to.x - from.x, dy = to.y - from.y
+                let len = max(1, (dx * dx + dy * dy).squareRoot())
+                return CGPoint(x: from.x + dx / len * r, y: from.y + dy / len * r)
+            }
+            let inPt = toward(cur, prev), outPt = toward(cur, next)
+            if i == 0 { p.move(to: inPt) } else { p.addLine(to: inPt) }
+            p.addQuadCurve(to: outPt, control: cur)
+        }
         p.closeSubpath()
         return p
     }
