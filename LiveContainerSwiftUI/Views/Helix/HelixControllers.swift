@@ -581,7 +581,7 @@ private struct HelixPadDrawing: View {
                 home(style, w * k).position(x: w * l.home.x, y: h * l.home.y)
                 if solid {
                     // The screenshot button: iOS keeps it to itself, so it's drawn but never lights.
-                    Image(systemName: "viewfinder.circle.fill").font(.system(size: w * k * 0.04))
+                    Image(systemName: "viewfinder.circle").font(.system(size: w * k * 0.042))
                         .foregroundStyle(Self.line.opacity(0.5))
                         .position(x: w * 0.182, y: h * 0.75)
                 }
@@ -783,7 +783,9 @@ private struct HelixPadDrawing: View {
     private func small(_ key: String, _ w: CGFloat, tall: Bool, solid: Bool = false) -> some View {
         let on = tester.pressed(key)
         if solid {
-            return AnyView(Image(systemName: Self.filled(tester.symbol(key))).font(.system(size: w * 0.04))
+            // Backbone: the small buttons are outlined rings; they fill in when pressed.
+            let symbol = on ? Self.filled(tester.symbol(key)) : tester.symbol(key)
+            return AnyView(Image(systemName: symbol).font(.system(size: w * 0.042, weight: .regular))
                 .foregroundStyle(on ? Helix.cream : Self.line)
                 .opacity(tester.now.values[key] == nil ? 0.3 : 1))
         }
