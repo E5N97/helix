@@ -25,6 +25,10 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 
 <br>
 
+Helix is an alternative, console-inspired experience built on the LiveContainer foundation. It brings app and game management, installation, JIT, backups and library organisation together in one integrated interface.
+
+Helix is designed to make the existing sideloading ecosystem more approachable and seamless, while continuing to acknowledge and build upon the projects that make it possible.
+
 > [!NOTE]
 > **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
 > This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
