@@ -22,5 +22,5 @@ Payload/
 Dependencies/OpenSSL.xcframework
 Dependencies/idevice
 
-HelixCore/.build/
-HelixCore/.swiftpm/
+Helix/Core/.build/
+Helix/Core/.swiftpm/

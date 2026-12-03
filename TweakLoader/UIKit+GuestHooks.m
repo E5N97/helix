@@ -1,6 +1,6 @@
 @import UIKit;
 #import "LCSharedUtils.h"
-#import "../LiveContainer/Helix/LCSharedUtils+Helix.h"
+#import "../Helix/Runtime/LCSharedUtils+Helix.h"
 #import "UIKitPrivate.h"
 #import "../LiveContainer/utils.h"
 #import <LocalAuthentication/LocalAuthentication.h>

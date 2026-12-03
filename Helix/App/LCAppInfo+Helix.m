@@ -4,7 +4,7 @@
 //
 
 #import "LCAppInfo+Helix.h"
-#import "../../../LiveContainer/LCMachOUtils.h"
+#import "../../LiveContainer/LCMachOUtils.h"
 
 @implementation LCAppInfo (Helix)
 

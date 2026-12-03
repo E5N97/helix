@@ -6,7 +6,7 @@
 //  Helix's own file, adapted from LiveContainer's AppSceneViewController (by s s, 2025) with only
 //  the logic Helix windows need: no native iPad windows, no picture in picture.
 //
-#import "../../MultitaskSupport/UIKitPrivate+MultitaskSupport.h"
+#import "../../LiveContainerSwiftUI/MultitaskSupport/UIKitPrivate+MultitaskSupport.h"
 #import "FoundationPrivate.h"
 @import UIKit;
 @import Foundation;

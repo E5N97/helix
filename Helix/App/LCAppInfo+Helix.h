@@ -6,7 +6,7 @@
 //  to upstream.
 //
 
-#import "../../Models/LCAppInfo.h"
+#import "../../LiveContainerSwiftUI/Models/LCAppInfo.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

@@ -48,7 +48,7 @@ jobs:
 
       - name: Test Helix Core
         # Version comparison, sources, storage maths, focus navigation and play history.
-        run: swift test --package-path HelixCore
+        run: swift test --package-path Helix/Core
 
       # Signing stays as the project has it (ad-hoc): that embeds the entitlements, the shared
       # app group above all. The prefix maps keep this machine's paths out of the binaries.

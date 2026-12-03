@@ -4,7 +4,7 @@
 //
 
 #import "LCSharedUtils+Helix.h"
-#import "../utils.h"
+#import "../../LiveContainer/utils.h"
 
 extern NSUserDefaults *lcUserDefaults;
 extern BOOL helixJITHelperIsRunning(void);

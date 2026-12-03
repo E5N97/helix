@@ -8,7 +8,7 @@
 //
 #import "HelixSceneHost.h"
 #import "LiveContainerSwiftUI-Swift.h"
-#import "../../Utilities/LCUtils.h"
+#import "../../LiveContainerSwiftUI/Utilities/LCUtils.h"
 #import "LCSharedUtils.h"
 #import "utils.h"
 

@@ -3,7 +3,7 @@
 #import "LCSharedUtils.h"
 #import "UIKitPrivate.h"
 #import "utils.h"
-#import "Helix/HelixGameRuntime.h"
+#import "../Helix/Runtime/HelixGameRuntime.h"
 
 #include <mach/mach.h>
 #include <mach-o/dyld.h>

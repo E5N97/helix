@@ -242,7 +242,22 @@ the engine's handle. LiveContainer's engine stays as close to upstream as possib
 small hooks, so new LiveContainer releases merge cleanly.
 
 The logic that doesn't need a device (version comparison, source updates, storage sums, focus movement, play history)
-lives in the **Helix Core** Swift package (`HelixCore/`), with tests that run on every release build.
+lives in the **Helix Core** Swift package (`Helix/Core/`), with tests that run on every release build.
+
+### Where the code is
+
+Everything Helix adds is in the `Helix/` folder. Everything outside it is LiveContainer, kept as close to upstream as
+possible.
+
+| Folder | What's in it |
+|---|---|
+| `Helix/App/` | Helix's screens and services: Library, game card, Settings, controller and keyboard focus, Helix windows, save history, updates, health checks |
+| `Helix/App/JIT/` | Built-in JIT: pairing, the invisible helper debugger, JIT scripts |
+| `Helix/Runtime/` | Code that runs inside the game's process: the game runtime and JIT re-enable |
+| `Helix/Core/` | The Helix Core Swift package and its tests |
+| `Helix/Widget/` | Home Screen and Lock Screen widgets |
+
+LiveContainer's own files carry only small changes: hooks into these folders (usually one `#import` and one call), Helix's name and app IDs, and a few fixes.
 
 ## Building from source
 
@@ -255,7 +270,7 @@ xcodebuild archive -project LiveContainer.xcodeproj -scheme LiveContainer \
   -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release
 ```
 
-Run the tests with `swift test --package-path HelixCore`.
+Run the tests with `swift test --package-path Helix/Core`.
 
 Leave signing as the project has it (ad-hoc): that embeds Helix's entitlements, the shared app group above all,
 without which JIT-less mode and multitasking can't work. The `.app` ends up in

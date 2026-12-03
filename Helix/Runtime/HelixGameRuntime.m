@@ -14,10 +14,10 @@
 //
 
 #import "HelixGameRuntime.h"
-#import "../FoundationPrivate.h"
+#import "../../LiveContainer/FoundationPrivate.h"
 #import "LCSharedUtils+Helix.h"
-#import "../UIKitPrivate.h"
-#import "../utils.h"
+#import "../../LiveContainer/UIKitPrivate.h"
+#import "../../LiveContainer/utils.h"
 
 #include <mach/mach.h>
 #include <mach/task_info.h>

@@ -6,7 +6,7 @@
 //  LCSharedUtils.h/.m stay as upstream.
 //
 
-#import "../LCSharedUtils.h"
+#import "../../LiveContainer/LCSharedUtils.h"
 
 @interface LCSharedUtils (Helix)
 /// Built-in JIT: a running game asked StikDebug for JIT with its own script. Saves the
