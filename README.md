@@ -203,6 +203,17 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Install
 
+**Easiest: add the Helix source** to SideStore (or AltStore), and Helix updates appear there like any other app:
+
+```
+https://raw.githubusercontent.com/EhsanWaheed/helix/main/source.json
+```
+
+In SideStore go to **Sources → +**, paste the address above, then install **Helix** from the source. Choose **Keep App
+Extensions (Use Main Profile)** when asked, and carry on from step 3 below.
+
+**Or install the IPA yourself:**
+
 1. Download `Helix.ipa` from [Releases](https://github.com/EhsanWaheed/helix/releases/latest) onto your device.
 2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`. When asked about extensions, choose **Keep App
    Extensions (Use Main Profile)**: Helix then uses just one of your free App IDs, and Helix windows work.
@@ -211,7 +222,8 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 5. For games that need JIT: **Settings → JIT → Pair this device**, then in iOS Settings go to **Privacy & Security →
    Developer Mode → Pair with Helix** and type the code. Switch on **Launch with JIT** on the game's card.
 
-**Updating:** install the new IPA over the old one, keeping extensions. Your games and their data stay.
+**Updating:** with the source added, update Helix from SideStore. Otherwise install the new IPA over the old one, keeping
+extensions. Either way your games and their data stay.
 
 ## Controls
 

@@ -1,0 +1,149 @@
+{
+  "name": "Helix",
+  "identifier": "com.E5N97.helix.source",
+  "subtitle": "A console-style home for your iOS games.",
+  "description": "The official source for Helix. Add it to SideStore or AltStore to install Helix and get updates.",
+  "iconURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/icon.png",
+  "headerURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/coverflow.jpg",
+  "website": "https://github.com/EhsanWaheed/helix",
+  "tintColor": "#F2C46D",
+  "featuredApps": [
+    "com.E5N97.helix"
+  ],
+  "apps": [
+    {
+      "name": "Helix",
+      "bundleIdentifier": "com.E5N97.helix",
+      "developerName": "EhsanWaheed",
+      "subtitle": "A console-style home for your iOS games.",
+      "localizedDescription": "A console-style home for the iOS games and apps you run on your iPhone and iPad.\n\nHelix runs other iOS apps inside itself and gives them a library that feels like a games console: big art, cartridges, Cover Flow, a controller and keyboard that reach every screen, and a card for every game with its storage, play history, launch options and backups.\n\n• Games as cartridges, with Cover Flow and shelves\n• Helix windows: run games in floating windows, several at once\n• Built-in JIT: no StikDebug needed. Pair once with LocalDevVPN, and get JIT back mid-game with L3 + R3 or ⌘J\n• Controller and Magic Keyboard support everywhere, plus a controller test\n• Save history and backups, update alerts, Setup and health checks, widgets\n\nBring your own games and apps as IPA files. Helix has no accounts, tracking or ads.\n\nHelix is in beta and made by one developer, with updates roughly every two weeks. Built on LiveContainer. Open source (AGPL-3.0).",
+      "iconURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/icon.png",
+      "tintColor": "#F2C46D",
+      "category": "games",
+      "screenshots": {
+        "iphone": [
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/coverflow.jpg",
+            "width": 2000,
+            "height": 920
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/library.png",
+            "width": 414,
+            "height": 900
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/card.png",
+            "width": 414,
+            "height": 900
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/settings-controller.jpg",
+            "width": 2000,
+            "height": 920
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/controller-test.jpg",
+            "width": 2000,
+            "height": 920
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/settings.png",
+            "width": 414,
+            "height": 900
+          }
+        ],
+        "ipad": [
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/ipad-library.jpg",
+            "width": 1600,
+            "height": 1200
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/multitasking.jpg",
+            "width": 1600,
+            "height": 1200
+          }
+        ]
+      },
+      "screenshotURLs": [
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/coverflow.jpg",
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/library.png",
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/card.png",
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/settings-controller.jpg",
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/controller-test.jpg",
+        "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/settings.png"
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups",
+          "keychain-access-groups",
+          "com.apple.developer.kernel.increased-memory-limit",
+          "get-task-allow"
+        ],
+        "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NFCReaderUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSSensorKitUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSSiriUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSCameraUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSNearbyInteractionAllowOnceUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSFallDetectionUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSIdentityUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSGKFriendListUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSHealthClinicalHealthRecordsShareUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSHealthUpdateUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSUserTrackingUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSMotionUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSBluetoothPeripheralUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSPhotoLibraryAddUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSLocalNetworkUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSHealthShareUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSRemindersFullAccessUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSAppleMusicUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSAlarmKitUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSSpeechRecognitionUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSLocationUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSMicrophoneUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSLocationWhenInUseUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSFaceIDUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSHomeKitUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSCalendarsFullAccessUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSContactsUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSNearbyInteractionUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it.",
+          "NSPhotoLibraryUsageDescription": "Only asked when a game or app you run inside Helix needs it. Helix itself doesn't use it."
+        }
+      },
+      "versions": [
+        {
+          "version": "2.0.11",
+          "date": "2026-12-03T02:22:11Z",
+          "localizedDescription": "Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.\n\nNew\n\n• Magic Keyboard, properly. Shown by name next to HELIX with a small Apple logo (other keyboards get a plain keyboard glyph). Tab and ⇧ Tab switch between Library and Settings. Hints show real keycaps, clearer on the Library screen.\n• App settings, redesigned in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch, Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a controller and keyboard like the rest of Helix.\n• A tidier game card. Everything under the stats is now in small, clearly named groups: Launch, JIT, While playing, Saves and data, Library and Troubleshooting, with Uninstall on its own at the bottom.\n\nFixed\n\n• Pressing Return in Settings now opens the row that's highlighted, not a different one.\n• The Return keycap on the Play button was too dark to read.\n• A black bar beside the notch on Licences and other Settings pages in landscape.\n• Opening a game's card could crash Helix on iPhone.\n\nUnder the hood\n\n• Helix's screens and services now use Helix's own game type, with LiveContainer's engine underneath.\n• New Helix Core package with automated tests (versions, source updates, storage, focus movement, play history), run before every release build.\n• Fewer changes inside LiveContainer's own files, so future LiveContainer updates merge cleanly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay.\n\n---",
+          "downloadURL": "https://github.com/EhsanWaheed/helix/releases/download/v2.0.11/Helix.ipa",
+          "size": 15079074,
+          "minOSVersion": "27.0"
+        }
+      ],
+      "version": "2.0.11",
+      "versionDescription": "Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.\n\nNew\n\n• Magic Keyboard, properly. Shown by name next to HELIX with a small Apple logo (other keyboards get a plain keyboard glyph). Tab and ⇧ Tab switch between Library and Settings. Hints show real keycaps, clearer on the Library screen.\n• App settings, redesigned in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch, Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a controller and keyboard like the rest of Helix.\n• A tidier game card. Everything under the stats is now in small, clearly named groups: Launch, JIT, While playing, Saves and data, Library and Troubleshooting, with Uninstall on its own at the bottom.\n\nFixed\n\n• Pressing Return in Settings now opens the row that's highlighted, not a different one.\n• The Return keycap on the Play button was too dark to read.\n• A black bar beside the notch on Licences and other Settings pages in landscape.\n• Opening a game's card could crash Helix on iPhone.\n\nUnder the hood\n\n• Helix's screens and services now use Helix's own game type, with LiveContainer's engine underneath.\n• New Helix Core package with automated tests (versions, source updates, storage, focus movement, play history), run before every release build.\n• Fewer changes inside LiveContainer's own files, so future LiveContainer updates merge cleanly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay.\n\n---",
+      "downloadURL": "https://github.com/EhsanWaheed/helix/releases/download/v2.0.11/Helix.ipa",
+      "size": 15079074,
+      "versionDate": "2026-12-03T02:22:11Z"
+    }
+  ],
+  "news": [
+    {
+      "title": "Helix is now open source",
+      "identifier": "helix-public",
+      "caption": "Helix is public on GitHub. It's in beta, with updates roughly every two weeks.",
+      "date": "2026-12-03",
+      "tintColor": "#F2C46D",
+      "imageURL": "https://raw.githubusercontent.com/EhsanWaheed/helix/main/docs/screenshots/coverflow.jpg",
+      "notify": false,
+      "url": "https://github.com/EhsanWaheed/helix",
+      "appID": "com.E5N97.helix"
+    }
+  ]
+}

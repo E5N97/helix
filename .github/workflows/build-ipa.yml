@@ -100,3 +100,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/scripts/publish_release.py "$TAG" Helix.ipa RELEASE_NOTES.md
+
+      # Add the release to source.json, so SideStore and AltStore offer the update.
+      - name: Update the SideStore source
+        run: |
+          cd tools
+          python3 scripts/update_source.py "$TAG" ../Helix.ipa ../RELEASE_NOTES.md source.json ../Payload
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git commit -m "Source: Helix ${TAG#v}" || { echo "source.json already up to date"; exit 0; }
+          git push origin HEAD:main
