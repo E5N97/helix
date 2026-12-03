@@ -118,20 +118,20 @@
       },
       "versions": [
         {
-          "version": "2.0.14",
-          "date": "2026-12-03T18:57:25Z",
-          "localizedDescription": "Easier certificate setup, and clearer certificate checks.\n\nChanged\n\n• The certificate is easy to find. Settings now has its own SideStore certificate section near the top, always visible: Import Certificate From SideStore is the first row. It used to be hidden inside Advanced.\n\nFixed\n\n• \"Expired or revoked\" when it wasn't. Setup and health now says exactly what's wrong with the SideStore certificate: revoked by Apple, expired (with the date), a password that doesn't open it, a certificate from a different Apple ID or SideStore than the one that installed Helix, or a check that simply couldn't reach Apple (shown as a warning with the reason, not a failure).\n• Share report now includes a short certificate line (whether it opens with its password and matches the SideStore that installed Helix), with no IDs in it, so certificate problems can be sorted out quickly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.14/Helix.ipa",
-          "size": 15080058,
+          "version": "2.0.15",
+          "date": "2026-12-03T19:18:41Z",
+          "localizedDescription": "A friendlier first-time setup, and the Helix Discord one tap away.\n\nNew\n\n• Get started guide, reworked. Step 1 now imports your SideStore certificate right from the guide: tap Import from SideStore, SideStore opens for a moment and sends you back. Each step ticks itself off as you finish it, and if Helix wasn't installed quite right, the guide says so at the top.\n• The guide comes back until the certificate is in. If you close it without importing, it opens again next time you start Helix, so nobody gets stuck on \"games won't open\".\n• Need help? The end of the guide has Copy report: paste it in #install-help on the Helix Discord. It leaves out your device ID, team ID and Apple ID.\n• Redo first-time setup in Settings → Advanced opens the guide again from the start.\n• Join the Helix Discord in Settings → About, for help, update news and requests.\n\nChanged\n\n• Setup and health: the certificate fix button is now Import from SideStore and works the same way as the guide's.\n\nFixed\n\n• The Helix icon in the SideStore source no longer has white corners.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.15/Helix.ipa",
+          "size": 15109811,
           "minOSVersion": "27.0",
-          "buildVersion": "1063"
+          "buildVersion": "1068"
         }
       ],
-      "version": "2.0.14",
-      "versionDescription": "Easier certificate setup, and clearer certificate checks.\n\nChanged\n\n• The certificate is easy to find. Settings now has its own SideStore certificate section near the top, always visible: Import Certificate From SideStore is the first row. It used to be hidden inside Advanced.\n\nFixed\n\n• \"Expired or revoked\" when it wasn't. Setup and health now says exactly what's wrong with the SideStore certificate: revoked by Apple, expired (with the date), a password that doesn't open it, a certificate from a different Apple ID or SideStore than the one that installed Helix, or a check that simply couldn't reach Apple (shown as a warning with the reason, not a failure).\n• Share report now includes a short certificate line (whether it opens with its password and matches the SideStore that installed Helix), with no IDs in it, so certificate problems can be sorted out quickly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.14/Helix.ipa",
-      "size": 15080058,
-      "versionDate": "2026-12-03T18:57:25Z"
+      "version": "2.0.15",
+      "versionDescription": "A friendlier first-time setup, and the Helix Discord one tap away.\n\nNew\n\n• Get started guide, reworked. Step 1 now imports your SideStore certificate right from the guide: tap Import from SideStore, SideStore opens for a moment and sends you back. Each step ticks itself off as you finish it, and if Helix wasn't installed quite right, the guide says so at the top.\n• The guide comes back until the certificate is in. If you close it without importing, it opens again next time you start Helix, so nobody gets stuck on \"games won't open\".\n• Need help? The end of the guide has Copy report: paste it in #install-help on the Helix Discord. It leaves out your device ID, team ID and Apple ID.\n• Redo first-time setup in Settings → Advanced opens the guide again from the start.\n• Join the Helix Discord in Settings → About, for help, update news and requests.\n\nChanged\n\n• Setup and health: the certificate fix button is now Import from SideStore and works the same way as the guide's.\n\nFixed\n\n• The Helix icon in the SideStore source no longer has white corners.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.15/Helix.ipa",
+      "size": 15109811,
+      "versionDate": "2026-12-03T19:18:41Z"
     }
   ],
   "news": [
