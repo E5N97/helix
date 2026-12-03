@@ -16,8 +16,13 @@ release with the IPA attached. To redo a release, use **Actions → Build and re
 the tag; the release is updated and its IPA replaced. (The release script is always taken from `main`, so this
 works for older tags too.)
 
+Publishing also turns every older release into a **draft**, so only the newest build is public (drafts are kept
+and can be published again from the Releases page). The Helix Discord bot then announces the new version in
+#announcements by itself within a minute or two of `source.json` updating, with the download link (and the IPA
+attached when it's small enough for Discord).
+
 After publishing, the workflow adds the new version to `source.json` (the SideStore / AltStore source) and
-commits it to `main`, so anyone with the source added sees the update. Edit the app's description, screenshots or
+commits it to `main`, so anyone with the source added sees the update. The source lists only the newest version. Edit the app's description, screenshots or
 news in `source.json` directly; `scripts/update_source.py` only touches the versions.
 
 Run it from the **main** branch ("Use workflow from: Branch: main"), not from a tag: a tag carries its own, older

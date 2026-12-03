@@ -120,7 +120,7 @@
         {
           "version": "2.0.12",
           "date": "2026-12-03T18:17:56Z",
-          "localizedDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.\n\n---",
+          "localizedDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
           "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.12/Helix.ipa",
           "size": 15079187,
           "minOSVersion": "27.0",

@@ -6,6 +6,7 @@ Env:   GITHUB_TOKEN, GITHUB_REPOSITORY (owner/name). Both are set by GitHub Acti
 
 The release text is the top section of the notes file, up to the first line that is
 just '---', so older versions' notes can sit below it. Re-running replaces the IPA.
+All other releases are then made drafts, so only the newest build is public.
 """
 import json, os, sys, urllib.request, urllib.error
 
@@ -52,3 +53,16 @@ with open(ipa, "rb") as f:
 if status not in (200, 201):
     sys.exit(f"Could not upload the IPA: {status} {asset}")
 print(f"Published {name}: {rel['html_url']}")
+
+# Only the newest build stays public: every other published release becomes a draft (kept, and can be published
+# again from the Releases page, but hidden from everyone else and its IPA no longer downloadable).
+page = 1
+while True:
+    status, rels = call("GET", f"{api}/releases?per_page=100&page={page}")
+    if status != 200 or not rels:
+        break
+    for r in rels:
+        if r["tag_name"] != tag and not r["draft"]:
+            st, _ = call("PATCH", f"{api}/releases/{r['id']}", {"draft": True})
+            print(f"Hid {r['tag_name']}" if st == 200 else f"Could not hide {r['tag_name']}: {st}")
+    page += 1

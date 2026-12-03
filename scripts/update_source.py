@@ -21,7 +21,8 @@ def notes_for(version, path):
             break
     else:
         return f"Helix {version}."
-    lines, out = m.group(1).strip().splitlines(), []
+    section = re.split(r"^---\s*$", m.group(1), maxsplit=1, flags=re.M)[0]  # the "---" divider ends it
+    lines, out = section.strip().splitlines(), []
     for line in lines:
         s = line.strip()
         if out and s and not s.startswith(("-", "#")) and out[-1] and not out[-1].endswith(":"):
