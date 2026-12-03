@@ -53,15 +53,15 @@ struct LCPath {
 }
 
 class SharedModel: ObservableObject {
-    @Published var selectedTab: LCTabIdentifier = .library
+    @Published var selectedTab: LCTabIdentifier = .apps
     @Published var deepLink: URL?
     
     @Published var isHiddenAppUnlocked = false
     @Published var developerMode = false
+    // 0 = current liveContainer is the primary one,
+    // 2 = current liveContainer is not the primary one
+    @Published var multiLCStatus = 0
     @Published var isJITModalOpen = false
-    @Published var panel: HelixPanel?
-    @Published var pendingIssue: HelixIssue?
-    @Published var requestAddApp = false
     
     @Published var enableMultipleWindow = false
 
@@ -89,6 +89,17 @@ class SharedModel: ObservableObject {
     
     public static let keychainAccessGroupCount = 128
     
+    func updateMultiLCStatus() {
+        if LCUtils.appUrlScheme()?.lowercased() != "livecontainer" {
+            multiLCStatus = 2
+        } else {
+            multiLCStatus = 0
+        }
+    }
+    
+    init() {
+        updateMultiLCStatus()
+    }
 }
 
 class DataManager {
@@ -295,7 +306,7 @@ extension NSNotification {
 
 public enum LCTabIdentifier: Hashable {
     case sources
-    case library
+    case apps
     case tweaks
     case settings
 }

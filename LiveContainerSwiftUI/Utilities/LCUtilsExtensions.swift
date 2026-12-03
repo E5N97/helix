@@ -215,12 +215,209 @@ extension LCUtils {
             return true
         }
         
-        guard let url = HelixJIT.stikDebugURL(bundleID: Bundle.main.bundleIdentifier!, script: script) else {
-            onServerMessage?("Couldn't build the StikDebug link.")
+        guard let groupUserDefaults = UserDefaults(suiteName: LCSharedUtils.appGroupID()),
+              let jitEnabler = JITEnablerType(rawValue: groupUserDefaults.integer(forKey: "LCJITEnablerType")) else {
             return false
         }
-        onServerMessage?("JIT acquisition will continue in StikDebug.")
-        await UIApplication.shared.open(url)
+        
+        if(jitEnabler == .SideJITServer){
+            guard
+                  let sideJITServerAddress = groupUserDefaults.string(forKey: "LCSideJITServerAddress"),
+                  let deviceUDID = groupUserDefaults.string(forKey: "LCDeviceUDID"),
+                  !sideJITServerAddress.isEmpty && !deviceUDID.isEmpty else {
+                return false
+            }
+            
+            onServerMessage?("Please make sure the VPN is connected if the server is not in your local network.")
+            
+            do {
+                let launchJITUrlStr = "\(sideJITServerAddress)/\(deviceUDID)/\(Bundle.main.bundleIdentifier ?? "")"
+                guard let launchJITUrl = URL(string: launchJITUrlStr) else { return false }
+                let session = URLSession.shared
+                
+                onServerMessage?("Contacting SideJITServer at \(sideJITServerAddress)...")
+                let request = URLRequest(url: launchJITUrl)
+                let (data, _) = try await session.data(for: request)
+                onServerMessage?(String(decoding: data, as: UTF8.self))
+                
+            } catch {
+                onServerMessage?("Failed to contact SideJITServer: \(error)")
+            }
+            
+            return false
+        } else if (jitEnabler == .JITStreamerEBLegacy) {
+            var JITStresmerEBAddress = groupUserDefaults.string(forKey: "LCSideJITServerAddress") ?? ""
+            if JITStresmerEBAddress.isEmpty {
+                JITStresmerEBAddress = "http://[fd00::]:9172"
+            }
+            
+            onServerMessage?("Please make sure the VPN is connected if the server is not in your local network.")
+            
+            do {
+                
+                onServerMessage?("Contacting JitStreamer-EB server at \(JITStresmerEBAddress)...")
+                
+                let session = URLSession.shared
+                let decoder = JSONDecoder()
+                
+                let mountStatusUrlStr = "\(JITStresmerEBAddress)/mount"
+                guard let mountStatusUrl = URL(string: mountStatusUrlStr) else { return false }
+                let mountRequest = URLRequest(url: mountStatusUrl)
+                
+                // check mount status
+                onServerMessage?("Checking mount status...")
+                let (mountData, _) = try await session.data(for: mountRequest)
+                let mountResponseObj = try decoder.decode(JITStreamerEBMountResponse.self, from: mountData)
+                guard mountResponseObj.ok else {
+                    onServerMessage?(mountResponseObj.error ?? "Mounting failed with unknown error.")
+                    return false
+                }
+                if mountResponseObj.mounting {
+                    onServerMessage?("Your device is currently mounting the developer disk image. Leave your device on and connected. Once this finishes, you can run JitStreamer again.")
+                    onServerMessage?("Check \(JITStresmerEBAddress)/mount_status for mounting status.")
+                    if let mountStatusUrl = URL(string: "\(JITStresmerEBAddress)/mount_status") {
+                        await UIApplication.shared.open(mountStatusUrl)
+                    }
+                    return false
+                }
+                
+                // open safari to use /launch_app api
+                if let mountStatusUrl = URL(string: "\(JITStresmerEBAddress)/launch_app/\(Bundle.main.bundleIdentifier!)") {
+                    onServerMessage?("JIT acquisition will continue in the default browser.")
+                    await UIApplication.shared.open(mountStatusUrl)
+                }
+                return false
+                
+                
+            } catch {
+                onServerMessage?("Failed to contact JitStreamer-EB server: \(error)")
+            }
+        } else if jitEnabler == .StosDebug || jitEnabler == .StosDebugLC {
+            guard let appName else { onServerMessage?("Unable to get App Name, Please try again."); return false }
+            var launchURLStr = "stosdebug://enableJIT?bundleId=\(Bundle.main.bundleIdentifier!)&appName=\(appName)"
+            
+            if let script = script, !script.isEmpty {
+                launchURLStr += "&script=\(script)"
+            }
+            
+            if jitEnabler == .StosDebugLC {
+                let encodedStr = Data(launchURLStr.utf8).base64EncodedString()
+
+
+                var appToLaunch: LCAppModel? = nil
+                // find an app that can respond to stikjit://
+                appLoop:
+                for app in DataManager.shared.model.apps {
+                    if let schemes = app.appInfo.urlSchemes() {
+                        for scheme in schemes {
+                            if let scheme = scheme as? String, scheme == "stosdebug" {
+                                appToLaunch = app
+                                break appLoop
+                            }
+                        }
+                    }
+                }
+                guard let appToLaunch else {
+                    onServerMessage?("StosDebug is not installed in LiveContainer.")
+                    return false
+                }
+                
+                if !appToLaunch.uiIsShared {
+                    onServerMessage?("StosDebug is installed in LiveContainer, but is not a shared app. Convert it to a shared app to continue.")
+                    return false
+                }
+                // check if stosdebug is already running
+                var freeScheme = LCSharedUtils.getContainerUsingLCScheme(withFolderName: appToLaunch.uiDefaultDataFolder)
+                
+                if(freeScheme == nil) {
+                    // if not, try to find a free lc
+                    forEachInstalledLC(isFree: true) { scheme, shouldBreak in
+                        freeScheme = scheme
+                        shouldBreak = true
+                    }
+                }
+                guard let freeScheme else {
+                    onServerMessage?("No free LiveContainer is available. Please either: \n(1)close one, \n(2)install a new one, \n(3)choose another method to enable JIT.")
+                    return false
+                }
+                
+                let launchURL = URL(string: "\(freeScheme)://open-url?url=\(encodedStr)")!
+                LCUtils.appGroupUserDefault.set(freeScheme, forKey: "LCLaunchExtensionScheme")
+                LCUtils.appGroupUserDefault.set(appToLaunch.appInfo.relativeBundlePath, forKey: "LCLaunchExtensionBundleID")
+                LCUtils.appGroupUserDefault.set(Date.now, forKey: "LCLaunchExtensionLaunchDate")
+                onServerMessage?("JIT acquisition will continue in another LiveContainer.")
+                
+                await UIApplication.shared.open(launchURL)
+            } else {
+                onServerMessage?("JIT acquisition will continue in StosDebug.")
+                
+                await UIApplication.shared.open(URL(string: launchURLStr)!)
+            }
+            
+        } else if jitEnabler == .StikJIT || jitEnabler == .StikJITLC {
+            var launchURLStr = "stikjit://enable-jit?bundle-id=\(Bundle.main.bundleIdentifier!)"
+
+            if let script = script, !script.isEmpty {
+                launchURLStr += "&script-data=\(script)"
+            }
+            let launchURL : URL
+            if jitEnabler == .StikJITLC {
+                let encodedStr = Data(launchURLStr.utf8).base64EncodedString()
+
+
+                var appToLaunch: LCAppModel? = nil
+                // find an app that can respond to stikjit://
+                appLoop:
+                for app in DataManager.shared.model.apps {
+                    if let schemes = app.appInfo.urlSchemes() {
+                        for scheme in schemes {
+                            if let scheme = scheme as? String, scheme == "stikjit" {
+                                appToLaunch = app
+                                break appLoop
+                            }
+                        }
+                    }
+                }
+                guard let appToLaunch else {
+                    onServerMessage?("StikDebug is not installed in LiveContainer.")
+                    return false
+                }
+                
+                if !appToLaunch.uiIsShared {
+                    onServerMessage?("StikDebug is installed in LiveContainer, but is not a shared app. Convert it to a shared app to continue.")
+                    return false
+                }
+                // check if stikdebug is already running
+                var freeScheme = LCSharedUtils.getContainerUsingLCScheme(withFolderName: appToLaunch.uiDefaultDataFolder)
+                
+                if(freeScheme == nil) {
+                    // if not, try to find a free lc
+                    forEachInstalledLC(isFree: true) { scheme, shouldBreak in
+                        freeScheme = scheme
+                        shouldBreak = true
+                    }
+                }
+                guard let freeScheme else {
+                    onServerMessage?("No free LiveContainer is available. Please either: \n(1)close one, \n(2)install a new one, \n(3)choose another method to enable JIT.")
+                    return false
+                }
+                
+                launchURL = URL(string: "\(freeScheme)://open-url?url=\(encodedStr)")!
+                LCUtils.appGroupUserDefault.set(freeScheme, forKey: "LCLaunchExtensionScheme")
+                LCUtils.appGroupUserDefault.set(appToLaunch.appInfo.relativeBundlePath, forKey: "LCLaunchExtensionBundleID")
+                LCUtils.appGroupUserDefault.set(Date.now, forKey: "LCLaunchExtensionLaunchDate")
+                onServerMessage?("JIT acquisition will continue in another LiveContainer.")
+                
+            } else {
+                launchURL = URL(string: launchURLStr)!
+                onServerMessage?("JIT acquisition will continue in StikDebug.")
+            }
+            await UIApplication.shared.open(launchURL)
+        } else if jitEnabler == .SideStore {
+            onServerMessage?("JIT acquisition will continue in SideStore.")
+            let launchURL = URL(string: "sidestore://enable-jit?bundle-id=\(Bundle.main.bundleIdentifier!)")!
+            await UIApplication.shared.open(launchURL)
+        }
         return false
     }
 
