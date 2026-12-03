@@ -1,3 +1,36 @@
+## Helix 2.0.15
+
+A friendlier first-time setup, and the Helix Discord one tap away.
+
+### New
+
+- **Get started guide, reworked.** Step 1 now imports your SideStore certificate right from the guide: tap
+  **Import from SideStore**, SideStore opens for a moment and sends you back. Each step ticks itself off as you finish
+  it, and if Helix wasn't installed quite right, the guide says so at the top.
+- **The guide comes back until the certificate is in.** If you close it without importing, it opens again next time
+  you start Helix, so nobody gets stuck on "games won't open".
+- **Need help?** The end of the guide has **Copy report**: paste it in #install-help on the Helix Discord. It leaves
+  out your device ID, team ID and Apple ID.
+- **Redo first-time setup** in **Settings → Advanced** opens the guide again from the start.
+- **Join the Helix Discord** in **Settings → About**, for help, update news and requests.
+
+### Changed
+
+- **Setup and health:** the certificate fix button is now **Import from SideStore** and works the same way as the
+  guide's.
+
+### Fixed
+
+- The Helix icon in the SideStore source no longer has white corners.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.14
 
 Easier certificate setup, and clearer certificate checks.
