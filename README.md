@@ -14,7 +14,7 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 [![Built on LiveContainer](https://img.shields.io/badge/built%20on-LiveContainer-3a8f5c)](https://github.com/LiveContainer/LiveContainer)
 
 **[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
-[What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
+**[First time? Start here](docs/GETTING_STARTED.md)** · [What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
 
@@ -203,6 +203,10 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Install
 
+> [!TIP]
+> **New to Helix or SideStore?** Follow the [step-by-step Getting started guide](docs/GETTING_STARTED.md): five
+> steps, each with what you should see before moving on.
+
 **Easiest: add the Helix source** to SideStore (or AltStore), and Helix updates appear there like any other app:
 
 ```
@@ -217,7 +221,8 @@ Extensions (Use Main Profile)** when asked, and carry on from step 3 below.
 1. Download `Helix.ipa` from [Releases](https://github.com/E5N97/helix/releases/latest) onto your device.
 2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`. When asked about extensions, choose **Keep App
    Extensions (Use Main Profile)**: Helix then uses just one of your free App IDs, and Helix windows work.
-3. Open Helix, go to **Settings → JIT-Less → Import Certificate from SideStore**, so games run without JIT.
+3. Open Helix, go to **Settings → Advanced → JIT-Less → Import Certificate From SideStore**, so games run without
+   JIT. **Settings → Setup and health** should then show a green tick for the certificate.
 4. Tap **+** to install your games (one IPA, several, or a link), then **Play**.
 5. For games that need JIT: **Settings → JIT → Pair this device**, then in iOS Settings go to **Privacy & Security →
    Developer Mode → Pair with Helix** and type the code. Switch on **Launch with JIT** on the game's card.

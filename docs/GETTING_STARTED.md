@@ -1,0 +1,86 @@
+# Getting started with Helix
+
+First time? This takes about five minutes. Do the steps in order and check the "you should see" line before moving
+on. If a step doesn't look right, stop there and ask: see [Stuck?](#stuck) at the bottom.
+
+## Before you start
+
+You need:
+
+- An **iPhone or iPad on iOS or iPadOS 27 or later**.
+- **SideStore already working** with your Apple ID: you can open it and refresh an app. If you don't have it yet, set
+  it up first with [SideStore's own guide](https://docs.sidestore.io). Helix can't be installed without it (or AltStore).
+- **Your own games or apps** as `.ipa` files. Helix doesn't come with any.
+
+## 1. Add the Helix source to SideStore
+
+This is the easiest way to install Helix, and SideStore then tells you about every update.
+
+1. Copy this address:
+
+   ```
+   https://raw.githubusercontent.com/E5N97/helix/main/source.json
+   ```
+
+2. Open **SideStore** → **Sources** → **+**, paste the address and add it.
+
+**You should see:** Helix listed in the source.
+
+<details>
+<summary>Rather install the IPA yourself?</summary>
+
+Download `Helix.ipa` from [Releases](https://github.com/E5N97/helix/releases/latest) on your iPhone or iPad, then in
+SideStore go to **My Apps** → **+** and choose it. Carry on from step 2's second line.
+</details>
+
+## 2. Install Helix
+
+1. Tap **Get** (or **Free**) next to Helix in the source.
+2. When SideStore asks about app extensions, choose **Keep App Extensions (Use Main Profile)**.
+   This matters: it keeps Helix to one of your free App IDs and makes Helix windows work.
+
+**You should see:** Helix on your Home Screen, and it opens.
+
+## 3. Import your SideStore certificate
+
+Games and apps inside Helix need this to run. It's the step people most often miss.
+
+1. In Helix, open **Settings**.
+2. Tap **Advanced** to open it.
+3. Under **JIT-Less**, tap **Import Certificate From SideStore**. SideStore opens for a moment and sends you back.
+
+**You should see:** in **Settings → Setup and health**, a green tick next to **SideStore certificate**.
+
+If it says something else, it explains what's wrong (for example a certificate from a different SideStore, or one
+Apple has revoked). Do what it says, or see [Stuck?](#stuck).
+
+## 4. Add a game and play
+
+1. Go to the **Library** and tap **+**.
+2. Pick your game's `.ipa` from Files (or paste a link). Helix installs it.
+3. Tap the game and press **Play**.
+
+**You should see:** the game start. That's it: you're set up.
+
+## 5. JIT (only if a game needs it)
+
+Most games don't need JIT, so skip this unless a game tells you it does. Emulators usually do.
+
+1. Install **LocalDevVPN** (free on the App Store) and turn it on.
+2. In Helix: **Settings** → **JIT** → **Pair this device**, and follow the steps on screen.
+3. On the game's card (long-press the game), switch on **Launch with JIT**, then press **Play**.
+
+**You should see:** a small *JIT on* bubble when the game starts.
+
+## Updating
+
+With the source added, updates appear in SideStore: update Helix there. Otherwise install the new IPA over the old one
+and choose **Keep App Extensions (Use Main Profile)** again. Your games, saves and certificate stay either way.
+
+## Stuck?
+
+1. In Helix, open **Settings → Setup and health**. It checks everything above and explains anything that's wrong.
+2. Still stuck? Tap **Copy** there and paste it when you ask for help. It leaves out your device ID, team ID and
+   Apple ID, so it's safe to share.
+3. Ask in the Helix Discord's **#install-help** channel, or open an
+   [issue](https://github.com/E5N97/helix/issues).
