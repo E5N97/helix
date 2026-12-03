@@ -1267,8 +1267,10 @@ struct HelixSlideCard: View {
     // MARK: Card groups
 
     /// A titled group of rows, iOS Settings style: caption, rounded box, optional footnote.
-    private func cardGroup<Rows: View>(_ title: String?, footer: String? = nil, @ViewBuilder _ rows: () -> Rows) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    /// Returns AnyView: each group is a separate, small view type, which keeps the card light enough
+    /// for SwiftUI to build on device (the simulator has far more stack than an iPhone).
+    private func cardGroup<Rows: View>(_ title: String?, footer: String? = nil, @ViewBuilder _ rows: () -> Rows) -> AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 8) {
             if let title { Helix.caption(title).padding(.leading, 4) }
             VStack(spacing: 0) { rows() }
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1278,7 +1280,7 @@ struct HelixSlideCard: View {
                     .padding(.horizontal, 4)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 8))
     }
 
     private var rowDivider: some View { Divider().overlay(.white.opacity(0.08)).padding(.leading, 16) }
@@ -1303,7 +1305,7 @@ struct HelixSlideCard: View {
         return s
     }
 
-    private var launchGroup: some View {
+    private var launchGroup: AnyView {
         cardGroup("Launch", footer: openInFooter) {
             profileRow
             rowDivider
@@ -1352,7 +1354,7 @@ struct HelixSlideCard: View {
         }
     }
 
-    private var jitGroup: some View {
+    private var jitGroup: AnyView {
         cardGroup("JIT", footer: app.needsJIT ? nil : "For emulators and other games that need JIT to run at full speed.") {
             toggleRow("Launch with JIT", isOn: $app.needsJIT)
                 .disabled(app.is32bit)
@@ -1398,7 +1400,7 @@ struct HelixSlideCard: View {
         }
     }
 
-    private var playingGroup: some View {
+    private var playingGroup: AnyView {
         cardGroup("While playing") {
             toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
             rowDivider

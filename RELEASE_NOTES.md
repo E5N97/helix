@@ -1,4 +1,4 @@
-## Helix 2.0.10
+## Helix 2.0.11
 
 Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.
 
@@ -18,6 +18,7 @@ Better keyboard support, redesigned App settings, and a big tidy-up underneath a
 - Pressing **Return** in Settings now opens the row that's highlighted, not a different one.
 - The Return keycap on the Play button was too dark to read.
 - A black bar beside the notch on Licences and other Settings pages in landscape.
+- Opening a game's card could crash Helix on iPhone.
 
 ### Under the hood
 
