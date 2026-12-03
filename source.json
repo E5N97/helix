@@ -3,7 +3,7 @@
   "identifier": "com.E5N97.helix.source",
   "subtitle": "A console-style home for your iOS games.",
   "description": "The official source for Helix. Add it to SideStore or AltStore to install Helix and get updates.",
-  "iconURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/source-icon.png",
   "headerURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/coverflow.jpg",
   "website": "https://github.com/E5N97/helix",
   "tintColor": "#F2C46D",
@@ -17,7 +17,7 @@
       "developerName": "E5N97",
       "subtitle": "A console-style home for your iOS games.",
       "localizedDescription": "A console-style home for the iOS games and apps you run on your iPhone and iPad.\n\nHelix runs other iOS apps inside itself and gives them a library that feels like a games console: big art, cartridges, Cover Flow, a controller and keyboard that reach every screen, and a card for every game with its storage, play history, launch options and backups.\n\n• Games as cartridges, with Cover Flow and shelves\n• Helix windows: run games in floating windows, several at once\n• Built-in JIT: no StikDebug needed. Pair once with LocalDevVPN, and get JIT back mid-game with L3 + R3 or ⌘J\n• Controller and Magic Keyboard support everywhere, plus a controller test\n• Save history and backups, update alerts, Setup and health checks, widgets\n\nBring your own games and apps as IPA files. Helix has no accounts, tracking or ads.\n\nHelix is in beta and made by one developer, with updates roughly every two weeks. Built on LiveContainer. Open source (AGPL-3.0).",
-      "iconURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/source-icon.png",
       "tintColor": "#F2C46D",
       "category": "games",
       "screenshots": {
