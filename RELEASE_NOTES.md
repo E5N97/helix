@@ -10,11 +10,14 @@ Better keyboard support, redesigned App settings, and a big tidy-up underneath a
 - **App settings, redesigned** in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch,
   Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a
   controller and keyboard like the rest of Helix.
+- **A tidier game card.** Everything under the stats is now in small, clearly named groups: Launch, JIT, While
+  playing, Saves and data, Library and Troubleshooting, with Uninstall on its own at the bottom.
 
 ### Fixed
 
 - Pressing **Return** in Settings now opens the row that's highlighted, not a different one.
 - The Return keycap on the Play button was too dark to read.
+- A black bar beside the notch on Licences and other Settings pages in landscape.
 
 ### Under the hood
 

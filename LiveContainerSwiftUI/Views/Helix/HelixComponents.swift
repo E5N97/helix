@@ -1014,159 +1014,31 @@ struct HelixSlideCard: View {
                     HelixUpdateBanner(app: app) { url in close(); onSourceUpdate(url) }
                 }
                 infoTiles
-                if let line = HelixAppStats.summary(for: app.key) {
-                    Text(line).font(.caption).foregroundStyle(.white.opacity(0.55)).id(launchLog.entries.count)
-                }
-                if let usage = HelixUsageStore.shared.line(for: app.key) {
-                    Text(usage).font(.caption).foregroundStyle(.white.opacity(0.55))
-                }
-
-                Helix.caption("Launch").padding(.top, 6)
-                VStack(spacing: 0) {
-                    profileRow
-                    Divider().overlay(.white.opacity(0.08))
-                    toggleRow("Launch with JIT", isOn: $app.needsJIT)
-                        .disabled(app.is32bit)
-                    Divider().overlay(.white.opacity(0.08))
-                    HStack {
-                        Text("Open in").foregroundStyle(.white)
-                        Spacer()
-                        Picker("", selection: Binding(get: { app.openIn }, set: { app.openIn = $0 })) {
-                            ForEach(HelixOpenIn.available) { Text($0.title).tag($0) }
-                        }
-                        .labelsHidden()
-                        .tint(Helix.cream)
-                    }
-                    .padding(.horizontal, 16).frame(minHeight: 52)
-                    .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.openIn }, set: { app.openIn = $0 }))
-                    Text(app.openIn.summary)
-                        .font(.caption).foregroundStyle(.white.opacity(0.55))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16).padding(.bottom, 10).padding(.top, -6)
-                    if app.openIn != .fullScreen && app.needsJIT && HelixDebugger.isReady && app.jitMethod == .builtIn {
-                        Text("This game uses built-in JIT, so it opens full screen anyway.")
-                            .font(.caption).foregroundStyle(.white.opacity(0.55))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16).padding(.bottom, 10)
-                    }
-                    Divider().overlay(.white.opacity(0.08))
-                    toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
-                    Divider().overlay(.white.opacity(0.08))
-                    toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
-                    if app.perfOverlay {
-                        Divider().overlay(.white.opacity(0.08))
-                        HelixOverlayMenu()
-                    }
-                    if SharedModel.isPhone {
-                        Divider().overlay(.white.opacity(0.08))
-                        HStack {
-                            Text("Orientation").foregroundStyle(.white)
-                            Spacer()
-                            Picker("", selection: $app.orientation) {
-                                Text("Free").tag(LCOrientationLock.Disabled)
-                                Text("Landscape").tag(LCOrientationLock.Landscape)
-                                Text("Portrait").tag(LCOrientationLock.Portrait)
-                            }
-                            .tint(Helix.cream)
-                        }
-                        .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("orientation", .cycling([LCOrientationLock.Disabled, .Landscape, .Portrait], get: { app.orientation }, set: { app.orientation = $0 }))
-                    }
-                    if app.containers.count > 1 {
-                        Divider().overlay(.white.opacity(0.08))
-                        HStack {
-                            Text("Data container").foregroundStyle(.white)
-                            Spacer()
-                            Picker("", selection: Binding(
-                                get: { app.selectedContainer?.folderName ?? "" },
-                                set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }
-                            )) {
-                                ForEach(app.containers, id: \.folderName) { Text($0.name).tag($0.folderName) }
-                            }
-                            .tint(Helix.cream)
-                        }
-                        .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("container", .cycling(app.containers.map(\.folderName), get: { app.selectedContainer?.folderName ?? "" }, set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }))
-                    }
-                    if app.needsJIT {
-                        if HelixDebugger.isReady {
-                            Divider().overlay(.white.opacity(0.08))
-                            HStack {
-                                Text("JIT via").foregroundStyle(.white)
-                                Spacer()
-                                Picker("", selection: Binding(get: { app.jitMethod }, set: { app.jitMethod = $0 })) {
-                                    ForEach(HelixJITMethod.allCases) { Text($0.title).tag($0) }
-                                }
-                                .tint(Helix.cream)
-                            }
-                            .padding(.horizontal, 16).frame(minHeight: 52)
-                            .helixFocusable("jitVia", .cycling(HelixJITMethod.allCases, get: { app.jitMethod }, set: { app.jitMethod = $0 }))
-                            if app.jitMethod == .builtIn {
-                                Divider().overlay(.white.opacity(0.08))
-                                HelixVPNRow()
-                            }
-                        }
-                        Divider().overlay(.white.opacity(0.08))
-                        HStack {
-                            Text("JIT script").foregroundStyle(.white)
-                            Spacer()
-                            Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
-                                ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
-                            }
-                            .tint(Helix.cream)
-                        }
-                        .padding(.horizontal, 16).frame(minHeight: 52)
-                        .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
-                        Divider().overlay(.white.opacity(0.08))
-                        actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
-                        if hasCustomScript {
-                            Divider().overlay(.white.opacity(0.08))
-                            actionRow("xmark.circle", "Remove imported script", tint: .white.opacity(0.7)) {
-                                app.customJITScript = nil
-                                if app.jitScript == .custom { app.jitScript = .universal }
-                            }
-                        }
-                    }
-                }
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                Helix.caption("Play").padding(.top, 6)
-                VStack(spacing: 0) {
-                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
-                    Divider().overlay(.white.opacity(0.08))
-                    actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
-                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
-                              tint: lastFailed ? .orange : .white) { showLog = true }
-                }
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                Helix.caption("Saves and data").padding(.top, 6)
-                VStack(spacing: 0) {
+                activityLines
+                launchGroup
+                jitGroup
+                playingGroup
+                cardGroup("Saves and data") {
                     actionRow("clock.arrow.circlepath", "Save history…") { showSnapshots = true }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     actionRow("folder", "Open data folder", action: onFolder)
                     if let cache = stats.sizes[app.id]?.cache, cache > 0 {
-                        Divider().overlay(.white.opacity(0.08))
+                        rowDivider
                         actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
                             Task { await stats.clearCache(app) }
                         }
                     }
                 }
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                Helix.caption("App").padding(.top, 6)
-                VStack(spacing: 0) {
+                cardGroup("Library") {
                     actionRow(stats.favourites.contains(app.id) ? "star.fill" : "star",
                               stats.favourites.contains(app.id) ? "Remove from favourites" : "Add to favourites") {
                         stats.toggleFavourite(app.id)
                     }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     HStack(spacing: 12) {
                         Image(systemName: "rectangle.stack").frame(width: 22)
                         Text("Collection")
@@ -1183,7 +1055,7 @@ struct HelixSlideCard: View {
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).frame(minHeight: 52)
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     PhotosPicker(selection: $coverItem, matching: .images) {
                         HStack(spacing: 12) {
                             Image(systemName: "photo").frame(width: 22)
@@ -1194,22 +1066,31 @@ struct HelixSlideCard: View {
                         .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
                     }
                     if HelixCovers.has(HelixCovers.key(app.engine.appInfo)) {
-                        Divider().overlay(.white.opacity(0.08))
+                        rowDivider
                         actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
                             HelixCovers.remove(HelixCovers.key(app.engine.appInfo))
                             app.changed()
                         }
                     }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
-                    Divider().overlay(.white.opacity(0.08))
+                    rowDivider
                     actionRow("link", "Copy launch link", action: onCopyLink)
-                    if let onUninstall {
-                        Divider().overlay(.white.opacity(0.08))
+                }
+                cardGroup("Troubleshooting") {
+                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
+                    rowDivider
+                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
+                    rowDivider
+                    actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
+                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
+                              tint: lastFailed ? .orange : .white) { showLog = true }
+                }
+                if let onUninstall {
+                    cardGroup(nil) {
                         actionRow("trash", "Uninstall", tint: .red) { close(); onUninstall() }
                     }
                 }
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 Text(app.engine.appInfo.bundleIdentifier() ?? "")
                     .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
@@ -1383,6 +1264,152 @@ struct HelixSlideCard: View {
         catch { notice = error.localizedDescription }
     }
 
+    // MARK: Card groups
+
+    /// A titled group of rows, iOS Settings style: caption, rounded box, optional footnote.
+    private func cardGroup<Rows: View>(_ title: String?, footer: String? = nil, @ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title { Helix.caption(title).padding(.leading, 4) }
+            VStack(spacing: 0) { rows() }
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if let footer {
+                Text(footer).font(.caption).foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    private var rowDivider: some View { Divider().overlay(.white.opacity(0.08)).padding(.leading, 16) }
+
+    /// "Opened 8 times · starts in 0.3 s" and the play-time line, as one quiet block under the tiles.
+    @ViewBuilder private var activityLines: some View {
+        let lines = [HelixAppStats.summary(for: app.key), HelixUsageStore.shared.line(for: app.key)].compactMap { $0 }
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(lines, id: \.self) { Text($0) }
+            }
+            .font(.caption).foregroundStyle(.white.opacity(0.55))
+            .id(launchLog.entries.count)
+        }
+    }
+
+    private var openInFooter: String {
+        var s = app.openIn.summary
+        if app.openIn != .fullScreen && app.needsJIT && HelixDebugger.isReady && app.jitMethod == .builtIn {
+            s += " This game uses built-in JIT, so it opens full screen anyway."
+        }
+        return s
+    }
+
+    private var launchGroup: some View {
+        cardGroup("Launch", footer: openInFooter) {
+            profileRow
+            rowDivider
+            HStack {
+                Text("Open in").foregroundStyle(.white)
+                Spacer()
+                Picker("", selection: Binding(get: { app.openIn }, set: { app.openIn = $0 })) {
+                    ForEach(HelixOpenIn.available) { Text($0.title).tag($0) }
+                }
+                .labelsHidden()
+                .tint(Helix.cream)
+            }
+            .padding(.horizontal, 16).frame(minHeight: 52)
+            .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.openIn }, set: { app.openIn = $0 }))
+            if SharedModel.isPhone {
+                rowDivider
+                HStack {
+                    Text("Orientation").foregroundStyle(.white)
+                    Spacer()
+                    Picker("", selection: $app.orientation) {
+                        Text("Free").tag(LCOrientationLock.Disabled)
+                        Text("Landscape").tag(LCOrientationLock.Landscape)
+                        Text("Portrait").tag(LCOrientationLock.Portrait)
+                    }
+                    .tint(Helix.cream)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52)
+                .helixFocusable("orientation", .cycling([LCOrientationLock.Disabled, .Landscape, .Portrait], get: { app.orientation }, set: { app.orientation = $0 }))
+            }
+            if app.containers.count > 1 {
+                rowDivider
+                HStack {
+                    Text("Data container").foregroundStyle(.white)
+                    Spacer()
+                    Picker("", selection: Binding(
+                        get: { app.selectedContainer?.folderName ?? "" },
+                        set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }
+                    )) {
+                        ForEach(app.containers, id: \.folderName) { Text($0.name).tag($0.folderName) }
+                    }
+                    .tint(Helix.cream)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52)
+                .helixFocusable("container", .cycling(app.containers.map(\.folderName), get: { app.selectedContainer?.folderName ?? "" }, set: { name in app.selectedContainer = app.containers.first { $0.folderName == name } }))
+            }
+        }
+    }
+
+    private var jitGroup: some View {
+        cardGroup("JIT", footer: app.needsJIT ? nil : "For emulators and other games that need JIT to run at full speed.") {
+            toggleRow("Launch with JIT", isOn: $app.needsJIT)
+                .disabled(app.is32bit)
+            if app.needsJIT {
+                if HelixDebugger.isReady {
+                    rowDivider
+                    HStack {
+                        Text("JIT via").foregroundStyle(.white)
+                        Spacer()
+                        Picker("", selection: Binding(get: { app.jitMethod }, set: { app.jitMethod = $0 })) {
+                            ForEach(HelixJITMethod.allCases) { Text($0.title).tag($0) }
+                        }
+                        .tint(Helix.cream)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 52)
+                    .helixFocusable("jitVia", .cycling(HelixJITMethod.allCases, get: { app.jitMethod }, set: { app.jitMethod = $0 }))
+                    if app.jitMethod == .builtIn {
+                        rowDivider
+                        HelixVPNRow()
+                    }
+                }
+                rowDivider
+                HStack {
+                    Text("JIT script").foregroundStyle(.white)
+                    Spacer()
+                    Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
+                        ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
+                    }
+                    .tint(Helix.cream)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52)
+                .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
+                rowDivider
+                actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
+                if hasCustomScript {
+                    rowDivider
+                    actionRow("xmark.circle", "Remove imported script", tint: .white.opacity(0.7)) {
+                        app.customJITScript = nil
+                        if app.jitScript == .custom { app.jitScript = .universal }
+                    }
+                }
+            }
+        }
+    }
+
+    private var playingGroup: some View {
+        cardGroup("While playing") {
+            toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
+            rowDivider
+            toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
+            if app.perfOverlay {
+                rowDivider
+                HelixOverlayMenu()
+            }
+        }
+    }
+
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).foregroundStyle(.white) }
             .tint(Helix.cream)
@@ -1464,11 +1491,15 @@ struct HelixPanelCard<Content: View>: View {
                                 .navigationBarTitleDisplayMode(.inline)
                                 .toolbar(removing: .title)
                                 .toolbarBackground(.hidden, for: .navigationBar)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .background(Self.panelColor)
+                                .containerBackground(Self.panelColor, for: .navigation)
                         } else {
                             content
                                 .toolbar(.hidden, for: .navigationBar)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .background(Self.panelColor)
+                                .containerBackground(Self.panelColor, for: .navigation)
                         }
                     }
                     .scrollContentBackground(.hidden)
