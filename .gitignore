@@ -21,3 +21,6 @@ Payload/
 *.ipa
 Dependencies/OpenSSL.xcframework
 Dependencies/idevice
+
+HelixCore/.build/
+HelixCore/.swiftpm/

@@ -10,6 +10,7 @@
 import UIKit
 import WidgetKit
 import SwiftUI
+import HelixCore
 
 struct HelixWidgetSnapshot: Codable {
     struct Game: Codable {
@@ -84,7 +85,7 @@ enum HelixWidgetData {
             try? FileManager.default.removeItem(at: folder.appendingPathComponent(f))
         }
 
-        let (days, streak) = Self.history(sessions)
+        let (days, streak) = HelixPlayHistory.week(sessions.map { (start: $0.start, seconds: $0.seconds) })
         let theme = HelixThemeStore.shared.current
         let snapshot = HelixWidgetSnapshot(updated: Date(), games: games, weekSeconds: week.values.reduce(0, +),
                                            days: days, streak: streak, signedUntil: HelixSigning.expiry,
@@ -99,19 +100,6 @@ enum HelixWidgetData {
         lastWritten = check
         try? data.write(to: folder.appendingPathComponent("snapshot.json"), options: .atomic)
         WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    /// Play per day for the last week, and the current streak of days played.
-    private static func history(_ sessions: [HelixSession]) -> ([Double], Int) {
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        var perDay: [Date: Double] = [:]
-        for s in sessions where s.seconds >= 60 { perDay[cal.startOfDay(for: s.start), default: 0] += s.seconds }
-        let days = (0..<7).map { i in perDay[cal.date(byAdding: .day, value: i - 6, to: today)!] ?? 0 }
-        var streak = 0
-        var day = perDay[today] == nil ? cal.date(byAdding: .day, value: -1, to: today)! : today
-        while perDay[day] != nil { streak += 1; day = cal.date(byAdding: .day, value: -1, to: day)! }
-        return (days, streak)
     }
 
     private static func rgb(_ color: Color) -> [Double] {

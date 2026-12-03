@@ -46,6 +46,10 @@ jobs:
           ls -d /Applications/Xcode_*.app | sort -V | tail -1 | xargs -I{} sudo xcode-select -s {}/Contents/Developer
           xcodebuild -version
 
+      - name: Test Helix Core
+        # Version comparison, sources, storage maths, focus navigation and play history.
+        run: swift test --package-path HelixCore
+
       # Signing stays as the project has it (ad-hoc): that embeds the entitlements, the shared
       # app group above all. The prefix maps keep this machine's paths out of the binaries.
       - name: Archive

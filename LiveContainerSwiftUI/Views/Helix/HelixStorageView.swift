@@ -10,6 +10,7 @@
 
 import SwiftUI
 import Observation
+import HelixCore
 
 /// Asks the Library to uninstall a game. HelixHomeView owns the apps list and does the removal.
 @Observable
@@ -151,7 +152,7 @@ private struct HelixOwnFilesCard: View {
 
     var body: some View {
         let b = breakdown
-        let rest = b.otherSize + b.temporaryFilesSize - freed
+        let rest = b.otherSize + b.temporaryFilesSize
         let leftoverTotal = leftovers?.reduce(Int64(0)) { $0 + $1.size }
         let known = (backups ?? 0) + (inbox ?? 0) + (caches ?? 0) + (leftoverTotal ?? 0)
         let rows: [(String, String, Int64?)] = [
@@ -160,13 +161,13 @@ private struct HelixOwnFilesCard: View {
             ("Unfinished imports", "IPAs set aside in the Inbox", inbox),
             ("Caches and temporary files", "Safe for iOS to clear", caches),
             ("Shared data and tweaks", "Shared app data and tweak libraries", b.appGroupSize + b.tweaksSize),
-            ("Everything else", "Helix's own settings, logs and leftovers", backups == nil ? nil : max(0, rest - known)),
+            ("Everything else", "Helix's own settings, logs and leftovers", backups == nil ? nil : HelixStorageMath.everythingElse(rest: rest, known: known, freed: freed)),
         ]
         VStack(alignment: .leading, spacing: 8) {
             Helix.caption("Helix's own files")
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(HelixStorageView.size(max(0, b.totalSize - b.appBundleSize - b.containersSize - freed)))
+                    Text(HelixStorageView.size(HelixStorageMath.helixOwn(total: b.totalSize, games: b.appBundleSize, gameData: b.containersSize, freed: freed)))
                         .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).monospacedDigit()
                     Text("not counted above").font(.footnote).foregroundStyle(.white.opacity(0.55))
                     Spacer()
@@ -253,7 +254,7 @@ private struct HelixOwnFilesCard: View {
             let fm = FileManager.default
             guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
             var out: [HelixLeftoverData] = []
-            for name in names where !inUse.contains(name) && !name.hasPrefix(".") {
+            for name in HelixStorageMath.leftovers(folders: names, inUse: inUse) {
                 let url = root.appendingPathComponent(name)
                 var isDir: ObjCBool = false
                 guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { continue }

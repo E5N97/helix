@@ -18,6 +18,7 @@ import SwiftUI
 import UIKit
 import Combine
 import Observation
+import HelixCore
 
 enum HelixFocusKind {
     case button(() -> Void)
@@ -222,28 +223,18 @@ final class HelixFocus {
     @discardableResult
     private func move(_ key: HelixKey, in scope: String) -> Bool {
         guard let id = focused, let from = items[id]?.frame else { return false }
-        var best: (String, CGFloat)?
-        for (other, f) in candidates(in: scope) where other != id {
-            let score: CGFloat
-            switch key {
-            case .down:
-                guard f.midY > from.maxY - 2 || (f.minY >= from.midY) else { continue }
-                score = max(0, f.minY - from.maxY) + abs(f.midX - from.midX) * 0.6
-            case .up:
-                guard f.midY < from.minY + 2 || (f.maxY <= from.midY) else { continue }
-                score = max(0, from.minY - f.maxY) + abs(f.midX - from.midX) * 0.6
-            case .right:
-                guard f.minX >= from.midX, f.maxY > from.minY, f.minY < from.maxY else { continue }
-                score = max(0, f.minX - from.maxX) + abs(f.midY - from.midY) * 2
-            case .left:
-                guard f.maxX <= from.midX, f.maxY > from.minY, f.minY < from.maxY else { continue }
-                score = max(0, from.minX - f.maxX) + abs(f.midY - from.midY) * 2
-            default: continue
-            }
-            if best == nil || score < best!.1 { best = (other, score) }
+        let direction: HelixMove
+        switch key {
+        case .up: direction = .up
+        case .down: direction = .down
+        case .left: direction = .left
+        case .right: direction = .right
+        default: return false
         }
-        guard let best else { return false }
-        setFocus(best.0)
+        let others = candidates(in: scope).filter { $0.0 != id }.map { (id: $0.0, frame: $0.1) }
+        // Where to go is Helix Core's rule (HelixFocusGeometry), tested on its own.
+        guard let next = HelixFocusGeometry.next(from: from, candidates: others, move: direction) else { return false }
+        setFocus(next)
         return true
     }
 
@@ -299,13 +290,10 @@ final class HelixFocus {
         let hintEdge = scroll.convert(CGPoint(x: 0, y: windowHeight - hintBar), from: nil).y
         let top = max(offset + inset.top, headerEdge) + 12
         let bottom = min(offset + scroll.bounds.height - inset.bottom, hintEdge) - 12
-        var y = offset
-        if r.height > bottom - top || r.minY < top { y -= top - r.minY }
-        else if r.maxY > bottom { y += r.maxY - bottom }
         let minY = -inset.top
         let maxY = max(minY, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
-        y = min(max(y, minY), maxY)
-        guard abs(y - offset) > 0.5 else { return }
+        guard let y = HelixFocusGeometry.revealOffset(item: r, offset: offset, top: top, bottom: bottom,
+                                                      minOffset: minY, maxOffset: maxY) else { return }
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: true)
     }
 

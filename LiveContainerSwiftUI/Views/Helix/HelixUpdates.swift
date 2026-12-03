@@ -9,6 +9,7 @@
 
 import SwiftUI
 import Combine
+import HelixCore
 
 @MainActor
 final class HelixUpdates: ObservableObject {
@@ -34,39 +35,21 @@ final class HelixUpdates: ObservableObject {
     }
 
     private func rebuild(_ items: [AltStoreSourcesViewModel.SourceItem]) {
-        var best: [String: AltStoreSourceAppVersion] = [:]
-        for item in items {
-            for app in item.source?.apps ?? [] {
-                guard let latest = app.latestVersion else { continue }
-                let id = app.bundleIdentifier.lowercased()
-                if let current = best[id], !Self.isNewer(latest.version, than: current.version) { continue }
-                best[id] = latest
-            }
+        let offered = items.flatMap { $0.source?.apps ?? [] }.compactMap { app in
+            app.latestVersion.map { (bundleId: app.bundleIdentifier, version: $0.version, payload: $0) }
         }
+        let best = HelixSourceIndex.newest(offered).mapValues(\.payload)
         if best != newest { newest = best }
     }
 
     /// A newer version of this app from your sources, if there is one.
     func update(for app: HelixGame) -> AltStoreSourceAppVersion? {
-        guard let id = app.engine.appInfo.bundleIdentifier()?.lowercased(), let latest = newest[id],
-              let installed = app.version, !installed.isEmpty else { return nil }
-        return Self.isNewer(latest.version, than: installed) ? latest : nil
+        guard let id = app.engine.appInfo.bundleIdentifier()?.lowercased(), let latest = newest[id] else { return nil }
+        return HelixSourceIndex.update(installed: app.version, offered: latest.version) ? latest : nil
     }
 
-    /// "1.10" is newer than "1.9"; "1.2.0" is the same as "1.2".
-    static func isNewer(_ a: String, than b: String) -> Bool {
-        func parts(_ s: String) -> [Int] {
-            var p = s.split(whereSeparator: { !$0.isNumber }).map { Int($0) ?? 0 }
-            while p.last == 0 { p.removeLast() }
-            return p
-        }
-        let x = parts(a), y = parts(b)
-        for i in 0..<max(x.count, y.count) {
-            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
-            if l != r { return l > r }
-        }
-        return false
-    }
+    /// "1.10" is newer than "1.9"; "1.2.0" is the same as "1.2" (Helix Core).
+    static func isNewer(_ a: String, than b: String) -> Bool { HelixVersion.isNewer(a, than: b) }
 }
 
 /// A small "update available" dot for an app's icon.
