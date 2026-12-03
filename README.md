@@ -8,12 +8,12 @@
 
 Games as cartridges · floating game windows · built-in JIT · a controller that works everywhere
 
-[![Version 2.0](https://img.shields.io/badge/version-2.0-ff7a8a)](https://github.com/EhsanWaheed/helix/releases/latest)
+[![Version 2.0](https://img.shields.io/badge/version-2.0-ff7a8a)](https://github.com/E5N97/helix/releases/latest)
 [![iOS 27+](https://img.shields.io/badge/iOS%20%26%20iPadOS-27%2B-8a7cff)](#what-you-need)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-6b6b6b)](LICENSE)
 [![Built on LiveContainer](https://img.shields.io/badge/built%20on-LiveContainer-3a8f5c)](https://github.com/LiveContainer/LiveContainer)
 
-**[⬇︎ Download Helix.ipa](https://github.com/EhsanWaheed/helix/releases/latest)** ·
+**[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
 [What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
@@ -26,7 +26,7 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 
 > [!NOTE]
 > **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
-> This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/EhsanWaheed/helix/issues).
+> This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
 
 Helix runs other iOS apps inside itself and gives them a library that feels like a games console: big art,
 cartridges, Cover Flow, a controller that reaches every screen, and a card for every game with its storage, play
@@ -44,7 +44,7 @@ for iOS and iPadOS 27 and later.
 >
 > The IPA contains **no apps and no games**: you install your own. Every release is built from this repository by
 > GitHub Actions, with a check that nothing personal is inside. Only install Helix from this page's
-> [Releases](https://github.com/EhsanWaheed/helix/releases/latest).
+> [Releases](https://github.com/E5N97/helix/releases/latest).
 
 ## Screenshots
 
@@ -206,7 +206,7 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 **Easiest: add the Helix source** to SideStore (or AltStore), and Helix updates appear there like any other app:
 
 ```
-https://raw.githubusercontent.com/EhsanWaheed/helix/main/source.json
+https://raw.githubusercontent.com/E5N97/helix/main/source.json
 ```
 
 In SideStore go to **Sources → +**, paste the address above, then install **Helix** from the source. Choose **Keep App
@@ -214,7 +214,7 @@ Extensions (Use Main Profile)** when asked, and carry on from step 3 below.
 
 **Or install the IPA yourself:**
 
-1. Download `Helix.ipa` from [Releases](https://github.com/EhsanWaheed/helix/releases/latest) onto your device.
+1. Download `Helix.ipa` from [Releases](https://github.com/E5N97/helix/releases/latest) onto your device.
 2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`. When asked about extensions, choose **Keep App
    Extensions (Use Main Profile)**: Helix then uses just one of your free App IDs, and Helix windows work.
 3. Open Helix, go to **Settings → JIT-Less → Import Certificate from SideStore**, so games run without JIT.
@@ -276,7 +276,7 @@ LiveContainer's own files carry only small changes: hooks into these folders (us
 Xcode 27 or later, with the iOS 27 SDK.
 
 ```sh
-git clone --recursive https://github.com/EhsanWaheed/helix.git
+git clone --recursive https://github.com/E5N97/helix.git
 cd helix
 xcodebuild archive -project LiveContainer.xcodeproj -scheme LiveContainer \
   -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release

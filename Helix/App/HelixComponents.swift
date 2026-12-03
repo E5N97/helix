@@ -1543,7 +1543,7 @@ struct HelixLegalView: View {
                 Text("Helix is free software, released under the GNU Affero General Public License v3.0, with no warranty.")
                 Text("It is based on LiveContainer by khanhduytran0 and contributors (github.com/LiveContainer/LiveContainer), also AGPL-3.0.")
                 Text("JIT scripts are provided by StikDebug (github.com/StikDebug), AGPL-3.0.")
-                Text("Source: github.com/EhsanWaheed")
+                Text("Source: github.com/E5N97/helix")
             }
             .font(.subheadline).foregroundStyle(.white.opacity(0.75))
             .padding(22)

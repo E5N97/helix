@@ -4,7 +4,7 @@ body:
     attributes:
       value: |
         One post per game or app. **Search first:** if there's already a post for it, add your result there as a reply.
-        Results that are confirmed get added to the [compatibility table](https://github.com/EhsanWaheed/helix/discussions/6).
+        Results that are confirmed get added to the [compatibility table](https://github.com/E5N97/helix/discussions/6).
   - type: input
     id: game
     attributes:

@@ -9,7 +9,7 @@ iOS version are read from the app's Info.plist.
 """
 import datetime, json, os, plistlib, re, sys
 
-REPO = "EhsanWaheed/helix"
+REPO = "E5N97/helix"
 
 def notes_for(version, path):
     """The release's section of RELEASE_NOTES.md as plain text (SideStore shows it unformatted)."""

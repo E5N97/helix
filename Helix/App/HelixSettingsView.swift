@@ -207,7 +207,7 @@ struct HelixSettingsView: View {
                     }
                     .frame(minHeight: 36)
                     Button {
-                        UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!)
+                        UIApplication.shared.open(URL(string: "https://github.com/E5N97/helix")!)
                     } label: {
                         HStack(spacing: 14) {
                             Image("GitHub").resizable().scaledToFit().padding(5).frame(width: 30, height: 30)
@@ -218,7 +218,7 @@ struct HelixSettingsView: View {
                         }
                         .frame(minHeight: 36)
                     }
-                    .helixFocusable("github", .button { UIApplication.shared.open(URL(string: "https://github.com/EhsanWaheed")!) })
+                    .helixFocusable("github", .button { UIApplication.shared.open(URL(string: "https://github.com/E5N97/helix")!) })
                     HelixSettingsRow(icon: "doc.text.fill", tint: .gray, title: "Open-source licences") { sharedModel.panel = .legal }
                 } header: {
                     HelixSettingsHeaderText("About")
