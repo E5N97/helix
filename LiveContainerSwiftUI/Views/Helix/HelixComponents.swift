@@ -955,7 +955,7 @@ struct HelixSlideCard: View {
                 .font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 4)
             NavigationStack {
-                HelixAppSettingsView(model: app.engine)
+                HelixAppSettingsView(game: app)
                     .toolbar(.hidden, for: .navigationBar)
                     .background(Self.panelColor)
             }

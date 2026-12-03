@@ -37,273 +37,182 @@ struct HelixAppSettingsView: View {
     @State private var errorShow = false
     @State private var errorInfo = ""
     @State private var selectUnusedContainerSheetShow = false
+    @State private var openContainer: Int?
+    @State private var showLanguages = false
+    @State private var showAdvanced = false
     
     @EnvironmentObject private var sharedModel : SharedModel
     
-    init(model: LCAppModel) {
-        self.appInfo = model.appInfo
-        self._model = ObservedObject(wrappedValue: model)
+    /// The settings LiveContainer keeps for this game: this page edits the engine's own record.
+    init(game: HelixGame) {
+        self.appInfo = game.engine.appInfo
+        self._model = ObservedObject(wrappedValue: game.engine)
     }
     
     var body: some View {
         Form {
+            // Storage: where the app's files live and which tweaks it loads.
             Section {
-                if !model.uiIsShared {
-                    Menu {
-                        Picker(selection: $model.uiTweakFolder , label: Text("")) {
-                            Label("lc.common.none".loc, systemImage: "nosign").tag(Optional<String>(nil))
-                            ForEach(sharedModel.tweakFolderNames, id:\.self) { folderName in
-                                Text(folderName).tag(Optional(folderName))
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Text("lc.appSettings.tweakFolder".loc)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            Text(model.uiTweakFolder == nil ? "None" : model.uiTweakFolder!)
-                                .multilineTextAlignment(.trailing)
-                        }
-                    }
-                    
-                    
+                if model.uiIsShared {
+                    valueRow("puzzlepiece.extension.fill", .brown, "lc.appSettings.tweakFolder".loc,
+                             model.uiTweakFolder ?? "lc.common.none".loc)
                 } else {
-                    HStack {
-                        Text("lc.appSettings.tweakFolder".loc)
-                            .foregroundColor(.primary)
-                        Spacer()
-                        Text(model.uiTweakFolder == nil ? "lc.common.none".loc : model.uiTweakFolder!)
-                            .foregroundColor(.gray)
-                            .multilineTextAlignment(.trailing)
-                    }
+                    choiceRow("puzzlepiece.extension.fill", .brown, "lc.appSettings.tweakFolder".loc,
+                              selection: $model.uiTweakFolder,
+                              options: [(nil, "lc.common.none".loc)] + sharedModel.tweakFolderNames.map { (Optional($0), $0) })
                 }
-                
                 if !model.uiIsShared {
                     if LCUtils.isAppGroupAltStoreLike() || LCUtils.store() == .ADP {
-                        Button("lc.appSettings.toSharedApp".loc) {
-                            Task { await moveToAppGroup()}
+                        HelixSettingsRow(icon: "arrow.up.right.square.fill", tint: .indigo, title: "lc.appSettings.toSharedApp".loc, chevron: false) {
+                            Task { await moveToAppGroup() }
                         }
                     }
                 } else {
-                    Button("lc.appSettings.toPrivateApp".loc) {
+                    HelixSettingsRow(icon: "arrow.down.left.square.fill", tint: .indigo, title: "lc.appSettings.toPrivateApp".loc, chevron: false) {
                         Task { await movePrivateDoc() }
                     }
                 }
             } header: {
-                Text("lc.common.data".loc).helixHeader()
-        }
-.listRowBackground(Helix.panel)
-            
+                HelixSettingsHeaderText("Storage")
+            }
+            .listRowBackground(Helix.panel)
+
+            // Data folders: each is a separate set of saves and settings.
             Section {
-                List{
-                    ForEach(model.uiContainers.indices, id:\.self) { i in
-                        NavigationLink {
-                            LCContainerView(container: model.uiContainers[i], uiDefaultDataFolder: $model.uiDefaultDataFolder, delegate: self)
-                        } label: {
-                            Text(model.uiContainers[i].name)
+                ForEach(model.uiContainers.indices, id: \.self) { i in
+                    let container = model.uiContainers[i]
+                    Button { openContainer = i } label: {
+                        HStack(spacing: 14) {
+                            HelixSettingsIcon(symbol: "folder.fill", tint: .blue)
+                            Text(container.name).foregroundStyle(.white).lineLimit(1).truncationMode(.middle)
+                            Spacer(minLength: 8)
+                            if container.folderName == model.uiSelectedContainer?.folderName {
+                                Text("In use").font(.subheadline).foregroundStyle(.white.opacity(0.45)).fixedSize()
+                            }
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
                         }
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
                     }
                 }
-                if(model.uiContainers.count < SharedModel.keychainAccessGroupCount) {
-                    Button {
-                        Task{ await createFolder() }
-                    } label: {
-                        Text("lc.appSettings.newDataFolder".loc)
+                if model.uiContainers.count < SharedModel.keychainAccessGroupCount {
+                    HelixSettingsRow(icon: "plus", tint: .green, title: "lc.appSettings.newDataFolder".loc, chevron: false) {
+                        Task { await createFolder() }
                     }
                 }
-                
             } header: {
-                Text("lc.common.container".loc).helixHeader()
-        }
-.listRowBackground(Helix.panel)
-            
-            
+                HelixSettingsHeaderText("Data folders")
+            } footer: {
+                Text("Each data folder is a separate set of saves and settings. Choose which one the game uses on its card.")
+            }
+            .listRowBackground(Helix.panel)
+
+            // Launch.
             Section {
-                Toggle("Helper process support", isOn: $model.uiHelperProcessesSupport)
-                    .helixFocusable("t.Helper process support", .toggle($model.uiHelperProcessesSupport))
+                HelixSettingsToggle(icon: "square.stack.3d.up.fill", tint: .purple, title: "Helper process support",
+                                    isOn: $model.uiHelperProcessesSupport)
                     .disabled(model.uiIs32bit)
                 if model.uiIsJITNeeded, !model.uiIs32bit {
-                    HStack {
-                        Text("Custom script")
-                        Spacer()
-                        if let base64String = model.jitLaunchScriptJs, !base64String.isEmpty {
-                            // Show a generic name since we're not storing the filename
-                            Text("lc.appSettings.jit26.scriptLoaded".loc)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .foregroundColor(.primary)
-
-                            Button(action: {
-                                model.jitLaunchScriptJs = nil
-                            }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.gray)
-                            }
-                            .buttonStyle(HelixBorderlessStyle())
-                        } else {
-                            Text("No file selected")
-                                .foregroundColor(.gray)
-                        }
-                        Button(action: {
-                            // This will trigger the file picker
-                            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.javaScript], asCopy: true)
-                            picker.allowsMultipleSelection = false
-                            documentPickerCoordinator.onDocumentPicked = { url in
-                                do {
-                                    let data = try Data(contentsOf: url)
-                                    // Store the Base64-encoded string of the file content
-                                    model.jitLaunchScriptJs = data.base64EncodedString()
-                                } catch {
-                                    errorInfo = "Failed to read file: \(error.localizedDescription)"
-                                    errorShow = true
-                                }
-                            }
-                            picker.delegate = documentPickerCoordinator
-
-                            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                               let rootViewController = windowScene.windows.first?.rootViewController {
-                                rootViewController.present(picker, animated: true)
-                            }
-                        }) {
-                            Text("lc.common.select".loc)
-                        }
-                    }
+                    customScriptRow
                 }
-                if model.uiIs32bit {
+                if #available(iOS 16.0, *) {
+                    choiceRow("rectangle.split.2x1.fill", .indigo, "lc.appBanner.multitask".loc,
+                              selection: $model.uiIsMultitaskModeSpecificed,
+                              options: [(MultitaskSpecified.default, "lc.common.default".loc), (.no, "lc.common.no".loc), (.yes, "lc.common.yes".loc)])
                 }
+                HelixSettingsRow(icon: "globe", tint: .blue, title: "lc.common.language".loc,
+                                 detail: model.uiSelectedLanguage.isEmpty ? "lc.common.auto".loc
+                                     : (Locale.current.localizedString(forIdentifier: model.uiSelectedLanguage) ?? model.uiSelectedLanguage)) {
+                    showLanguages = true
+                }
+            } header: {
+                HelixSettingsHeaderText("Launch")
             } footer: {
-
-                    Text("Optional: use your own JavaScript instead of the JIT script chosen on the app\'s card.")
+                if model.uiIsJITNeeded, !model.uiIs32bit {
+                    Text("Custom script: your own JavaScript for JIT, used instead of the script chosen on the game's card.")
+                }
             }
-.listRowBackground(Helix.panel)
+            .listRowBackground(Helix.panel)
 
+            // Privacy.
             Section {
-                Toggle(isOn: $model.uiIsLocked) {
-                    Text("lc.appSettings.lockApp".loc)
-                }
-                .helixFocusable("lock", .toggle($model.uiIsLocked))
-                .onChange(of: model.uiIsLocked, perform: { newValue in
-                    Task { await model.setLocked(newLockState: newValue) }
-                })
-
-                if model.uiIsLocked {
-                    Toggle(isOn: $model.uiIsHidden) {
-                        Text("lc.appSettings.hideApp".loc)
+                HelixSettingsToggle(icon: "lock.fill", tint: .gray, title: "lc.appSettings.lockApp".loc, isOn: $model.uiIsLocked)
+                    .onChange(of: model.uiIsLocked) { _, newValue in
+                        Task { await model.setLocked(newLockState: newValue) }
                     }
-                    .helixFocusable("hide", .toggle($model.uiIsHidden))
-                    .onChange(of: model.uiIsHidden, perform: { _ in
-                        Task { await toggleHidden() }
-                    })
-                    .transition(.opacity.combined(with: .slide)) 
+                if model.uiIsLocked {
+                    HelixSettingsToggle(icon: "eye.slash.fill", tint: .gray, title: "lc.appSettings.hideApp".loc, isOn: $model.uiIsHidden)
+                        .onChange(of: model.uiIsHidden) { _, _ in
+                            Task { await toggleHidden() }
+                        }
+                        .transition(.opacity)
                 }
+            } header: {
+                HelixSettingsHeaderText("Privacy")
             } footer: {
                 if model.uiIsLocked {
                     Text("lc.appSettings.hideAppDesc".loc)
-                        .transition(.opacity.combined(with: .slide))
                 }
             }
-.listRowBackground(Helix.panel)
-            
-            if #available(iOS 16.0, *) {
-                Section {
-                    Picker(selection: $model.uiIsMultitaskModeSpecificed) {
-                        Text("lc.common.default".loc).tag(MultitaskSpecified.default)
-                        Text("lc.common.no".loc).tag(MultitaskSpecified.no)
-                        Text("lc.common.yes".loc).tag(MultitaskSpecified.yes)
-                    } label: {
-                        Text("lc.appBanner.multitask".loc)
-                    }
-                }
-.listRowBackground(Helix.panel)
-            }
-            
+            .listRowBackground(Helix.panel)
+
+            // Advanced: LiveContainer's compatibility switches, folded away.
             Section {
-                NavigationLink {
-                    if let supportedLanguage = model.supportedLanguages {
-                        Form {
-                            Picker(selection: $model.uiSelectedLanguage) {
-                                Text("lc.common.auto".loc).tag("")
-                                
-                                ForEach(supportedLanguage, id:\.self) { language in
-                                    if language != "Base" {
-                                        VStack(alignment: .leading) {
-                                            Text(Locale(identifier: language).localizedString(forIdentifier: language) ?? language)
-                                            Text("\(Locale.current.localizedString(forIdentifier: language) ?? "") - \(language)")
-                                                .font(.footnote)
-                                                .foregroundStyle(.gray)
-                                        }
-                                        .tag(language)
-                                    }
-
-                                }
-                            } label: {
-                                Text("lc.common.language".loc)
-                            }
-                            .pickerStyle(.inline)
-                        }
-
-                    } else {
-                        Text("lc.common.loading".loc)
-                            .onAppear() {
-                                Task{ loadSupportedLanguages() }
-                            }
-                    }
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showAdvanced.toggle() }
                 } label: {
-                    HStack {
-                        Text("lc.common.language".loc)
+                    HStack(spacing: 14) {
+                        HelixSettingsIcon(symbol: "gearshape.2.fill", tint: .gray)
+                        Text("Advanced").foregroundStyle(.white)
                         Spacer()
-                        if model.uiSelectedLanguage == "" {
-                            Text("lc.common.auto".loc)
-                                .foregroundStyle(.gray)
-                        } else {
-                            Text(Locale.current.localizedString(forIdentifier: model.uiSelectedLanguage) ?? model.uiSelectedLanguage)
-                                .foregroundStyle(.gray)
-                        }
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
+                            .rotationEffect(.degrees(showAdvanced ? 90 : 0))
                     }
-                    
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
                 }
-            }
-.listRowBackground(Helix.panel)
-            
-            Section {
-                DisclosureGroup("Advanced") {
-                    Toggle("Fix file picker", isOn: $model.uiFixFilePickerNew)
-                        .helixFocusable("t.Fix file picker", .toggle($model.uiFixFilePickerNew))
-                    Toggle("Fix local notifications", isOn: $model.uiFixLocalNotification)
-                        .helixFocusable("t.Fix local notifications", .toggle($model.uiFixLocalNotification))
+                if showAdvanced {
+                    HelixSettingsToggle(icon: "doc.badge.ellipsis", tint: .gray, title: "Fix file picker", isOn: $model.uiFixFilePickerNew)
+                    HelixSettingsToggle(icon: "bell.badge.fill", tint: .gray, title: "Fix local notifications", isOn: $model.uiFixLocalNotification)
                     if #available(iOS 26.0, *) {
-                        Toggle("Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
-                            .helixFocusable("t.Fix background tasks", .toggle($model.uiFixBackgroundTaskIdentifiers))
+                        HelixSettingsToggle(icon: "clock.arrow.2.circlepath", tint: .gray, title: "Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
                     }
-                    Toggle("Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
-                        .helixFocusable("t.Use Helix bundle ID", .toggle($model.uiUseLCBundleId))
-                    Toggle("Hide Helix from the app", isOn: $model.uiHideLiveContainer)
-                        .helixFocusable("t.Hide Helix from the app", .toggle($model.uiHideLiveContainer))
-                    Toggle("Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
-                        .helixFocusable("t.Don't inject TweakLoader", .toggle($model.uiDontInjectTweakLoader))
+                    HelixSettingsToggle(icon: "number", tint: .gray, title: "Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
+                    HelixSettingsToggle(icon: "eye.slash", tint: .gray, title: "Hide Helix from the app", isOn: $model.uiHideLiveContainer)
+                    HelixSettingsToggle(icon: "syringe.fill", tint: .gray, title: "Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
                         .disabled(model.uiTweakLoaderInjectFailed)
                     if model.uiDontInjectTweakLoader {
-                        Toggle("Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
-                            .helixFocusable("t.Don't load TweakLoader", .toggle($model.uiDontLoadTweakLoader))
+                        HelixSettingsToggle(icon: "nosign", tint: .gray, title: "Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
                     }
-                    Toggle("Classic mode", isOn: $model.uiClassicMode)
-                        .helixFocusable("t.Classic mode", .toggle($model.uiClassicMode))
-                    Toggle("Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
-                        .helixFocusable("t.Spoof SDK version", .toggle($model.uiSpoofSDKVersion))
-                    Toggle("Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
-                        .helixFocusable("t.Symlink inbox (file picker)", .toggle($model.uiDoSymlinkInbox))
-                    Button("Force re-sign") {
+                    HelixSettingsToggle(icon: "clock.arrow.circlepath", tint: .gray, title: "Classic mode", isOn: $model.uiClassicMode)
+                    HelixSettingsToggle(icon: "iphone.gen3", tint: .gray, title: "Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
+                    HelixSettingsToggle(icon: "tray.and.arrow.down.fill", tint: .gray, title: "Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
+                    HelixSettingsRow(icon: "signature", tint: .orange, title: "Force re-sign", chevron: false) {
                         Task { await forceResign() }
                     }
                     .disabled(model.isAppRunning)
                 }
-                .tint(Helix.cream)
+            } header: {
+                HelixSettingsHeaderText("More")
+            } footer: {
+                Text("Compatibility switches for apps that misbehave. Leave them off unless a game needs one.")
             }
             .listRowBackground(Helix.panel)
-
-            
-
         }
+        .scrollContentBackground(.hidden)
+        .listSectionSpacing(22)
+        .tint(Helix.cream)
+        .navigationDestination(isPresented: Binding(get: { openContainer != nil }, set: { if !$0 { openContainer = nil } })) {
+            if let i = openContainer, i < model.uiContainers.count {
+                LCContainerView(container: model.uiContainers[i], uiDefaultDataFolder: $model.uiDefaultDataFolder, delegate: self)
+                    // LiveContainer's own page, in Helix's colours (its file stays as upstream).
+                    .scrollContentBackground(.hidden)
+                    .background(Color(red: 0.085, green: 0.08, blue: 0.075))
+                    .tint(Helix.cream)
+            }
+        }
+        .navigationDestination(isPresented: $showLanguages) { languagePage }
         .navigationTitle(appInfo.displayName())
         .navigationBarTitleDisplayMode(.inline)
         .alert("lc.common.error".loc, isPresented: $errorShow) {
@@ -379,6 +288,110 @@ struct HelixAppSettingsView: View {
         }
         .fileImporter(isPresented: $choosingStorage, allowedContentTypes: [.folder]) { result in
             Task { await importDataStorage(result: result) }
+        }
+    }
+
+    // MARK: Rows
+
+    /// A row showing a value that can't be changed here.
+    private func valueRow(_ icon: String, _ tint: Color, _ title: String, _ value: String) -> some View {
+        HStack(spacing: 14) {
+            HelixSettingsIcon(symbol: icon, tint: tint)
+            Text(title).foregroundStyle(.white)
+            Spacer(minLength: 8)
+            Text(value).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+        }
+        .frame(minHeight: 36)
+    }
+
+    /// A row that picks one of a few values from a menu; ← → step through them with a controller.
+    private func choiceRow<T: Hashable>(_ icon: String, _ tint: Color, _ title: String, selection: Binding<T>,
+                                        options: [(T, String)]) -> some View {
+        Menu {
+            Picker("", selection: selection) {
+                ForEach(options.indices, id: \.self) { i in Text(options[i].1).tag(options[i].0) }
+            }
+        } label: {
+            HStack(spacing: 14) {
+                HelixSettingsIcon(symbol: icon, tint: tint)
+                Text(title).foregroundStyle(.white)
+                Spacer(minLength: 8)
+                Text(options.first { $0.0 == selection.wrappedValue }?.1 ?? "").foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .helixFocusable("choice." + title, .cycling(options.map(\.0), get: { selection.wrappedValue }, set: { selection.wrappedValue = $0 }))
+    }
+
+    /// Custom JIT script: pick a .js file, or clear the one loaded.
+    private var customScriptRow: some View {
+        let loaded = !(model.jitLaunchScriptJs ?? "").isEmpty
+        return HStack(spacing: 14) {
+            HelixSettingsIcon(symbol: "curlybraces", tint: .orange)
+            Text("Custom script").foregroundStyle(.white)
+            Spacer(minLength: 8)
+            Text(loaded ? "lc.appSettings.jit26.scriptLoaded".loc : "None").foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+            if loaded {
+                Button { model.jitLaunchScriptJs = nil } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.45))
+                }
+                .buttonStyle(HelixBorderlessStyle())
+            }
+            Button("lc.common.select".loc) { pickScript() }
+                .buttonStyle(HelixBorderlessStyle())
+                .foregroundStyle(Helix.cream)
+        }
+        .frame(minHeight: 36)
+    }
+
+    private func pickScript() {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.javaScript], asCopy: true)
+        picker.allowsMultipleSelection = false
+        documentPickerCoordinator.onDocumentPicked = { url in
+            do {
+                model.jitLaunchScriptJs = try Data(contentsOf: url).base64EncodedString()
+            } catch {
+                errorInfo = "Failed to read file: \(error.localizedDescription)"
+                errorShow = true
+            }
+        }
+        picker.delegate = documentPickerCoordinator
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let root = scene.windows.first?.rootViewController {
+            root.present(picker, animated: true)
+        }
+    }
+
+    /// The languages the app includes, to start it in one of them.
+    @ViewBuilder private var languagePage: some View {
+        if let languages = model.supportedLanguages {
+            Form {
+                Section {
+                    Picker(selection: $model.uiSelectedLanguage) {
+                        Text("lc.common.auto".loc).tag("")
+                        ForEach(languages.filter { $0 != "Base" }, id: \.self) { language in
+                            VStack(alignment: .leading) {
+                                Text(Locale(identifier: language).localizedString(forIdentifier: language) ?? language)
+                                Text("\(Locale.current.localizedString(forIdentifier: language) ?? "") - \(language)")
+                                    .font(.footnote).foregroundStyle(.white.opacity(0.45))
+                            }
+                            .tag(language)
+                        }
+                    } label: {
+                        Text("lc.common.language".loc)
+                    }
+                    .pickerStyle(.inline)
+                }
+                .listRowBackground(Helix.panel)
+            }
+            .scrollContentBackground(.hidden)
+            .tint(Helix.cream)
+            .navigationTitle("lc.common.language".loc)
+        } else {
+            ProgressView().tint(Helix.cream)
+                .onAppear { Task { loadSupportedLanguages() } }
         }
     }
 
