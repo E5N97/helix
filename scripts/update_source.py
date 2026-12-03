@@ -58,7 +58,8 @@ def main():
 
     data = json.load(open(source, encoding="utf-8"))
     app = data["apps"][0]
-    app["versions"] = [entry] + [v for v in app["versions"] if v["version"] != version]
+    # Only the newest build is published (older releases are drafts), so the source lists just that one.
+    app["versions"] = [entry]
     # Keep the top-level fields older SideStore / AltStore versions read in step with the newest version.
     for k in ("version", "localizedDescription", "downloadURL", "size", "date"):
         app[{"localizedDescription": "versionDescription", "date": "versionDate"}.get(k, k)] = entry[k]
