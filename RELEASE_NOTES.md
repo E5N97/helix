@@ -1,4 +1,4 @@
-## Helix 2.0.9
+## Helix 2.0.10
 
 Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.
 
