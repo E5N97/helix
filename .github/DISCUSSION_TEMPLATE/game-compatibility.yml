@@ -1,0 +1,95 @@
+title: "[Game name]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One post per game or app. **Search first:** if there's already a post for it, add your result there as a reply.
+        Results that are confirmed get added to the [compatibility table](https://github.com/EhsanWaheed/helix/discussions/6).
+  - type: input
+    id: game
+    attributes:
+      label: Game or app
+      placeholder: "ARMSX2"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: Game or app version
+      placeholder: "1.2 (optional)"
+  - type: dropdown
+    id: status
+    attributes:
+      label: Does it work?
+      options:
+        - ✅ Works
+        - ⚠️ Works with issues
+        - ❌ Doesn't work
+    validations:
+      required: true
+  - type: dropdown
+    id: jit
+    attributes:
+      label: Does it need JIT?
+      options:
+        - 🔓 No JIT needed
+        - ⚡ Needs JIT
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: open-in
+    attributes:
+      label: Where does it run?
+      options:
+        - Full screen and Helix windows
+        - Full screen only
+        - Helix window only
+        - Didn't get that far
+    validations:
+      required: true
+  - type: dropdown
+    id: controls
+    attributes:
+      label: Controls that work
+      multiple: true
+      options:
+        - Touch
+        - Controller
+        - Keyboard and mouse
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: "iPhone 17 Pro"
+    validations:
+      required: true
+  - type: input
+    id: ios
+    attributes:
+      label: iOS or iPadOS version
+      placeholder: "27.2"
+    validations:
+      required: true
+  - type: input
+    id: helix
+    attributes:
+      label: Helix version
+      description: Settings → About
+      placeholder: "2.0.11"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: What works, what doesn't, and any settings that helped (Open in, Orientation, JIT script, Launch options).
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before posting
+      options:
+        - label: This is my own copy of the game or app, and I'm not sharing or asking for an IPA.
+          required: true
+        - label: I haven't included my UDID, certificate, Apple ID or other personal info.
+          required: true
