@@ -119,7 +119,8 @@ for iOS and iPadOS 27 and later.
   </tr>
 </table>
 
-Also: iOS-style Settings in Helix's colours, and the performance overlay now works in Helix windows.
+Also: iOS-style Settings and App settings in Helix's colours, full Magic Keyboard support (Tab switches tabs, keycap
+hints), and the performance overlay now works in Helix windows.
 Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Everything Helix does
@@ -216,13 +217,14 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 | Play / select / flip a switch | **A** (✕) | **Return** |
 | Open the card | **X** (□) | **Space** |
 | Back / close | **B** (○) | **Escape** (or ← at the left edge) |
-| Library ⇄ Settings | **L1 / R1** | **[** / **]** |
+| Library ⇄ Settings | **L1 / R1** | **Tab** / **⇧ Tab** (or **[** / **]**) |
 | Change a choice | **← →** on it | **← →** on it |
 | Leave the controller test | Hold **B** (○) for a second | **Escape** |
 | Re-enable JIT in a game | Hold **L3 + R3** for 5 s | **⌘J** / **⌃J** |
 
 The Nintendo layout (Settings → **Controller layout**) swaps A/B and X/Y. Long-press a game for its menu.
-These controls move around Helix; inside a game, the game handles the controller.
+These controls move around Helix; inside a game, the game handles the controller. Hints on screen show your own
+controller's buttons, or keycaps when a keyboard is connected; a Magic Keyboard shows by name with an Apple logo.
 
 ## Architecture
 
@@ -231,8 +233,12 @@ These controls move around Helix; inside a game, the game handles the controller
 </p>
 
 Helix's screens and its core (game runtime, JIT, multitasking, input and focus, services) live in Helix's own files.
-LiveContainer's engine underneath stays as close to upstream as possible, reached through a handful of one-line
-hooks, so new LiveContainer releases merge cleanly.
+Screens and services work with Helix's own game type, `HelixGame`; LiveContainer's app record sits underneath it as
+the engine's handle. LiveContainer's engine stays as close to upstream as possible, reached through a handful of
+small hooks, so new LiveContainer releases merge cleanly.
+
+The logic that doesn't need a device (version comparison, source updates, storage sums, focus movement, play history)
+lives in the **Helix Core** Swift package (`HelixCore/`), with tests that run on every release build.
 
 ## Building from source
 
@@ -244,6 +250,8 @@ cd helix
 xcodebuild archive -project LiveContainer.xcodeproj -scheme LiveContainer \
   -archivePath build/Helix -sdk iphoneos -arch arm64 -configuration Release
 ```
+
+Run the tests with `swift test --package-path HelixCore`.
 
 Leave signing as the project has it (ad-hoc): that embeds Helix's entitlements, the shared app group above all,
 without which JIT-less mode and multitasking can't work. The `.app` ends up in

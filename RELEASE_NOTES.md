@@ -1,3 +1,35 @@
+## Helix 2.0.9
+
+Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.
+
+### New
+
+- **Magic Keyboard, properly.** Shown by name next to HELIX with a small Apple logo (other keyboards get a plain
+  keyboard glyph). **Tab** and **⇧ Tab** switch between Library and Settings. Hints show real keycaps, clearer on
+  the Library screen.
+- **App settings, redesigned** in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch,
+  Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a
+  controller and keyboard like the rest of Helix.
+
+### Fixed
+
+- Pressing **Return** in Settings now opens the row that's highlighted, not a different one.
+- The Return keycap on the Play button was too dark to read.
+
+### Under the hood
+
+- Helix's screens and services now use Helix's own game type, with LiveContainer's engine underneath.
+- New **Helix Core** package with automated tests (versions, source updates, storage, focus movement, play history),
+  run before every release build.
+- Fewer changes inside LiveContainer's own files, so future LiveContainer updates merge cleanly.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay.
+
+---
+
 ## Helix 2.0
 
 A new look and a new core: games as cartridges, floating game windows, a controller and keyboard that reach every

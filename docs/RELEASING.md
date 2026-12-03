@@ -2,7 +2,7 @@
 
 1. Put the new version's notes at the **top** of `RELEASE_NOTES.md` (`## Helix X.Y`), with a line containing only
    `---` after them. Older versions' notes stay below it. Only the top section is used as the release text.
-2. Bump the version shown in Settings → About (`LCSettingsView.swift`).
+2. Bump the version: `CFBundleShortVersionString` in `LiveContainer/Info.plist` (Settings → About reads it).
 3. Commit, then tag and push:
 
    ```sh
@@ -10,7 +10,8 @@
    git push origin main v1.2.0
    ```
 
-That's all. The tag starts the **Build and release IPA** workflow on GitHub's macOS runners: it builds the IPA, checks the entitlements are in it and that nothing personal is, and publishes the
+That's all. The tag starts the **Build and release IPA** workflow on GitHub's macOS runners: it runs the Helix Core
+tests, builds the IPA, checks the entitlements are in it and that nothing personal is, and publishes the
 release with the IPA attached. To redo a release, use **Actions → Build and release IPA → Run workflow** and give
 the tag; the release is updated and its IPA replaced. (The release script is always taken from `main`, so this
 works for older tags too.)
