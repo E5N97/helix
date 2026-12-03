@@ -339,7 +339,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
     private var helixRunning: [HelixGame] { filteredApps.filter { $0.isRunning } }
 
     @ViewBuilder
-    var helixContent: some View {
+    /// Split in two so the type checker copes on slower machines (CI).
+    private var helixContentCore: some View {
         GeometryReader { g in
             let landscape = g.size.width > g.size.height
             ZStack {
@@ -431,6 +432,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
         .onChange(of: sharedModel.requestAddApp) { _, want in
             if want { choosingIPA = true; sharedModel.requestAddApp = false }
         }
+    }
+
+    var helixContent: some View {
+        helixContentCore
         .dropDestination(for: URL.self) { urls, _ in
             let ipas = urls.filter { ["ipa", "tipa"].contains($0.pathExtension.lowercased()) }
             guard !ipas.isEmpty else { return false }
