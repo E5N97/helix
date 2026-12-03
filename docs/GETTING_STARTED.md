@@ -46,8 +46,8 @@ SideStore go to **My Apps** → **+** and choose it. Carry on from step 2's seco
 Games and apps inside Helix need this to run. It's the step people most often miss.
 
 1. In Helix, open **Settings**.
-2. Tap **Advanced** to open it.
-3. Under **JIT-Less**, tap **Import Certificate From SideStore**. SideStore opens for a moment and sends you back.
+2. In the **SideStore certificate** section near the top, tap **Import Certificate From SideStore**. SideStore opens for
+   a moment and sends you back.
 
 **You should see:** in **Settings → Setup and health**, a green tick next to **SideStore certificate**.
 

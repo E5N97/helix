@@ -236,7 +236,7 @@ struct HelixWelcomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Three steps and you're playing.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
                 step(1, "Import your SideStore certificate", done: certOK,
-                     text: "Lets apps run without JIT. In Settings, choose Import Certificate from SideStore.",
+                     text: "Games need it to run. In Settings, tap Import Certificate From SideStore, near the top.",
                      button: certOK ? nil : "Go to Settings") {
                     sharedModel.panel = nil; sharedModel.selectedTab = .settings
                 }

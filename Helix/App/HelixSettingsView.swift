@@ -90,6 +90,35 @@ struct HelixSettingsView: View {
                 }
                 .listRowBackground(Helix.panel)
 
+                // Always visible: games can't run without the certificate, so it isn't tucked away in Advanced.
+                Section {
+                    if store == .AltStore || store == .SideStore {
+                        HelixSettingsRow(icon: "arrow.down.doc.fill", tint: .purple,
+                                         title: certificateDataFound ? "lc.settings.refreshCertificateFromStore %@".localizeWithFormat(storeName)
+                                                                     : "lc.settings.importCertificateFromStore %@".localizeWithFormat(storeName),
+                                         chevron: false) {
+                            Task { await importCertificateFromSideStore() }
+                        }
+                    }
+                    if !certificateDataFound {
+                        HelixSettingsRow(icon: "doc.badge.plus", tint: .green, title: "Import a certificate file", chevron: false) {
+                            Task { await importCertificate() }
+                        }
+                    } else {
+                        HelixSettingsRow(icon: "trash.fill", tint: .red, title: "lc.settings.removeCertificate".loc, chevron: false) {
+                            Task { await removeCertificate() }
+                        }
+                    }
+                    HelixSettingsRow(icon: "stethoscope", tint: .gray, title: "lc.settings.jitlessDiagnose".loc) { sharedModel.panel = .diagnose }
+                } header: {
+                    HelixSettingsHeaderText("SideStore certificate")
+                } footer: {
+                    Text(certificateDataFound
+                         ? "Imported. If games stop opening, refresh it here after SideStore refreshes, and check Setup and health."
+                         : "Games need this to run. Import it once from \(storeName); it only takes a moment.")
+                }
+                .listRowBackground(Helix.panel)
+
                 Section {
                     HelixSettingsToggle(icon: "square.grid.2x2.fill", tint: .purple, title: "Sort into groups automatically", isOn: $autoGroups)
                         .onChange(of: autoGroups) { _, on in
@@ -169,34 +198,6 @@ struct HelixSettingsView: View {
                 }
                 .listRowBackground(Helix.panel)
 
-                if showAdvanced {
-                    Section {
-                        if !certificateDataFound {
-                            HelixSettingsRow(icon: "doc.badge.plus", tint: .green, title: "lc.settings.importCertificate".loc, chevron: false) {
-                                Task { await importCertificate() }
-                            }
-                        } else {
-                            HelixSettingsRow(icon: "trash.fill", tint: .red, title: "lc.settings.removeCertificate".loc, chevron: false) {
-                                Task { await removeCertificate() }
-                            }
-                        }
-                        if store == .AltStore || store == .SideStore {
-                            HelixSettingsRow(icon: "arrow.down.doc.fill", tint: .purple,
-                                             title: certificateDataFound ? "lc.settings.refreshCertificateFromStore %@".localizeWithFormat(storeName)
-                                                                         : "lc.settings.importCertificateFromStore %@".localizeWithFormat(storeName),
-                                             chevron: false) {
-                                Task { await importCertificateFromSideStore() }
-                            }
-                        }
-                        HelixSettingsRow(icon: "stethoscope", tint: .gray, title: "lc.settings.jitlessDiagnose".loc) { sharedModel.panel = .diagnose }
-                    } header: {
-                        HelixSettingsHeaderText("lc.settings.jitLess".loc)
-                    } footer: {
-                        Text("lc.settings.jitLessDesc".loc)
-                    }
-                    .listRowBackground(Helix.panel)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
 
                 Section {
                     HStack(spacing: 14) {

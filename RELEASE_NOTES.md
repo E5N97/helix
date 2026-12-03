@@ -1,6 +1,11 @@
-## Helix 2.0.13
+## Helix 2.0.14
 
-Clearer certificate checks in Setup and health.
+Easier certificate setup, and clearer certificate checks.
+
+### Changed
+
+- **The certificate is easy to find.** Settings now has its own **SideStore certificate** section near the top, always
+  visible: **Import Certificate From SideStore** is the first row. It used to be hidden inside Advanced.
 
 ### Fixed
 
