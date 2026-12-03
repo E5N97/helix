@@ -1,3 +1,29 @@
+## Helix 2.0.16
+
+Safer installs, backups and save restores.
+
+### Fixed
+
+- **Save restores are all-or-nothing.** Helix now copies your current data first, and if that copy can't be made,
+  nothing is changed. The restored data is put in place in one step, so a problem part-way leaves your saves exactly
+  as they were, and if Helix is closed mid-restore it puts your data back next time it opens.
+- **Undoing a restore always works.** Restoring an older "before restore" copy could delete that very copy part-way
+  through, and two restores in the same second could skip the safety copy.
+- **Restoring from a game's card** now keeps a copy of your current data too, like Save history does.
+- **Games that use a shared data folder:** backups, restores and Open data folder used the wrong folder for them.
+- **Safer unpacking.** IPAs, ZIPs and backups can no longer put files outside the folder they're unpacked into, and
+  a damaged or incomplete backup is reported instead of being half-restored.
+- **Clearer certificate check.** If Helix can't load its signing component, Setup and health now says so (reinstall
+  Helix) instead of blaming the certificate's password.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.15
 
 A friendlier first-time setup, and the Helix Discord one tap away.
