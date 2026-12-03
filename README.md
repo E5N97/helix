@@ -24,6 +24,10 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 
 <br>
 
+> [!NOTE]
+> **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
+> Expect some rough edges, and please [report anything that goes wrong](https://github.com/EhsanWaheed/helix/issues).
+
 Helix runs other iOS apps inside itself and gives them a library that feels like a games console: big art,
 cartridges, Cover Flow, a controller that reaches every screen, and a card for every game with its storage, play
 history, launch options and backups.
