@@ -39,7 +39,7 @@ enum HelixFix {
 
     var title: String {
         switch self {
-        case .importCertificate: "Go to Settings"
+        case .importCertificate: "Import from SideStore"
         case .setUpJIT: "Set up JIT"
         case .getStikDebug: "Get StikDebug"
         case .openSideStore: "Open SideStore"
@@ -50,8 +50,14 @@ enum HelixFix {
     @MainActor func perform() {
         switch self {
         case .importCertificate:
-            DataManager.shared.model.panel = nil
-            DataManager.shared.model.selectedTab = .settings
+            if UserDefaults.sideStoreExist() {
+                // SideStore built into Helix: Settings reads it from the keychain, with a confirmation.
+                DataManager.shared.model.panel = nil
+                DataManager.shared.model.selectedTab = .settings
+            } else {
+                // Ask SideStore directly; the certificate comes back through helix://certificate.
+                Task { _ = await HelixCertificateImport.requestFromStore() }
+            }
         case .setUpJIT:
             DataManager.shared.model.panel = .jit
         case .getStikDebug:
@@ -436,7 +442,19 @@ final class HelixHealth: ObservableObject {
         return false
     }
 
+    private var rerunRequested = false
+
+    /// Runs the checks. Asked again while a run is going (say, a certificate arrives mid-check), it runs once more
+    /// afterwards, so the result always reflects the latest state.
     func run() async {
+        if running { rerunRequested = true; return }
+        repeat {
+            rerunRequested = false
+            await runOnce()
+        } while rerunRequested
+    }
+
+    private func runOnce() async {
         guard !running else { return }
         running = true
         defer { running = false }
@@ -459,7 +477,7 @@ final class HelixHealth: ObservableObject {
         certificateNote = certificate.note
         if !hasData || !hasPassword {
             list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
-                                   detail: "Not imported yet. JIT-less mode needs it to run apps. Open Settings and choose Import Certificate from SideStore.",
+                                   detail: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back.",
                                    fix: .importCertificate))
         } else if !certificate.opens {
             list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,

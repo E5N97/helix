@@ -190,11 +190,18 @@ struct HelixSettingsView: View {
                         HelixSettingsToggle(icon: "safari.fill", tint: .gray, title: "lc.settings.silentOpenWebPage".loc, isOn: $silentOpenWebPage)
                         HelixSettingsToggle(icon: "eye.slash.fill", tint: .gray, title: "lc.settings.strictHiding".loc, isOn: $strictHiding)
                         HelixSettingsToggle(icon: "signature", tint: .gray, title: "lc.settings.dontSign".loc, isOn: $dontSignApp)
+                        HelixSettingsRow(icon: "arrow.counterclockwise", tint: .cyan, title: "Redo first-time setup", chevron: false) {
+                            // Only the guide and the one-time setup prompts start over: games, data and the
+                            // certificate stay.
+                            UserDefaults.standard.set(false, forKey: HelixWelcomeView.shownKey)
+                            UserDefaults.standard.set(false, forKey: "helix.setupShown")
+                            sharedModel.panel = .welcome
+                        }
                     }
                 } header: {
                     HelixSettingsHeaderText("More")
                 } footer: {
-                    if !showAdvanced { Text("Tweaks, files, multitasking, signing and other LiveContainer options.") }
+                    if !showAdvanced { Text("Tweaks, files, multitasking, signing, redoing first-time setup and other options.") }
                 }
                 .listRowBackground(Helix.panel)
 
@@ -536,25 +543,18 @@ struct HelixSettingsView: View {
             }
         }
         
-        let storeScheme : String
-        if store == .AltStore {
-            storeScheme = "altstore-classic"
-        } else {
-            storeScheme = "sidestore"
-        }
-        
-        guard let url = URL(string: "\(storeScheme.lowercased())://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
-            errorInfo = "Failed to initialize certificate import URL."
+        if !(await HelixCertificateImport.requestFromStore()) {
+            errorInfo = "Couldn't open \(storeName). Make sure it's installed, then try again."
             errorShow = true
-            return
         }
-        await UIApplication.shared.open(url)
     }
     func onSideStoreCertificateCallback(certificateData: Data, password: String) {
         LCUtils.appGroupUserDefault.set(certificateData, forKey: "LCCertificateData")
         LCUtils.appGroupUserDefault.set(password, forKey: "LCCertificatePassword")
         LCUtils.appGroupUserDefault.set(NSDate.now, forKey: "LCCertificateUpdateDate")
         certificateDataFound = true
+        // Update Setup and health, the banner and the setup guide straight away.
+        Task { await HelixHealth.shared.run() }
     }
     
     func removeCertificate() async {
@@ -613,6 +613,18 @@ struct HelixSettingsView: View {
     }
 }
 
+
+// MARK: - Certificate import
+
+enum HelixCertificateImport {
+    /// Asks SideStore (or AltStore) for its signing certificate. The store sends it back through
+    /// helix://certificate, which the root view routes to Settings, and Settings stores it.
+    @MainActor static func requestFromStore() async -> Bool {
+        let scheme = LCUtils.store() == .AltStore ? "altstore-classic" : "sidestore"
+        guard let url = URL(string: "\(scheme)://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else { return false }
+        return await UIApplication.shared.open(url)
+    }
+}
 
 // MARK: - Settings rows, iOS style
 

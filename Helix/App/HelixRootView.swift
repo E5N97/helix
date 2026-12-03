@@ -169,9 +169,9 @@ struct HelixRootView: View {
             if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
             await HelixHealth.shared.run()
             HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: true)
-            if !UserDefaults.standard.bool(forKey: "helix.welcomeShown") {
-                // First run: the three-step guide.
-                UserDefaults.standard.set(true, forKey: "helix.welcomeShown")
+            if HelixWelcomeView.shouldShowAtLaunch, sharedModel.panel == nil {
+                // First run, and every launch until a certificate is imported: the setup guide.
+                UserDefaults.standard.set(true, forKey: HelixWelcomeView.shownKey)
                 sharedModel.panel = .welcome
             } else if !UserDefaults.standard.bool(forKey: "helix.setupShown"), HelixHealth.shared.overall == .fail {
                 // First time something is wrong: open the setup assistant once.

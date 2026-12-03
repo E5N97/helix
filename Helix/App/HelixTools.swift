@@ -224,45 +224,145 @@ extension HelixBackup {
 
 // MARK: - First-run guide
 
+/// The first-run guide. It opens on Helix's first launch, and again on each launch until a certificate is imported
+/// (Settings → Advanced → Redo first-time setup brings it back). It stays open while you work through it: step 1
+/// asks SideStore for the certificate directly, and every step ticks itself as soon as it's done.
 struct HelixWelcomeView: View {
     @ObservedObject private var health = HelixHealth.shared
     @EnvironmentObject private var sharedModel: SharedModel
+    @State private var requesting = false
+    @State private var note: String?
+    @State private var copied = false
 
-    private func status(_ id: String) -> HelixStatus? { health.checks.first { $0.id == id }?.status }
-    private var certOK: Bool { status("cert") == .ok }
+    static let shownKey = "helix.welcomeShown"
+
+    /// Whether the guide should open by itself at launch.
+    static var shouldShowAtLaunch: Bool {
+        if !UserDefaults.standard.bool(forKey: shownKey) { return true }
+        let trollStore = access("\(Bundle.main.bundlePath)/../_TrollStore", 0) == 0
+        return !trollStore && LCSharedUtils.certificatePassword() == nil
+    }
+
+    private func check(_ id: String) -> HelixCheck? { health.checks.first { $0.id == id } }
+    private var certOK: Bool { check("cert")?.status == .ok || check("cert")?.status == .warn && LCSharedUtils.certificatePassword() != nil }
+    private var certFailed: Bool { check("cert")?.status == .fail && LCSharedUtils.certificatePassword() != nil }
+    private var installProblems: [HelixCheck] { ["group", "helper"].compactMap(check).filter { $0.status != .ok } }
+    private var allSet: Bool { certOK && !sharedModel.apps.isEmpty }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Three steps and you're playing.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
+                Text(allSet ? "You're all set." : "Three steps and you're playing.")
+                    .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
+
+                if !installProblems.isEmpty { installCard }
+
                 step(1, "Import your SideStore certificate", done: certOK,
-                     text: "Games need it to run. In Settings, tap Import Certificate From SideStore, near the top.",
-                     button: certOK ? nil : "Go to Settings") {
-                    sharedModel.panel = nil; sharedModel.selectedTab = .settings
+                     text: certFailed ? (check("cert")?.detail ?? "The certificate needs importing again.")
+                                      : note ?? "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here.",
+                     button: certOK ? nil : (requesting ? "Waiting for SideStore…" : (certFailed ? "Import again" : "Import from SideStore"))) {
+                    Task { await importCertificate() }
                 }
                 step(2, "Set up JIT (optional)", done: HelixDebugger.isReady,
-                     text: "Only for apps that need JIT, such as emulators. Pair this device in Settings → JIT, with LocalDevVPN from the App Store.",
+                     text: "Only for apps that need JIT, such as emulators. You need LocalDevVPN from the App Store. Skip this for now if you're not sure.",
                      button: HelixDebugger.isReady ? nil : "Set up JIT") {
                     sharedModel.panel = .jit
                 }
-                step(3, "Add your first app", done: !sharedModel.apps.isEmpty,
-                     text: "Pick an IPA from Files. Helix installs it and it appears in your Library.",
+                step(3, "Add your first game", done: !sharedModel.apps.isEmpty,
+                     text: "Pick a game's .ipa from Files. Helix installs it and it appears in your Library.",
                      button: sharedModel.apps.isEmpty ? "Choose an IPA" : nil) {
-                    sharedModel.panel = nil; sharedModel.selectedTab = .library; sharedModel.requestAddApp = true
+                    finish(); sharedModel.selectedTab = .library; sharedModel.requestAddApp = true
                 }
-                Button {
-                    UserDefaults.standard.set(true, forKey: "helix.welcomeShown")
-                    sharedModel.panel = nil
-                } label: {
-                    Text("Done").font(.system(size: 16, weight: .semibold)).foregroundStyle(Helix.ink)
+
+                if allSet {
+                    Label("Everything's ready. Pick a game in the Library and press Play.", systemImage: "checkmark.seal.fill")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Helix.ready)
+                } else if certFailed || !installProblems.isEmpty {
+                    helpCard
+                }
+
+                Button { finish() } label: {
+                    Text(allSet ? "Start playing" : "Done for now").font(.system(size: 16, weight: .semibold)).foregroundStyle(Helix.ink)
                         .frame(maxWidth: .infinity, minHeight: 46).background(Helix.cream, in: Capsule())
                 }
                 .buttonStyle(HelixPressStyle())
                 .padding(.top, 6)
+                if !certOK {
+                    Text("This guide opens again next time until the certificate is imported. You can also find it in Settings → Setup guide.")
+                        .font(.caption).foregroundStyle(.white.opacity(0.45))
+                }
             }
             .padding(.horizontal, 22).padding(.bottom, 40)
         }
         .task { await health.run() }
+        // Coming back from SideStore: give Settings a moment to store the certificate, then check again.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in recheck() }
+        .onChange(of: sharedModel.deepLink) { _ in recheck() }
+        .onChange(of: sharedModel.apps.count) { _ in recheck() }
+    }
+
+    private func finish() {
+        UserDefaults.standard.set(true, forKey: Self.shownKey)
+        sharedModel.panel = nil
+    }
+
+    private func recheck() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            await health.run()
+            if LCSharedUtils.certificatePassword() != nil { requesting = false }
+        }
+    }
+
+    private func importCertificate() async {
+        note = nil
+        if UserDefaults.sideStoreExist() {
+            // SideStore built into Helix: Settings reads it from the keychain, with a confirmation.
+            finish(); sharedModel.selectedTab = .settings
+            return
+        }
+        requesting = true
+        if !(await HelixCertificateImport.requestFromStore()) {
+            requesting = false
+            note = "Couldn't open \(LCUtils.getStoreName()). Make sure it's installed and opens, then try again."
+        } else {
+            // If SideStore doesn't send anything back, let the button be pressed again.
+            try? await Task.sleep(for: .seconds(20))
+            if requesting { requesting = false; recheck() }
+        }
+    }
+
+    private var installCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Helix wasn't installed quite right", systemImage: "exclamationmark.triangle.fill")
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.orange)
+            ForEach(installProblems) { c in
+                Text("\(c.title): \(c.detail)").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var helpCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Need help?").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            Text("Copy a setup report and paste it in #install-help on the Helix Discord. It leaves out your device ID, team ID and Apple ID.")
+                .font(.footnote).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task {
+                    UIPasteboard.general.string = await health.diagnostics()
+                    copied = true
+                }
+            } label: {
+                Text(copied ? "Copied" : "Copy report").font(.system(size: 13, weight: .semibold)).foregroundStyle(Helix.ink)
+                    .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
+            }
+            .buttonStyle(HelixPressStyle())
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func step(_ n: Int, _ title: String, done: Bool, text: String, button: String?, action: @escaping () -> Void) -> some View {
@@ -274,18 +374,22 @@ struct HelixWelcomeView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                Text(text).font(.footnote).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
+                if !done {
+                    Text(text).font(.footnote).foregroundStyle(.white.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
+                }
                 if let button {
                     Button(action: action) {
                         Text(button).font(.system(size: 13, weight: .semibold)).foregroundStyle(Helix.ink)
                             .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
                     }
                     .buttonStyle(HelixPressStyle())
+                    .disabled(button == "Waiting for SideStore…")
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .animation(.easeOut(duration: 0.25), value: done)
     }
 }
