@@ -455,15 +455,33 @@ final class HelixHealth: ObservableObject {
         // 2. Certificate
         let hasData = LCUtils.certificateData() != nil
         let hasPassword = LCSharedUtils.certificatePassword() != nil
+        let certificate = certificateFacts()
+        certificateNote = certificate.note
         if !hasData || !hasPassword {
             list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
                                    detail: "Not imported yet. JIT-less mode needs it to run apps. Open Settings and choose Import Certificate from SideStore.",
                                    fix: .importCertificate))
+        } else if !certificate.opens {
+            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+                                   detail: "Imported, but its password doesn't open it, so Helix can't sign apps with it. Import it again from SideStore. If your SideStore can save its certificate as a file, import that file instead (Settings → More → Import Certificate).",
+                                   fix: .importCertificate))
         } else if let state = await certificateState() {
             let until = state.expiry.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
-            if state.status != 0 {
+            let otherSideStore = certificate.sameTeamAsHelix == false
+                ? " It also isn't from the SideStore that installed Helix: import it from that SideStore instead." : ""
+            if state.status == 1 || (state.expiry.map { $0 < Date() } ?? false) {
                 list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
-                                       detail: "Imported, but it isn't valid any more (expired or revoked). Import it again from SideStore.",
+                                       detail: (state.expiry.map { $0 < Date() } ?? false)
+                                           ? "Imported, but it expired on \(until ?? "an earlier date"). Refresh SideStore, then import it again.\(otherSideStore)"
+                                           : "Imported, but Apple has revoked it. This happens when another SideStore (or a sideloading tool) using the same Apple ID makes a new certificate. Import the current one from SideStore.\(otherSideStore)",
+                                       fix: .importCertificate))
+            } else if state.status != 0 {
+                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
+                                       detail: "Imported, but Helix couldn't check it with Apple (\(state.error ?? "no answer")). It may still work. Check your connection and tap Check again.\(otherSideStore)",
+                                       fix: nil))
+            } else if certificate.sameTeamAsHelix == false {
+                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
+                                       detail: "Valid\(until.map { " until \($0)" } ?? ""), but it's from a different Apple ID or SideStore than the one that installed Helix. If apps won't open, import the certificate from the SideStore that installed Helix.",
                                        fix: .importCertificate))
             } else if let expiry = state.expiry, expiry.timeIntervalSinceNow < 14 * 86_400 {
                 list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
@@ -526,15 +544,36 @@ final class HelixHealth: ObservableObject {
         await HelixSigning.scheduleReminders()
     }
 
-    private func certificateState() async -> (status: Int, expiry: Date?)? {
-        await withCheckedContinuation { (c: CheckedContinuation<(status: Int, expiry: Date?)?, Never>) in
+    /// What the report says about the certificate, without any identifiers.
+    private var certificateNote = ""
+
+    /// Whether the imported certificate opens with its password, and whether it's from the same team (Apple ID) that
+    /// signed Helix itself.
+    private func certificateFacts() -> (opens: Bool, sameTeamAsHelix: Bool?, note: String) {
+        guard let data = LCUtils.certificateData() else { return (false, nil, "none imported") }
+        let password = LCSharedUtils.certificatePassword() ?? ""
+        let certTeam = LCUtils.getCertTeamId(withKeyData: data, password: password)
+        let ownTeam = LCSharedUtils.teamIdentifier()
+        let same: Bool? = (certTeam == nil || ownTeam == nil) ? nil : (certTeam == ownTeam)
+        let note = [
+            "\(data.count) bytes",
+            password.isEmpty ? "empty password" : "password set",
+            certTeam == nil ? "password does NOT open it" : "opens with its password",
+            same == nil ? "team match unknown" : (same! ? "same team as Helix" : "DIFFERENT team from Helix"),
+        ].joined(separator: " · ")
+        return (certTeam != nil, same, note)
+    }
+
+    /// status 0: valid, 1: revoked by Apple, anything else: the check itself failed (`error` says why).
+    private func certificateState() async -> (status: Int, expiry: Date?, error: String?)? {
+        await withCheckedContinuation { (c: CheckedContinuation<(status: Int, expiry: Date?, error: String?)?, Never>) in
             var done = false
-            func finish(_ v: (status: Int, expiry: Date?)?) {
+            func finish(_ v: (status: Int, expiry: Date?, error: String?)?) {
                 if !done { done = true; c.resume(returning: v) }
             }
             LCUtils.validateCertificate { status, date, _, error in
                 DispatchQueue.main.async {
-                    if error != nil { finish((2, nil)) } else { finish((Int(status), date)) }
+                    if let error { finish((2, date, error.loc)) } else { finish((Int(status), date, nil)) }
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { finish(nil) }
@@ -592,6 +631,8 @@ final class HelixHealth: ObservableObject {
             let mark = c.status == .ok ? "OK  " : (c.status == .warn ? "WARN" : "FAIL")
             lines.append("  [\(mark)] \(c.title): \(c.detail)")
         }
+        lines.append("")
+        lines.append("Certificate: \(certificateNote.isEmpty ? "not checked" : certificateNote)")
         lines.append("")
         lines.append("Entitlements")
         let keys = ["com.apple.security.application-groups", "get-task-allow"] + HelixDevice.memoryEntitlements.map(\.0)
