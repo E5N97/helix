@@ -118,6 +118,15 @@
       },
       "versions": [
         {
+          "version": "2.0.12",
+          "date": "2026-12-03T18:17:56Z",
+          "localizedDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.\n\n---",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.12/Helix.ipa",
+          "size": 15079187,
+          "minOSVersion": "27.0",
+          "buildVersion": "1056"
+        },
+        {
           "version": "2.0.11",
           "date": "2026-12-03T02:22:11Z",
           "localizedDescription": "Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.\n\nNew\n\n• Magic Keyboard, properly. Shown by name next to HELIX with a small Apple logo (other keyboards get a plain keyboard glyph). Tab and ⇧ Tab switch between Library and Settings. Hints show real keycaps, clearer on the Library screen.\n• App settings, redesigned in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch, Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a controller and keyboard like the rest of Helix.\n• A tidier game card. Everything under the stats is now in small, clearly named groups: Launch, JIT, While playing, Saves and data, Library and Troubleshooting, with Uninstall on its own at the bottom.\n\nFixed\n\n• Pressing Return in Settings now opens the row that's highlighted, not a different one.\n• The Return keycap on the Play button was too dark to read.\n• A black bar beside the notch on Licences and other Settings pages in landscape.\n• Opening a game's card could crash Helix on iPhone.\n\nUnder the hood\n\n• Helix's screens and services now use Helix's own game type, with LiveContainer's engine underneath.\n• New Helix Core package with automated tests (versions, source updates, storage, focus movement, play history), run before every release build.\n• Fewer changes inside LiveContainer's own files, so future LiveContainer updates merge cleanly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay.\n\n---",
@@ -126,11 +135,11 @@
           "minOSVersion": "27.0"
         }
       ],
-      "version": "2.0.11",
-      "versionDescription": "Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.\n\nNew\n\n• Magic Keyboard, properly. Shown by name next to HELIX with a small Apple logo (other keyboards get a plain keyboard glyph). Tab and ⇧ Tab switch between Library and Settings. Hints show real keycaps, clearer on the Library screen.\n• App settings, redesigned in the iOS Settings style: Storage, Data folders (the one in use is marked), Launch, Privacy (Lock App, Hide App) and an Advanced section for compatibility options and Force re-sign. Works with a controller and keyboard like the rest of Helix.\n• A tidier game card. Everything under the stats is now in small, clearly named groups: Launch, JIT, While playing, Saves and data, Library and Troubleshooting, with Uninstall on its own at the bottom.\n\nFixed\n\n• Pressing Return in Settings now opens the row that's highlighted, not a different one.\n• The Return keycap on the Play button was too dark to read.\n• A black bar beside the notch on Licences and other Settings pages in landscape.\n• Opening a game's card could crash Helix on iPhone.\n\nUnder the hood\n\n• Helix's screens and services now use Helix's own game type, with LiveContainer's engine underneath.\n• New Helix Core package with automated tests (versions, source updates, storage, focus movement, play history), run before every release build.\n• Fewer changes inside LiveContainer's own files, so future LiveContainer updates merge cleanly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay.\n\n---",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.11/Helix.ipa",
-      "size": 15079074,
-      "versionDate": "2026-12-03T02:22:11Z"
+      "version": "2.0.12",
+      "versionDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.\n\n---",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.12/Helix.ipa",
+      "size": 15079187,
+      "versionDate": "2026-12-03T18:17:56Z"
     }
   ],
   "news": [
