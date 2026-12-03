@@ -104,9 +104,57 @@ final class HelixGame: ObservableObject, Identifiable, Hashable {
 
     /// A launch option Helix keeps with the app (language, arguments, environment).
     func option(_ key: String) -> Any? { engine.appInfo.helixOption(forKey: key) }
+    func setOption(_ value: Any?, _ key: String) { engine.appInfo.setHelixOption(value, forKey: key) }
+    /// The app ships its own JIT script (offered as a script choice).
+    var hasOwnJITScript: Bool { engine.appOwnJITScript != nil }
+
+    // MARK: Engine details
+    // Everything else Helix needs from LiveContainer's record goes through here, so upstream changes land in one file.
+
+    /// The name the app gives itself, before any Helix rename.
+    var originalName: String? { engine.appInfo.displayName() }
+    /// The bundle identifier the app was installed with.
+    var installedBundleId: String? { engine.appInfo.bundleIdentifier() }
+    /// The app's folder inside Helix's Applications folder.
+    var bundleFolder: String? { engine.appInfo.relativeBundlePath }
+    /// Where this app's custom cover art is stored.
+    var coverKey: String { HelixCovers.key(engine.appInfo) }
+    /// The data folders recorded with the installed app (what an uninstall may delete).
+    var installedContainers: [LCContainer] { engine.appInfo.containers }
+    /// Apps Helix never signs: marked "don't sign", or 32-bit (run through an emulator).
+    var skipsSigning: Bool { engine.appInfo.dontSign || engine.appInfo.is32bit }
+
+    /// Whether every binary's signature is still valid. Off the main thread: it reads the whole bundle.
+    func signaturesValid() async -> Bool {
+        let box = HelixInfoBox(engine.appInfo)
+        return await Task.detached(priority: .utility) { box.info.helixSignaturesValid() }.value
+    }
+    /// Signs the app again with the current certificate.
+    func resign() async throws { try await engine.signApp(force: true) }
+
+    /// Whether a launch opens a multitask window (LiveContainer decides, from the app's and Helix's settings).
+    var launchesInMultitask: Bool { engine.shouldLaunchInMultitaskMode }
+    func run() async throws { try await engine.runApp() }
+
+    func webClipConfig(container: String?, style: GeneratedIconStyle) -> [AnyHashable: Any] {
+        engine.appInfo.generateWebClipConfig(withContainerId: container, iconStyle: style)
+    }
+
+    /// Adds a data folder (a save profile) to the app and writes LiveContainer's record into it.
+    func addContainer(_ container: LCContainer, keychainGroup: Int) {
+        engine.uiContainers.append(container)
+        engine.appInfo.containers = containers
+        container.makeLCContainerInfoPlist(appIdentifier: installedBundleId ?? "", keychainGroupId: keychainGroup)
+    }
 
     /// Tells views watching this game to redraw (after changing something stored outside it).
     func changed() { objectWillChange.send() }
+}
+
+/// Carries an app record into a background task (it's only read there).
+private final class HelixInfoBox: @unchecked Sendable {
+    let info: LCAppInfo
+    init(_ info: LCAppInfo) { self.info = info }
 }
 
 /// Hands out one HelixGame per LiveContainer app record.

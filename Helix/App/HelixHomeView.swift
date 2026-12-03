@@ -148,7 +148,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     
     /// Name, bundle ID, version or folder, so a duplicate copy can always be found.
     static func matches(_ app: HelixGame, _ q: String) -> Bool {
-        let fields = [app.engine.appInfo.displayName() ?? "", app.engine.appInfo.bundleIdentifier() ?? "",
+        let fields = [app.originalName ?? "", app.installedBundleId ?? "",
                       app.version ?? "", app.key]
         return fields.contains { $0.localizedCaseInsensitiveContains(q) }
     }
@@ -470,7 +470,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             set: { if !$0 && !askDeleteData { uninstallTarget = nil } }
         )) {
             Button("Uninstall", role: .destructive) {
-                if let t = uninstallTarget, !t.engine.appInfo.containers.isEmpty {
+                if let t = uninstallTarget, !t.installedContainers.isEmpty {
                     askDeleteData = true
                 } else if let t = uninstallTarget {
                     uninstallTarget = nil
@@ -767,7 +767,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     func addToHomeScreen(_ app: HelixGame) async {
         guard let style = await promptForGeneratedIconStyle() else { return }
         let container = app.containers.count > 1 ? app.selectedContainer?.folderName : nil
-        let config = app.engine.appInfo.generateWebClipConfig(withContainerId: container, iconStyle: style)
+        let config = app.webClipConfig(container: container, style: style)
         do {
             let data = try PropertyListSerialization.data(fromPropertyList: config, format: .xml, options: 0)
             installMdm(data: data)
@@ -778,13 +778,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     private func openDataFolder(_ app: HelixGame) {
-        guard let folder = app.selectedContainer?.folderName,
-              let url = URL(string: "shareddocuments://\(LCPath.dataPath.path)/\(folder)") else { return }
+        // Wherever the folder lives (Helix's own data, or the shared App Group folder).
+        guard let folder = app.selectedContainer?.containerURL,
+              let url = URL(string: "shareddocuments://\(folder.path)") else { return }
         UIApplication.shared.open(url)
     }
 
     private func copyLaunchLink(_ app: HelixGame) {
-        guard let path = app.engine.appInfo.relativeBundlePath else { return }
+        guard let path = app.bundleFolder else { return }
         var s = "helix://livecontainer-launch?bundle-name=\(path)"
         if let folder = app.selectedContainer?.folderName { s += "&container-folder-name=\(folder)" }
         UIPasteboard.general.string = s
@@ -856,7 +857,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 safeOffer = app
                 return
             }
-            let multitask = app.engine.shouldLaunchInMultitaskMode
+            let multitask = app.launchesInMultitask
             let mode = multitask ? "multitask" : "classic"
             HelixLaunchLog.shared.record(app: app, mode: mode, ok: true)
             if let issue = HelixHealth.shared.preflight(app, multitask: multitask) {
@@ -881,7 +882,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     await Task.detached(priority: .userInitiated) { HelixSnapshots.takeIfDue(box.container) }.value
                 }
                 let began = Date()
-                try await app.engine.runApp()
+                try await app.run()
                 HelixAppStats.started(app.key, seconds: -began.timeIntervalSinceNow)
             } catch {
                 let text = error.localizedDescription
@@ -898,10 +899,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
 
     func uninstall(_ app: HelixGame, deleteData: Bool) async {
-        let appInfo = app.engine.appInfo
-        let containers = appInfo.containers
+        let containers = app.installedContainers
         do {
-            guard let bundlePath = appInfo.bundlePath() else { throw CocoaError(.fileNoSuchFile) }
+            guard let bundlePath = app.bundlePath else { throw CocoaError(.fileNoSuchFile) }
             let fm = FileManager.default
             try fm.removeItem(atPath: bundlePath)
             HelixHaptics.unclick()
@@ -1076,7 +1076,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
     
     nonisolated func decompress(_ path: String, _ destination: String ,_ progress: Progress) async -> Int32 {
-        extract(path, destination, progress)
+        helix_extract(path, destination, progress)
     }
     
     func installIpaFile(_ url:URL, replacing target: LCAppModel? = nil) async throws {

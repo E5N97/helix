@@ -7,21 +7,25 @@
 //
 
 import UIKit
+import HelixCore
 
 enum HelixBackup {
     enum Failure: LocalizedError {
-        case noContainer, zipFailed, emptyArchive
+        case noContainer, zipFailed, emptyArchive, unreadable, unsafe
         var errorDescription: String? {
             switch self {
             case .noContainer: "This app has no data folder yet. Open it once first."
             case .zipFailed: "Couldn't create the backup."
             case .emptyArchive: "That file doesn't contain app data."
+            case .unreadable: "That backup couldn't be read completely, so nothing was restored. It may be damaged or still downloading."
+            case .unsafe: "That file tries to put data outside the app's folder, so Helix didn't restore it."
             }
         }
     }
 
+    /// The app's data folder, wherever LiveContainer keeps it (its own data, or the shared App Group folder).
     static func folder(for container: LCContainer) -> URL {
-        LCPath.dataPath.appendingPathComponent(container.folderName)
+        container.containerURL
     }
 
     /// Zips the container into a temporary file named after the app and date.
@@ -42,7 +46,7 @@ enum HelixBackup {
         return result
     }
 
-    /// Replaces the container's contents with the backup's.
+    /// Replaces the container's contents with the backup's: all of it or none of it, after a safety copy.
     static func restore(zip: URL, into container: LCContainer) throws {
         let fm = FileManager.default
         let temp = fm.temporaryDirectory.appendingPathComponent("helix-restore-\(UUID().uuidString)")
@@ -51,8 +55,11 @@ enum HelixBackup {
 
         let scoped = zip.startAccessingSecurityScopedResource()
         defer { if scoped { zip.stopAccessingSecurityScopedResource() } }
-        let status = extract(zip.path, temp.path, Progress())
-        guard status == 0 else { throw Failure.emptyArchive }
+        switch helix_extract(zip.path, temp.path, Progress()) {
+        case 0: break
+        case 2: throw Failure.unsafe
+        default: throw Failure.unreadable
+        }
 
         // A backup holds the container folder itself; accept a bare folder's contents too.
         var items = try fm.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil)
@@ -62,16 +69,8 @@ enum HelixBackup {
         }
         guard !items.isEmpty else { throw Failure.emptyArchive }
 
-        let dest = folder(for: container)
-        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        for old in try fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: nil) {
-            // keep the container's own bookkeeping file
-            if old.lastPathComponent == "LCContainerInfo.plist" { continue }
-            try fm.removeItem(at: old)
-        }
-        for item in items where item.lastPathComponent != "LCContainerInfo.plist" {
-            try fm.moveItem(at: item, to: dest.appendingPathComponent(item.lastPathComponent))
-        }
+        try HelixSnapshots.takeSafetyCopy(container)
+        try HelixDataSwap.replaceContents(of: folder(for: container), with: items, move: true)
     }
 
     /// Setting: back up an app's data before an update replaces it (on by default).

@@ -124,7 +124,7 @@ enum HelixFiles {
                 let temp = fm.temporaryDirectory.appendingPathComponent("helix-add-\(UUID().uuidString)")
                 try fm.createDirectory(at: temp, withIntermediateDirectories: true)
                 defer { try? fm.removeItem(at: temp) }
-                guard extract(url.path, temp.path, Progress()) == 0 else { continue }
+                guard helix_extract(url.path, temp.path, Progress()) == 0 else { continue }
                 for item in try fm.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil) where item.lastPathComponent != "__MACOSX" {
                     try place(item, in: docs)
                     count += 1
@@ -166,9 +166,7 @@ enum HelixSaves {
 
         model.appDataFolderNames.append(folder)
         let container = LCContainer(folderName: folder, name: name, isShared: false)
-        app.engine.uiContainers.append(container)
-        app.engine.appInfo.containers = app.containers
-        container.makeLCContainerInfoPlist(appIdentifier: app.engine.appInfo.bundleIdentifier() ?? "", keychainGroupId: group)
+        app.addContainer(container, keychainGroup: group)
 
         if let source {
             let from = source.containerURL

@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import HelixCore
 
 struct HelixRootView: View {
     @State var errorShow = false
@@ -96,6 +97,10 @@ struct HelixRootView: View {
         } message: {
             Text(sharedModel.pendingIssue?.advice ?? "")
         }
+        // Drop Helix's view of apps that are gone (uninstalled, or replaced by a library reload).
+        .onChange(of: (sharedModel.apps + sharedModel.hiddenApps).map(ObjectIdentifier.init)) { _, _ in
+            HelixLibrary.prune(keeping: sharedModel.apps + sharedModel.hiddenApps)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: false)
@@ -164,6 +169,9 @@ struct HelixRootView: View {
 #endif
             closeDuplicatedWindow()
             checkLastLaunchError()
+            // A save restore cut off by Helix closing mid-swap: put the data back before anything reads it.
+            HelixDataSwap.cleanUp(in: LCPath.dataPath)
+            HelixDataSwap.cleanUp(in: LCPath.lcGroupDataPath)
             // Let the Library draw first; checks and housekeeping can wait a moment.
             try? await Task.sleep(for: .milliseconds(800))
             if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }

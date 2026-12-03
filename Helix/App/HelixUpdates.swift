@@ -44,7 +44,7 @@ final class HelixUpdates: ObservableObject {
 
     /// A newer version of this app from your sources, if there is one.
     func update(for app: HelixGame) -> AltStoreSourceAppVersion? {
-        guard let id = app.engine.appInfo.bundleIdentifier()?.lowercased(), let latest = newest[id] else { return nil }
+        guard let id = app.installedBundleId?.lowercased(), let latest = newest[id] else { return nil }
         return HelixSourceIndex.update(installed: app.version, offered: latest.version) ? latest : nil
     }
 

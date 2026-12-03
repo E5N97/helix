@@ -35,7 +35,7 @@ enum HelixCategories {
         guard let bundle = app.bundlePath else { return nil }
         let url = URL(fileURLWithPath: bundle)
         let info = NSDictionary(contentsOf: url.appendingPathComponent("Info.plist")) as? [String: Any] ?? [:]
-        let name = (app.name + " " + (app.engine.appInfo.bundleIdentifier() ?? "") + " " + (info["CFBundleExecutable"] as? String ?? "")).lowercased()
+        let name = (app.name + " " + (app.installedBundleId ?? "") + " " + (info["CFBundleExecutable"] as? String ?? "")).lowercased()
 
         if emulators.contains(where: { name.contains($0) }) { return "Emulators" }
 

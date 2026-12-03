@@ -479,6 +479,10 @@ final class HelixHealth: ObservableObject {
             list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
                                    detail: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back.",
                                    fix: .importCertificate))
+        } else if !certificate.signerLoaded {
+            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+                                   detail: "Imported, but Helix couldn't load its signing component, so it can't use or check the certificate. Reinstall Helix from SideStore (keeping app extensions), then import the certificate again.",
+                                   fix: nil))
         } else if !certificate.opens {
             list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
                                    detail: "Imported, but its password doesn't open it, so Helix can't sign apps with it. Import it again from SideStore. If your SideStore can save its certificate as a file, import that file instead (Settings → More → Import Certificate).",
@@ -567,19 +571,22 @@ final class HelixHealth: ObservableObject {
 
     /// Whether the imported certificate opens with its password, and whether it's from the same team (Apple ID) that
     /// signed Helix itself.
-    private func certificateFacts() -> (opens: Bool, sameTeamAsHelix: Bool?, note: String) {
-        guard let data = LCUtils.certificateData() else { return (false, nil, "none imported") }
+    /// `signerLoaded`: whether SideStore's signing code (ZSign, bundled in Helix) loaded. When it didn't, the
+    /// certificate can't be read at all, which is not the same as a wrong password.
+    private func certificateFacts() -> (opens: Bool, signerLoaded: Bool, sameTeamAsHelix: Bool?, note: String) {
+        guard let data = LCUtils.certificateData() else { return (false, true, nil, "none imported") }
         let password = LCSharedUtils.certificatePassword() ?? ""
         let certTeam = LCUtils.getCertTeamId(withKeyData: data, password: password)
+        let signerLoaded = NSClassFromString("ZSigner") != nil
         let ownTeam = LCSharedUtils.teamIdentifier()
         let same: Bool? = (certTeam == nil || ownTeam == nil) ? nil : (certTeam == ownTeam)
         let note = [
             "\(data.count) bytes",
             password.isEmpty ? "empty password" : "password set",
-            certTeam == nil ? "password does NOT open it" : "opens with its password",
+            !signerLoaded ? "signing code did NOT load" : certTeam == nil ? "password does NOT open it" : "opens with its password",
             same == nil ? "team match unknown" : (same! ? "same team as Helix" : "DIFFERENT team from Helix"),
         ].joined(separator: " · ")
-        return (certTeam != nil, same, note)
+        return (certTeam != nil, signerLoaded, same, note)
     }
 
     /// status 0: valid, 1: revoked by Apple, anything else: the check itself failed (`error` says why).

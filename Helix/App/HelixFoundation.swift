@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import HelixCore
 import CryptoKit
 import Darwin
 
@@ -35,13 +36,11 @@ enum HelixResign {
         var resigned = 0
         var failed: [String] = []
         for app in HelixLibrary.games(for: model.apps + model.hiddenApps) {
-            if app.isRunning || app.engine.appInfo.dontSign || app.engine.appInfo.is32bit { continue }
-            let box = HelixInfoBox(app.engine.appInfo)
-            let valid = await Task.detached(priority: .utility) { box.info.helixSignaturesValid() }.value
-            if valid { continue }
+            if app.isRunning || app.skipsSigning { continue }
+            if await app.signaturesValid() { continue }
             signing = app.key
             do {
-                try await app.engine.signApp(force: true)
+                try await app.resign()
                 resigned += 1
             } catch {
                 failed.append(app.name)
@@ -64,11 +63,6 @@ enum HelixResign {
     }
 }
 
-private final class HelixInfoBox: @unchecked Sendable {
-    let info: LCAppInfo
-    init(_ info: LCAppInfo) { self.info = info }
-}
-
 // MARK: - Save history (snapshots and older backups, in one place)
 
 /// Copies of an app's data folder, taken automatically: before you play (at most every 30 minutes, newest 3 kept),
@@ -87,9 +81,21 @@ enum HelixSnapshots {
 
     enum Kind: String { case play = "", update = "-before-update", restore = "-before-restore" }
 
+    /// Copies are named by when they were taken, to the millisecond so two in one second can't clash.
+    /// Copies from Helix 2.0.15 and older are named to the second and still read.
     private static let stamp: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"; return f
+    }()
+    private static let oldStamp: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"; return f
     }()
+
+    enum Failure: LocalizedError {
+        case safetyCopy
+        var errorDescription: String? {
+            "Couldn't make a safety copy of the current data first, so nothing was restored. Free up some space and try again."
+        }
+    }
 
     static var root: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Helix/Snapshots", isDirectory: true)
@@ -109,7 +115,8 @@ enum HelixSnapshots {
         return items.compactMap { url in
             let name = url.lastPathComponent
             let kind: Kind = name.hasSuffix(Kind.update.rawValue) ? .update : name.hasSuffix(Kind.restore.rawValue) ? .restore : .play
-            guard let date = stamp.date(from: String(name.dropLast(kind.rawValue.count))) else { return nil }
+            let when = String(name.dropLast(kind.rawValue.count))
+            guard let date = stamp.date(from: when) ?? oldStamp.date(from: when) else { return nil }
             return Snapshot(url: url, date: date, kind: kind)
         }
         .sorted { $0.date > $1.date }
@@ -122,42 +129,50 @@ enum HelixSnapshots {
         take(container, kind: .play)
     }
 
+    /// `keeping`: a copy pruning must leave alone (the one about to be restored).
     @discardableResult
-    static func take(_ container: LCContainer, kind: Kind) -> Bool {
+    static func take(_ container: LCContainer, kind: Kind, keeping: URL? = nil) -> Bool {
         let fm = FileManager.default
         let source = container.containerURL
         guard fm.fileExists(atPath: source.path) else { return false }
         let dir = folder(for: container)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let dest = dir.appendingPathComponent(stamp.string(from: Date()) + kind.rawValue)
+        var dest = dir.appendingPathComponent(stamp.string(from: Date()) + kind.rawValue)
+        if fm.fileExists(atPath: dest.path) { // same millisecond: step on a millisecond rather than fail
+            dest = dir.appendingPathComponent(stamp.string(from: Date().addingTimeInterval(0.001)) + kind.rawValue)
+        }
         guard !fm.fileExists(atPath: dest.path), clonefile(source.path, dest.path, 0) == 0 else { return false }
         // Caches and temporary files aren't saves.
         try? fm.removeItem(at: dest.appendingPathComponent("Library/Caches"))
         try? fm.removeItem(at: dest.appendingPathComponent("tmp"))
-        prune(container)
+        prune(container, keeping: keeping)
         return true
     }
 
-    static func prune(_ container: LCContainer) {
-        let all = list(container)
+    /// Before replacing an app's data: copies it, and throws if that fails, so nothing is ever replaced without a
+    /// way back. An app with no data yet has nothing to lose.
+    static func takeSafetyCopy(_ container: LCContainer, keeping: URL? = nil) throws {
+        let fm = FileManager.default
+        let source = container.containerURL
+        let contents = (try? fm.contentsOfDirectory(atPath: source.path)) ?? []
+        guard contents.contains(where: { $0 != HelixDataSwap.keptFile }) else { return }
+        guard take(container, kind: .restore, keeping: keeping) else { throw Failure.safetyCopy }
+    }
+
+    static func prune(_ container: LCContainer, keeping: URL? = nil) {
+        let all = list(container).filter { $0.url.standardizedFileURL != keeping?.standardizedFileURL }
         let limits: [Kind: Int] = [.play: keepPlay, .update: HelixBackup.keepCount, .restore: keepRestore]
         for (kind, limit) in limits {
             for old in all.filter({ $0.kind == kind }).dropFirst(limit) { try? FileManager.default.removeItem(at: old.url) }
         }
     }
 
-    /// Puts a copy back. The current data is copied first, so a restore can itself be undone.
+    /// Puts a copy back. The current data is copied first (or nothing happens), so a restore can itself be undone,
+    /// and the swap is all-or-nothing.
     static func restore(_ snapshot: Snapshot, into container: LCContainer) throws {
-        let fm = FileManager.default
-        take(container, kind: .restore)
-        let dest = container.containerURL
-        for item in try fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: nil) where item.lastPathComponent != "LCContainerInfo.plist" {
-            try fm.removeItem(at: item)
-        }
-        for item in try fm.contentsOfDirectory(at: snapshot.url, includingPropertiesForKeys: nil) where item.lastPathComponent != "LCContainerInfo.plist" {
-            let target = dest.appendingPathComponent(item.lastPathComponent)
-            if clonefile(item.path, target.path, 0) != 0 { try fm.copyItem(at: item, to: target) }
-        }
+        let items = try FileManager.default.contentsOfDirectory(at: snapshot.url, includingPropertiesForKeys: nil)
+        try takeSafetyCopy(container, keeping: snapshot.url)
+        try HelixDataSwap.replaceContents(of: container.containerURL, with: items, move: false)
     }
 
     static func deleteAll() { try? FileManager.default.removeItem(at: root) }
@@ -277,7 +292,7 @@ struct HelixSaveHistoryView: View {
         guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
         do {
             if let s = e.snapshot { try HelixSnapshots.restore(s, into: c) }
-            else { HelixSnapshots.take(c, kind: .restore); try HelixBackup.restore(zip: e.id, into: c) }
+            else { try HelixBackup.restore(zip: e.id, into: c) }
             notice = "Restored. The saves you had a moment ago were kept as a copy."
         } catch { notice = error.localizedDescription }
         reload()
@@ -286,8 +301,7 @@ struct HelixSaveHistoryView: View {
     private func importZip(_ url: URL) {
         pendingImport = nil
         guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
-        HelixSnapshots.take(c, kind: .restore)
-        do { try HelixBackup.restore(zip: url, into: c); notice = "Imported." } catch { notice = error.localizedDescription }
+        do { try HelixBackup.restore(zip: url, into: c); notice = "Imported. The data you had a moment ago was kept as a copy." } catch { notice = error.localizedDescription }
         reload()
     }
 
@@ -440,23 +454,21 @@ struct HelixLaunchOptionsView: View {
     }
 
     private func load() {
-        let info = app.engine.appInfo
-        language = info.helixOption(forKey: "helixLanguage") as? String ?? ""
-        args = ((info.helixOption(forKey: "helixArgs") as? [String]) ?? []).map { $0.contains(" ") ? "\"\($0)\"" : $0 }.joined(separator: " ")
-        env = ((info.helixOption(forKey: "helixEnv") as? [String: String]) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
+        language = app.option("helixLanguage") as? String ?? ""
+        args = ((app.option("helixArgs") as? [String]) ?? []).map { $0.contains(" ") ? "\"\($0)\"" : $0 }.joined(separator: " ")
+        env = ((app.option("helixEnv") as? [String: String]) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
     }
 
     private func save() {
-        let info = app.engine.appInfo
-        info.setHelixOption(language.isEmpty ? nil : language, forKey: "helixLanguage")
+        app.setOption(language.isEmpty ? nil : language, "helixLanguage")
         let parsedArgs = Self.split(args)
-        info.setHelixOption(parsedArgs.isEmpty ? nil : parsedArgs, forKey: "helixArgs")
+        app.setOption(parsedArgs.isEmpty ? nil : parsedArgs, "helixArgs")
         var dict: [String: String] = [:]
         for line in env.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             if parts.count == 2, !parts[0].isEmpty { dict[parts[0]] = parts[1] }
         }
-        info.setHelixOption(dict.isEmpty ? nil : dict, forKey: "helixEnv")
+        app.setOption(dict.isEmpty ? nil : dict, "helixEnv")
         app.changed()
     }
 
@@ -473,11 +485,10 @@ struct HelixLaunchOptionsView: View {
     }
 
     static func summary(_ app: HelixGame) -> String? {
-        let info = app.engine.appInfo
         var parts: [String] = []
-        if let l = info.helixOption(forKey: "helixLanguage") as? String { parts.append(Locale.current.localizedString(forIdentifier: l) ?? l) }
-        if let a = info.helixOption(forKey: "helixArgs") as? [String], !a.isEmpty { parts.append("\(a.count) argument\(a.count == 1 ? "" : "s")") }
-        if let e = info.helixOption(forKey: "helixEnv") as? [String: String], !e.isEmpty { parts.append("\(e.count) variable\(e.count == 1 ? "" : "s")") }
+        if let l = app.option("helixLanguage") as? String { parts.append(Locale.current.localizedString(forIdentifier: l) ?? l) }
+        if let a = app.option("helixArgs") as? [String], !a.isEmpty { parts.append("\(a.count) argument\(a.count == 1 ? "" : "s")") }
+        if let e = app.option("helixEnv") as? [String: String], !e.isEmpty { parts.append("\(e.count) variable\(e.count == 1 ? "" : "s")") }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }

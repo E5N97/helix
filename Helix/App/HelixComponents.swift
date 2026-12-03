@@ -1065,10 +1065,10 @@ struct HelixSlideCard: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
                     }
-                    if HelixCovers.has(HelixCovers.key(app.engine.appInfo)) {
+                    if HelixCovers.has(app.coverKey) {
                         rowDivider
                         actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
-                            HelixCovers.remove(HelixCovers.key(app.engine.appInfo))
+                            HelixCovers.remove(app.coverKey)
                             app.changed()
                         }
                     }
@@ -1092,10 +1092,10 @@ struct HelixSlideCard: View {
                     }
                 }
 
-                Text(app.engine.appInfo.bundleIdentifier() ?? "")
+                Text(app.installedBundleId ?? "")
                     .font(.caption2).foregroundStyle(.white.opacity(0.4)).textSelection(.enabled)
                 if HelixDuplicates.shared.ids.contains(app.bundleId) {
-                    Text("Another copy of this app is installed. Each copy has its own folder (\(app.engine.appInfo.relativeBundlePath ?? "?")) and its own saves.")
+                    Text("Another copy of this app is installed. Each copy has its own folder (\(app.bundleFolder ?? "?")) and its own saves.")
                         .font(.caption2).foregroundStyle(.white.opacity(0.4))
                 }
                 }
@@ -1119,7 +1119,7 @@ struct HelixSlideCard: View {
         .onChange(of: coverItem) { _, item in
             guard let item else { return }
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: HelixCovers.key(app.engine.appInfo)) {
+                if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: app.coverKey) {
                     app.changed()
                     HelixStats.shared.objectWillChange.send()
                 } else { notice = "That picture couldn't be used." }
@@ -1260,7 +1260,7 @@ struct HelixSlideCard: View {
     private func restore() {
         guard let url = pendingRestore, let container = dataContainer else { pendingRestore = nil; return }
         pendingRestore = nil
-        do { try HelixBackup.restore(zip: url, into: container); notice = "Data restored." }
+        do { try HelixBackup.restore(zip: url, into: container); notice = "Data restored. The data you had a moment ago was kept as a copy in Save history." }
         catch { notice = error.localizedDescription }
     }
 
@@ -1381,12 +1381,12 @@ struct HelixSlideCard: View {
                     Text("JIT script").foregroundStyle(.white)
                     Spacer()
                     Picker("", selection: Binding(get: { app.jitScript }, set: { app.jitScript = $0 })) {
-                        ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }) { Text($0.title).tag($0) }
+                        ForEach(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.hasOwnJITScript) }) { Text($0.title).tag($0) }
                     }
                     .tint(Helix.cream)
                 }
                 .padding(.horizontal, 16).frame(minHeight: 52)
-                .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.engine.appOwnJITScript != nil) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
+                .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.hasOwnJITScript) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
                 rowDivider
                 actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
                 if hasCustomScript {
