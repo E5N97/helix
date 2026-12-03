@@ -1,3 +1,24 @@
+## Helix 2.0.13
+
+Clearer certificate checks in Setup and health.
+
+### Fixed
+
+- **"Expired or revoked" when it wasn't.** Setup and health now says exactly what's wrong with the SideStore
+  certificate: revoked by Apple, expired (with the date), a password that doesn't open it, a certificate from a
+  different Apple ID or SideStore than the one that installed Helix, or a check that simply couldn't reach Apple
+  (shown as a warning with the reason, not a failure).
+- **Share report** now includes a short certificate line (whether it opens with its password and matches the
+  SideStore that installed Helix), with no IDs in it, so certificate problems can be sorted out quickly.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.12
 
 A small update: Helix's links now point to its new home on GitHub.
