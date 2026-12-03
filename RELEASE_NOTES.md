@@ -1,3 +1,20 @@
+## Helix 2.0.12
+
+A small update: Helix's links now point to its new home on GitHub.
+
+### Fixed
+
+- **Settings → About** opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old
+  address and showed "not found".
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.11
 
 Better keyboard support, redesigned App settings, and a big tidy-up underneath ahead of Helix going public.
