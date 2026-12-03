@@ -118,20 +118,20 @@
       },
       "versions": [
         {
-          "version": "2.0.12",
-          "date": "2026-12-03T18:17:56Z",
-          "localizedDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.12/Helix.ipa",
-          "size": 15079187,
+          "version": "2.0.14",
+          "date": "2026-12-03T18:57:25Z",
+          "localizedDescription": "Easier certificate setup, and clearer certificate checks.\n\nChanged\n\n• The certificate is easy to find. Settings now has its own SideStore certificate section near the top, always visible: Import Certificate From SideStore is the first row. It used to be hidden inside Advanced.\n\nFixed\n\n• \"Expired or revoked\" when it wasn't. Setup and health now says exactly what's wrong with the SideStore certificate: revoked by Apple, expired (with the date), a password that doesn't open it, a certificate from a different Apple ID or SideStore than the one that installed Helix, or a check that simply couldn't reach Apple (shown as a warning with the reason, not a failure).\n• Share report now includes a short certificate line (whether it opens with its password and matches the SideStore that installed Helix), with no IDs in it, so certificate problems can be sorted out quickly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.14/Helix.ipa",
+          "size": 15080058,
           "minOSVersion": "27.0",
-          "buildVersion": "1056"
+          "buildVersion": "1063"
         }
       ],
-      "version": "2.0.12",
-      "versionDescription": "A small update: Helix's links now point to its new home on GitHub.\n\nFixed\n\n• Settings → About opens Helix's GitHub page again (github.com/E5N97/helix). In 2.0.11 it went to an old address and showed \"not found\".\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.\n\n---",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.12/Helix.ipa",
-      "size": 15079187,
-      "versionDate": "2026-12-03T18:17:56Z"
+      "version": "2.0.14",
+      "versionDescription": "Easier certificate setup, and clearer certificate checks.\n\nChanged\n\n• The certificate is easy to find. Settings now has its own SideStore certificate section near the top, always visible: Import Certificate From SideStore is the first row. It used to be hidden inside Advanced.\n\nFixed\n\n• \"Expired or revoked\" when it wasn't. Setup and health now says exactly what's wrong with the SideStore certificate: revoked by Apple, expired (with the date), a password that doesn't open it, a certificate from a different Apple ID or SideStore than the one that installed Helix, or a check that simply couldn't reach Apple (shown as a warning with the reason, not a failure).\n• Share report now includes a short certificate line (whether it opens with its password and matches the SideStore that installed Helix), with no IDs in it, so certificate problems can be sorted out quickly.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.14/Helix.ipa",
+      "size": 15080058,
+      "versionDate": "2026-12-03T18:57:25Z"
     }
   ],
   "news": [
