@@ -7,7 +7,7 @@ Run by the release workflow after each release is published. The newest version 
 again for the same version replaces that entry. With a Payload folder, the build number and minimum
 iOS version are read from the app's Info.plist.
 """
-import datetime, json, os, plistlib, re, sys
+import datetime, hashlib, json, os, plistlib, re, sys
 
 REPO = "E5N97/helix"
 
@@ -47,6 +47,8 @@ def main():
         "localizedDescription": notes_for(version, notes),
         "downloadURL": f"https://github.com/{REPO}/releases/download/{tag}/Helix.ipa",
         "size": os.path.getsize(ipa),
+        "md5": hashlib.md5(open(ipa, "rb").read()).hexdigest(),
+        "sha256": hashlib.sha256(open(ipa, "rb").read()).hexdigest(),
         "minOSVersion": "27.0",
     }
     if payload:
