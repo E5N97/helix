@@ -12,9 +12,10 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 [![iOS 27+](https://img.shields.io/badge/iOS%20%26%20iPadOS-27%2B-8a7cff)](#what-you-need)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-6b6b6b)](LICENSE)
 [![Built on LiveContainer](https://img.shields.io/badge/built%20on-LiveContainer-3a8f5c)](https://github.com/LiveContainer/LiveContainer)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/vtvraWMEdE)
 
 **[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
-**[First time? Start here](docs/GETTING_STARTED.md)** · [What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
+**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
 
@@ -27,6 +28,7 @@ Games as cartridges · floating game windows · built-in JIT · a controller tha
 > [!NOTE]
 > **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
 > This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
+> For help, update news and requests, [join the Helix Discord](https://discord.gg/vtvraWMEdE).
 
 Helix runs other iOS apps inside itself and gives them a library that feels like a games console: big art,
 cartridges, Cover Flow, a controller that reaches every screen, and a card for every game with its storage, play

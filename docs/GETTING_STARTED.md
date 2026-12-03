@@ -82,5 +82,5 @@ and choose **Keep App Extensions (Use Main Profile)** again. Your games, saves a
 1. In Helix, open **Settings → Setup and health**. It checks everything above and explains anything that's wrong.
 2. Still stuck? Tap **Copy** there and paste it when you ask for help. It leaves out your device ID, team ID and
    Apple ID, so it's safe to share.
-3. Ask in the Helix Discord's **#install-help** channel, or open an
+3. Ask in the [Helix Discord](https://discord.gg/vtvraWMEdE)'s **#install-help** channel, or open an
    [issue](https://github.com/E5N97/helix/issues).

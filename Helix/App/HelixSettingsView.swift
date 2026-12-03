@@ -227,6 +227,21 @@ struct HelixSettingsView: View {
                         .frame(minHeight: 36)
                     }
                     .helixFocusable("github", .button { UIApplication.shared.open(URL(string: "https://github.com/E5N97/helix")!) })
+                    Button {
+                        UIApplication.shared.open(HelixLinks.discord)
+                    } label: {
+                        HStack(spacing: 14) {
+                            HelixSettingsIcon(symbol: "bubble.left.and.bubble.right.fill", tint: Color(red: 0.345, green: 0.396, blue: 0.949))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Join the Helix Discord").foregroundStyle(.white)
+                                Text("Help, updates and requests").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
+                        }
+                        .frame(minHeight: 36)
+                    }
+                    .helixFocusable("discord", .button { UIApplication.shared.open(HelixLinks.discord) })
                     HelixSettingsRow(icon: "doc.text.fill", tint: .gray, title: "Open-source licences") { sharedModel.panel = .legal }
                 } header: {
                     HelixSettingsHeaderText("About")
@@ -615,6 +630,10 @@ struct HelixSettingsView: View {
 
 
 // MARK: - Certificate import
+
+enum HelixLinks {
+    static let discord = URL(string: "https://discord.gg/vtvraWMEdE")!
+}
 
 enum HelixCertificateImport {
     /// Asks SideStore (or AltStore) for its signing certificate. The store sends it back through
