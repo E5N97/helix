@@ -1,3 +1,22 @@
+## Helix 2.0.17
+
+More memory for heavy games, if your Apple ID allows it.
+
+### Added
+
+- **Two more memory permissions.** Helix now also asks iOS for **Extended virtual addressing** and the
+  **Increased debugging memory limit** (the one JIT games run under). iOS only grants them if they're turned on for
+  Helix's App ID, for example with iRAM+, and Helix is reinstalled afterwards. Nothing changes if they aren't.
+  Check which ones you have in **Settings → Device and memory → Memory permissions**.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.16
 
 Safer installs, backups and save restores.
