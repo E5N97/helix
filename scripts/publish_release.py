@@ -62,7 +62,8 @@ while True:
     if status != 200 or not rels:
         break
     for r in rels:
-        if r["tag_name"] != tag and not r["draft"]:
+        # Pre-releases (experimental builds, published by hand) stay up until they're removed by hand.
+        if r["tag_name"] != tag and not r["draft"] and not r["prerelease"]:
             st, _ = call("PATCH", f"{api}/releases/{r['id']}", {"draft": True})
             print(f"Hid {r['tag_name']}" if st == 200 else f"Could not hide {r['tag_name']}: {st}")
     page += 1
