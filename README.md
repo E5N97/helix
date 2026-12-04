@@ -34,6 +34,21 @@ Helix is designed to make the existing sideloading ecosystem more approachable a
 > This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
 > For help, update news and requests, [join the Helix Discord](https://discord.gg/vtvraWMEdE).
 
+### Add Helix to SideStore
+
+1. Copy the Helix source address:
+
+   ```
+   https://raw.githubusercontent.com/E5N97/helix/main/source.json
+   ```
+
+2. In **SideStore**, go to **Sources** → **+**, paste the address and add it.
+3. Install **Helix** from the source. When asked about app extensions, choose **Keep App Extensions (Use Main Profile)**.
+4. Open Helix: the **Get started** guide walks you through the rest.
+
+New updates then appear in SideStore like any other app. Works in AltStore too. Rather install the IPA yourself, or
+need more detail? See [Install](#install) and the [Getting started guide](docs/GETTING_STARTED.md).
+
 Helix runs other iOS apps inside itself and gives them a library that feels like a games console: big art,
 cartridges, Cover Flow, a controller that reaches every screen, and a card for every game with its storage, play
 history, launch options and backups.
@@ -227,8 +242,9 @@ Extensions (Use Main Profile)** when asked, and carry on from step 3 below.
 1. Download `Helix.ipa` from [Releases](https://github.com/E5N97/helix/releases/latest) onto your device.
 2. In SideStore, tap **+** in **My Apps** and choose `Helix.ipa`. When asked about extensions, choose **Keep App
    Extensions (Use Main Profile)**: Helix then uses just one of your free App IDs, and Helix windows work.
-3. Open Helix, go to **Settings → SideStore certificate → Import Certificate From SideStore**, so games run without
-   JIT. **Settings → Setup and health** should then show a green tick for the certificate.
+3. Open Helix. In the **Get started** guide, tap **Import from SideStore** (or later: **Settings → SideStore
+   certificate → Import Certificate From SideStore**), so games run without JIT. **Settings → Setup and health**
+   should then show a green tick for the certificate.
 4. Tap **+** to install your games (one IPA, several, or a link), then **Play**.
 5. For games that need JIT: **Settings → JIT → Pair this device**, then in iOS Settings go to **Privacy & Security →
    Developer Mode → Pair with Helix** and type the code. Switch on **Launch with JIT** on the game's card.
