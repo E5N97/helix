@@ -33,6 +33,8 @@ Helix is designed to make the existing sideloading ecosystem more approachable a
 > **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
 > This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
 > For help, update news and requests, [join the Helix Discord](https://discord.gg/vtvraWMEdE).
+>
+> **On iOS 26?** Try the [experimental iOS 26 build](https://github.com/E5N97/helix/releases/tag/ios26-experimental) and tell us how it goes ([testers wanted](https://github.com/E5N97/helix/discussions/17)).
 
 ### Add Helix to SideStore
 
@@ -217,7 +219,7 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## What you need
 
-- An iPhone or iPad on **iOS or iPadOS 27 or later**.
+- An iPhone or iPad on **iOS or iPadOS 27 or later**. On iOS 26, there's an [experimental build](https://github.com/E5N97/helix/releases/tag/ios26-experimental) to test.
 - **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID.
 - For games that need JIT (emulators, mostly): **LocalDevVPN** (free on the App Store) connected, and Developer Mode on.
 - **Your own games and apps** as `.ipa` files.
