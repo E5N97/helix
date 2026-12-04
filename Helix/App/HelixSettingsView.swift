@@ -494,12 +494,15 @@ struct HelixSettingsView: View {
             return
         }
 
-        LCUtils.appGroupUserDefault.set(certificateData, forKey: "LCCertificateData")
-        LCUtils.appGroupUserDefault.set(certificatePassword, forKey: "LCCertificatePassword")
-        LCUtils.appGroupUserDefault.set(NSDate.now, forKey: "LCCertificateUpdateDate")
+        let result = HelixCertificateMatch.store(certificateData, password: certificatePassword)
         certificateDataFound = true
+        if let note = HelixCertificateMatch.message(for: result) {
+            errorInfo = note
+            errorShow = true
+        }
 
         UserDefaults.standard.set(LCSharedUtils.appGroupID(), forKey: "LCAppGroupID")
+        Task { await HelixHealth.shared.run() }
     }
     
     func importCertificateFromSideStore() async {
@@ -564,10 +567,13 @@ struct HelixSettingsView: View {
         }
     }
     func onSideStoreCertificateCallback(certificateData: Data, password: String) {
-        LCUtils.appGroupUserDefault.set(certificateData, forKey: "LCCertificateData")
-        LCUtils.appGroupUserDefault.set(password, forKey: "LCCertificatePassword")
-        LCUtils.appGroupUserDefault.set(NSDate.now, forKey: "LCCertificateUpdateDate")
+        // Only keeps it if it's the certificate Helix is signed with, or Helix has nothing better.
+        let result = HelixCertificateMatch.store(certificateData, password: password)
         certificateDataFound = true
+        if let note = HelixCertificateMatch.message(for: result) {
+            errorInfo = note
+            errorShow = true
+        }
         // Update Setup and health, the banner and the setup guide straight away.
         Task { await HelixHealth.shared.run() }
     }

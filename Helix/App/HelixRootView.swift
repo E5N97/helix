@@ -106,6 +106,7 @@ struct HelixRootView: View {
                 HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: false)
                 Task {
                     await HelixHealth.shared.run()
+                    await HelixCertificateMatch.refreshIfStale()
                     if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
                     await HelixResign.runIfNeeded()
                 }
@@ -176,6 +177,7 @@ struct HelixRootView: View {
             try? await Task.sleep(for: .milliseconds(800))
             if sharedModel.pendingIssue == nil, let issue = HelixUsageStore.shared.reviewEndings() { sharedModel.pendingIssue = issue }
             await HelixHealth.shared.run()
+            await HelixCertificateMatch.refreshIfStale()
             HelixSafeLaunch.restoreIfNeeded(apps: HelixLibrary.games(for: sharedModel.apps), force: true)
             if HelixWelcomeView.shouldShowAtLaunch, sharedModel.panel == nil {
                 // First run, and every launch until a certificate is imported: the setup guide.
