@@ -412,7 +412,10 @@ final class HelixJITEngine: @unchecked Sendable {
 
         var proxy: OpaquePointer?
         if let e = core_device_proxy_connect(provider, &proxy) {
-            throw HelixDebuggerError("\(consume(e, "Couldn't open the device tunnel").localizedDescription)\n\nTried \(HelixDebugger.vpnAddress):62078 with a SideStore-style pairing file. Is LocalDevVPN connected?")
+            let raw = consume(e, "Couldn't open the device tunnel").localizedDescription
+            HelixDebugger.log("Device tunnel failed: \(raw). Checking each step…")
+            if let cause = lockdownDiagnosis() { throw HelixDebuggerError("\(cause)\n\n(\(raw))") }
+            throw HelixDebuggerError("\(raw)\n\nTried \(HelixDebugger.vpnAddress):62078 with a SideStore-style pairing file. The pairing file and Developer Mode both check out, so try again. If it keeps happening, turn LocalDevVPN off and on.")
         }
         guard let proxy else { throw HelixDebuggerError("Couldn't open the device tunnel.") }
         var rsdPort: UInt16 = 0
@@ -433,6 +436,81 @@ final class HelixJITEngine: @unchecked Sendable {
         guard let handshake else { throw HelixDebuggerError("Device services handshake failed.") }
         defer { rsd_handshake_free(handshake) }
         return try body(adapter, handshake)
+    }
+
+    /// When the tunnel fails, the phone has usually hung up without saying why (a broken pipe). This walks the same
+    /// steps one at a time — reach lockdownd, open a session with the pairing file, check Developer Mode, ask for the
+    /// developer service — so the message names the step the phone refused. Nil when every step passes.
+    private func lockdownDiagnosis() -> String? {
+        func failure(_ e: UnsafeMutablePointer<IdeviceFfiError>?) -> String? {
+            guard let e else { return nil }
+            let text = e.pointee.message.map { String(cString: $0) } ?? "code \(e.pointee.code)"
+            idevice_error_free(e)
+            return text
+        }
+        let path = HelixDebugger.pairingFileURL.path
+        let address = "\(HelixDebugger.vpnAddress):62078"
+
+        var pairing: OpaquePointer?
+        if let why = failure(idevice_pairing_file_read(path, &pairing)) {
+            HelixDebugger.log("Check: pairing file unreadable (\(why)).")
+            return "Helix couldn't read your pairing file (\(why)). Import it again under JIT → Pair again."
+        }
+        guard let pairing else { return nil }
+
+        // 1. Reach lockdownd over LocalDevVPN.
+        var addr = Self.vpnSocketAddress(port: 62078)
+        var provider: OpaquePointer?
+        let providerError = withUnsafePointer(to: &addr) { p in
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                idevice_tcp_provider_new($0, pairing, "HelixCheck", &provider)   // consumes the pairing file
+            }
+        }
+        if let why = failure(providerError) { HelixDebugger.log("Check: provider failed (\(why))."); return nil }
+        guard let provider else { return nil }
+        defer { idevice_provider_free(provider) }
+
+        var client: OpaquePointer?
+        if let why = failure(lockdownd_connect(provider, &client)) {
+            HelixDebugger.log("Check: lockdownd unreachable (\(why)).")
+            return "Helix can't reach your phone at \(address) (\(why)). Turn LocalDevVPN off and on, make sure it says Connected, then try again."
+        }
+        guard let client else { return nil }
+        defer { lockdownd_client_free(client) }
+        HelixDebugger.log("Check: reached lockdownd.")
+
+        // 2. Open a session with the pairing file. This is where a stale or wrong pairing file is refused.
+        var sessionPairing: OpaquePointer?
+        if let why = failure(idevice_pairing_file_read(path, &sessionPairing)) { HelixDebugger.log("Check: pairing file unreadable (\(why))."); return nil }
+        guard let sessionPairing else { return nil }
+        defer { idevice_pairing_file_free(sessionPairing) }
+        if let why = failure(lockdownd_start_session(client, sessionPairing)) {
+            HelixDebugger.log("Check: session refused (\(why)).")
+            return "Your phone doesn't accept this pairing file (\(why)). It's usually been replaced: running idevicepair or iloader again, or resetting Trust, makes the phone forget the old one. It can also be a file made for another device. Make a new pairing file, then import it here under JIT → Pair again (and give SideStore the same file)."
+        }
+        HelixDebugger.log("Check: pairing file accepted.")
+
+        // 3. Developer Mode. Installing apps works without it; JIT doesn't.
+        var value: plist_t?
+        if failure(lockdownd_get_value(client, "DeveloperModeStatus", "com.apple.security.mac.amfi", &value)) == nil, let value {
+            var on: UInt8 = 1
+            if plist_get_node_type(value) == PLIST_BOOLEAN { plist_get_bool_val(value, &on) }
+            plist_free(value)
+            HelixDebugger.log("Check: Developer Mode \(on != 0 ? "on" : "off").")
+            if on == 0 {
+                return "Developer Mode is off, so your phone won't let Helix enable JIT (installing apps still works without it). Turn it on in Settings → Privacy & Security → Developer Mode, let the phone restart, then try again."
+            }
+        }
+
+        // 4. The developer service the JIT tunnel runs over.
+        var port: UInt16 = 0
+        var ssl = false
+        if let why = failure(lockdownd_start_service(client, "com.apple.internal.devicecompute.CoreDeviceProxy", &port, &ssl)) {
+            HelixDebugger.log("Check: developer service refused (\(why)).")
+            return "Your phone accepted the pairing file but refused the developer service JIT needs (\(why)). Check Developer Mode is on in Settings → Privacy & Security, restart the phone, then try again."
+        }
+        HelixDebugger.log("Check: developer service available.")
+        return nil
     }
 
     private static func vpnSocketAddress(port: UInt16) -> sockaddr_in {
