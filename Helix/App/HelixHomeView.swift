@@ -1322,8 +1322,16 @@ struct HelixHomeView : View, LCAppModelDelegate {
     }
     
     func startInstallFromUrl() async {
-        guard let installUrlStr = await installUrlInput.open(), installUrlStr.count > 0 else {
+        guard var installUrlStr = await installUrlInput.open()?.trimmingCharacters(in: .whitespacesAndNewlines),
+              installUrlStr.count > 0 else {
             return
+        }
+        // An install link copied from another tool (helix://install?url=… or livecontainer://install?url=…, as
+        // BariStore and others make them) installs the IPA it points to.
+        if let link = URLComponents(string: installUrlStr), link.host?.lowercased() == "install",
+           let scheme = link.scheme?.lowercased(), scheme == "helix" || scheme.hasPrefix("livecontainer"),
+           let target = link.queryItems?.first(where: { $0.name == "url" })?.value, !target.isEmpty {
+            installUrlStr = target
         }
         if let url = URL(string:installUrlStr), url.scheme?.lowercased() == "itms-services" {
             await installFromPlist(urlStr: installUrlStr)
