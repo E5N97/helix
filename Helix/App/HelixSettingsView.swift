@@ -570,12 +570,23 @@ struct HelixSettingsView: View {
         // Only keeps it if it's the certificate Helix is signed with, or Helix has nothing better.
         let result = HelixCertificateMatch.store(certificateData, password: password)
         certificateDataFound = true
-        if let note = HelixCertificateMatch.message(for: result) {
-            errorInfo = note
-            errorShow = true
+        Task { @MainActor in
+            switch result {
+            case .stored(matches: true):
+                HelixCertificateImport.rememberLastStore()
+            case .stored(matches: false), .keptCurrent:
+                // Wrong store answered (say, LiveContainer+SideStore instead of SideStore): ask the next one.
+                if await HelixCertificateImport.tryNextStore() { return }
+            default:
+                break
+            }
+            if let note = HelixCertificateMatch.message(for: result) {
+                errorInfo = note
+                errorShow = true
+            }
+            // Update Setup and health, the banner and the setup guide straight away.
+            await HelixHealth.shared.run()
         }
-        // Update Setup and health, the banner and the setup guide straight away.
-        Task { await HelixHealth.shared.run() }
     }
     
     func removeCertificate() async {
@@ -642,12 +653,55 @@ enum HelixLinks {
 }
 
 enum HelixCertificateImport {
+    /// Standalone SideStore and LiveContainer+SideStore both answer sidestore://, so with both installed iOS picks
+    /// one, and it may not be the one that installed Helix. Each also has a link of its own, so Helix asks them in
+    /// turn and keeps the certificate Helix is signed with (see HelixCertificateMatch). The plain link comes last,
+    /// for SideStore builds with another bundle ID.
+    private static var schemes: [String] {
+        if LCUtils.store() == .AltStore { return ["altstore-classic"] }
+        let all = ["sidestore-com.SideStore.SideStore", "sidestore-com.kdt.livecontainer", "sidestore"]
+        // The one that last sent the right certificate goes first.
+        guard let preferred = UserDefaults.standard.string(forKey: preferredKey), all.contains(preferred) else { return all }
+        return [preferred] + all.filter { $0 != preferred }
+    }
+    private static let preferredKey = "helix.certificate.preferredScheme"
+    private static let triedKey = "helix.certificate.triedSchemes"
+    private static let roundKey = "helix.certificate.roundStarted"
+    private static let lastKey = "helix.certificate.lastScheme"
+
     /// Asks SideStore (or AltStore) for its signing certificate. The store sends it back through
     /// helix://certificate, which the root view routes to Settings, and Settings stores it.
     @MainActor static func requestFromStore() async -> Bool {
-        let scheme = LCUtils.store() == .AltStore ? "altstore-classic" : "sidestore"
-        guard let url = URL(string: "\(scheme)://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else { return false }
-        return await UIApplication.shared.open(url)
+        UserDefaults.standard.set([String](), forKey: triedKey)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: roundKey)
+        return await askNext()
+    }
+
+    /// After a certificate arrives that isn't the one Helix is signed with: asks the next store, if there's one
+    /// left to ask in this round. False when every store has been asked (or the round is old).
+    @MainActor static func tryNextStore() async -> Bool {
+        guard Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: roundKey) < 300 else { return false }
+        return await askNext()
+    }
+
+    /// The certificate from the last store asked was the right one: ask that store first next time.
+    static func rememberLastStore() {
+        if let last = UserDefaults.standard.string(forKey: lastKey) { UserDefaults.standard.set(last, forKey: preferredKey) }
+    }
+
+    @MainActor private static func askNext() async -> Bool {
+        var tried = UserDefaults.standard.stringArray(forKey: triedKey) ?? []
+        for scheme in schemes where !tried.contains(scheme) {
+            tried.append(scheme)
+            UserDefaults.standard.set(tried, forKey: triedKey)
+            guard let url = URL(string: "\(scheme)://certificate?callback_template=helix%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else { continue }
+            // open(_:) is false when no app answers that link, so stores that aren't installed are skipped.
+            if await UIApplication.shared.open(url) {
+                UserDefaults.standard.set(scheme, forKey: lastKey)
+                return true
+            }
+        }
+        return false
     }
 }
 
