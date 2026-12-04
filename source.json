@@ -118,22 +118,22 @@
       },
       "versions": [
         {
-          "version": "2.0.16",
-          "date": "2026-12-04T00:00:52Z",
-          "localizedDescription": "Safer installs, backups and save restores.\n\nFixed\n\n• Save restores are all-or-nothing. Helix now copies your current data first, and if that copy can't be made, nothing is changed. The restored data is put in place in one step, so a problem part-way leaves your saves exactly as they were, and if Helix is closed mid-restore it puts your data back next time it opens.\n• Undoing a restore always works. Restoring an older \"before restore\" copy could delete that very copy part-way through, and two restores in the same second could skip the safety copy.\n• Restoring from a game's card now keeps a copy of your current data too, like Save history does.\n• Games that use a shared data folder: backups, restores and Open data folder used the wrong folder for them.\n• Safer unpacking. IPAs, ZIPs and backups can no longer put files outside the folder they're unpacked into, and a damaged or incomplete backup is reported instead of being half-restored.\n• Clearer certificate check. If Helix can't load its signing component, Setup and health now says so (reinstall Helix) instead of blaming the certificate's password.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.16/Helix.ipa",
-          "size": 15122078,
-          "md5": "1b87bf005fb18316e968a612d61e91ce",
-          "sha256": "98aa35ea0884d0e2a44c7574791595648d93c14249b8a1e2ce952964ba1f6381",
+          "version": "2.0.17",
+          "date": "2026-12-04T02:34:50Z",
+          "localizedDescription": "More memory for heavy games, if your Apple ID allows it.\n\nAdded\n\n• Two more memory permissions. Helix now also asks iOS for Extended virtual addressing and the Increased debugging memory limit (the one JIT games run under). iOS only grants them if they're turned on for Helix's App ID, for example with iRAM+, and Helix is reinstalled afterwards. Nothing changes if they aren't. Check which ones you have in Settings → Device and memory → Memory permissions.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.17/Helix.ipa",
+          "size": 15122184,
+          "md5": "c4bfffa805963d4d7cd11d9f8bd11b1b",
+          "sha256": "35b5bd84fe830b29fb6af0f46e5aca3d520adccbc544b6dca7737af64b242fb3",
           "minOSVersion": "27.0",
-          "buildVersion": "1075"
+          "buildVersion": "1079"
         }
       ],
-      "version": "2.0.16",
-      "versionDescription": "Safer installs, backups and save restores.\n\nFixed\n\n• Save restores are all-or-nothing. Helix now copies your current data first, and if that copy can't be made, nothing is changed. The restored data is put in place in one step, so a problem part-way leaves your saves exactly as they were, and if Helix is closed mid-restore it puts your data back next time it opens.\n• Undoing a restore always works. Restoring an older \"before restore\" copy could delete that very copy part-way through, and two restores in the same second could skip the safety copy.\n• Restoring from a game's card now keeps a copy of your current data too, like Save history does.\n• Games that use a shared data folder: backups, restores and Open data folder used the wrong folder for them.\n• Safer unpacking. IPAs, ZIPs and backups can no longer put files outside the folder they're unpacked into, and a damaged or incomplete backup is reported instead of being half-restored.\n• Clearer certificate check. If Helix can't load its signing component, Setup and health now says so (reinstall Helix) instead of blaming the certificate's password.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.16/Helix.ipa",
-      "size": 15122078,
-      "versionDate": "2026-12-04T00:00:52Z"
+      "version": "2.0.17",
+      "versionDescription": "More memory for heavy games, if your Apple ID allows it.\n\nAdded\n\n• Two more memory permissions. Helix now also asks iOS for Extended virtual addressing and the Increased debugging memory limit (the one JIT games run under). iOS only grants them if they're turned on for Helix's App ID, for example with iRAM+, and Helix is reinstalled afterwards. Nothing changes if they aren't. Check which ones you have in Settings → Device and memory → Memory permissions.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.17/Helix.ipa",
+      "size": 15122184,
+      "versionDate": "2026-12-04T02:34:50Z"
     }
   ],
   "news": [
