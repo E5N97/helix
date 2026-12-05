@@ -383,6 +383,14 @@ enum HelixDevice {
         return (value.takeRetainedValue() as? NSNumber)?.boolValue
     }
 
+    /// Whether the signature has the entitlement at all, whatever its type (app groups are a list, not a yes/no).
+    static func hasEntitlement(_ key: String) -> Bool {
+        let task = SecTaskCreateFromSelf(nil)
+        guard let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil) else { return false }
+        _ = value.takeRetainedValue()
+        return true
+    }
+
     static let memoryEntitlements: [(String, String)] = [
         ("com.apple.developer.kernel.increased-memory-limit", "Increased memory limit"),
         ("com.apple.developer.kernel.extended-virtual-addressing", "Extended virtual addressing"),
@@ -587,13 +595,13 @@ final class HelixHealth: ObservableObject {
         let signerLoaded = NSClassFromString("ZSigner") != nil
         let ownTeam = LCSharedUtils.teamIdentifier()
         let same: Bool? = (certTeam == nil || ownTeam == nil) ? nil : (certTeam == ownTeam)
-        let matches = HelixCertificateMatch.matches(p12: data, password: password)
+        let (matches, unknownBecause) = HelixCertificateMatch.check(p12: data, password: password)
         let note = [
             "\(data.count) bytes",
             password.isEmpty ? "empty password" : "password set",
             !signerLoaded ? "signing code did NOT load" : certTeam == nil ? "password does NOT open it" : "opens with its password",
             same == nil ? "team match unknown" : (same! ? "same team as Helix" : "DIFFERENT team from Helix"),
-            matches == nil ? "signing match unknown" : (matches! ? "same certificate Helix is signed with" : "NOT the certificate Helix is signed with"),
+            matches == nil ? "signing match unknown (\(unknownBecause ?? "no reason given"))" : (matches! ? "same certificate Helix is signed with" : "NOT the certificate Helix is signed with"),
         ].joined(separator: " · ")
         return (certTeam != nil, signerLoaded, same, matches, note)
     }
@@ -671,8 +679,7 @@ final class HelixHealth: ObservableObject {
         lines.append("Entitlements")
         let keys = ["com.apple.security.application-groups", "get-task-allow"] + HelixDevice.memoryEntitlements.map(\.0)
         for key in keys {
-            let v = HelixDevice.entitlement(key)
-            lines.append("  \(key.replacingOccurrences(of: "com.apple.developer.", with: "").replacingOccurrences(of: "com.apple.security.", with: "")): \(v == nil ? "not present" : "present")")
+            lines.append("  \(key.replacingOccurrences(of: "com.apple.developer.", with: "").replacingOccurrences(of: "com.apple.security.", with: "")): \(HelixDevice.hasEntitlement(key) ? "present" : "not present")")
         }
         lines.append("")
         lines.append("Recent launches")

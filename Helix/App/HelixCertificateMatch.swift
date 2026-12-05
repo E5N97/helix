@@ -22,26 +22,50 @@ enum HelixCertificateMatch {
         (HelixSigning.profile?["DeveloperCertificates"] as? [Data]) ?? []
     }
 
-    /// The certificate inside a .p12, as DER. Nil if the password doesn't open it here.
-    static func certificate(inP12 data: Data, password: String) -> Data? {
+    /// The certificates inside a .p12, as DER, and why there are none when there aren't.
+    /// Uses the identity's certificate when Apple's reader pairs the key with it; otherwise every certificate in
+    /// the file (some stores write .p12s without the attribute that pairs them, so no identity comes back).
+    static func certificates(inP12 data: Data, password: String) -> (certs: [Data], problem: String?) {
         var items: CFArray?
         let options = [kSecImportExportPassphrase as String: password] as CFDictionary
-        guard SecPKCS12Import(data as CFData, options, &items) == errSecSuccess,
-              let first = (items as? [[String: Any]])?.first,
-              let identityRef = first[kSecImportItemIdentity as String] else { return nil }
-        // swiftlint:disable:next force_cast
-        let identity = identityRef as! SecIdentity
-        var cert: SecCertificate?
-        guard SecIdentityCopyCertificate(identity, &cert) == errSecSuccess, let cert else { return nil }
-        return SecCertificateCopyData(cert) as Data
+        let status = SecPKCS12Import(data as CFData, options, &items)
+        guard status == errSecSuccess else { return ([], "Apple's reader can't open it (\(status))") }
+        guard let entries = items as? [[String: Any]], !entries.isEmpty else { return ([], "Apple's reader found nothing in it") }
+        var found: [Data] = []
+        for entry in entries {
+            if let ref = entry[kSecImportItemIdentity as String] {
+                var cert: SecCertificate?
+                // swiftlint:disable:next force_cast
+                if SecIdentityCopyCertificate(ref as! SecIdentity, &cert) == errSecSuccess, let cert {
+                    found.append(SecCertificateCopyData(cert) as Data)
+                }
+            }
+            if let chain = entry[kSecImportItemCertChain as String] as? [SecCertificate] {
+                found += chain.map { SecCertificateCopyData($0) as Data }
+            }
+        }
+        return found.isEmpty ? ([], "no certificate in it that Apple's reader can see") : (found, nil)
     }
 
-    /// Whether a .p12 holds the certificate Helix is signed with. Nil when Helix can't tell: no profile in
-    /// Helix, or the .p12 doesn't open with Apple's reader.
-    static func matches(p12 data: Data, password: String) -> Bool? {
+    /// The certificate inside a .p12, as DER. Nil if Helix can't read one.
+    static func certificate(inP12 data: Data, password: String) -> Data? {
+        certificates(inP12: data, password: password).certs.first
+    }
+
+    /// Whether a .p12 holds the certificate Helix is signed with, or why Helix can't tell.
+    static func check(p12 data: Data, password: String) -> (matches: Bool?, unknownBecause: String?) {
         let signing = signingCertificates
-        guard !signing.isEmpty, let cert = certificate(inP12: data, password: password) else { return nil }
-        return signing.contains(cert)
+        if signing.isEmpty {
+            return (nil, HelixSigning.profile == nil ? "Helix has no provisioning profile" : "Helix's profile lists no certificates")
+        }
+        let (certs, problem) = certificates(inP12: data, password: password)
+        if let problem { return (nil, problem) }
+        return (certs.contains { signing.contains($0) }, nil)
+    }
+
+    /// Whether a .p12 holds the certificate Helix is signed with. Nil when Helix can't tell.
+    static func matches(p12 data: Data, password: String) -> Bool? {
+        check(p12: data, password: password).matches
     }
 
     /// The same, for the certificate Helix has imported. Nil if none is imported or Helix can't tell.
