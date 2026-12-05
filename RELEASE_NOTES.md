@@ -1,3 +1,32 @@
+## Helix 2.0.18
+
+The right certificate, every time, and clearer JIT errors.
+
+### Fixed
+
+- **Helix keeps the certificate from the SideStore that installed it.** If you have both SideStore and
+  LiveContainer+SideStore, or SideStore has made a new certificate since you imported yours, Helix now notices,
+  fetches the right one, and won't swap a working certificate for a wrong one. If it can't, **Setup and health**
+  says exactly why: out of date, or from a different SideStore or Apple ID.
+- **The certificate check works with SideStore's certificates on iOS 27.** Helix compared them with Apple's reader,
+  which can't open the format SideStore saves them in, so it could never tell a stale certificate from a good one.
+- **Setup reports** showed the app group permission as missing even when Helix had it.
+
+### Improved
+
+- **JIT Test connection says what went wrong.** When the connection breaks (for example "Broken pipe"), Helix now
+  checks each step and tells you which one your phone refused: it can't be reached, it doesn't accept your pairing
+  file, Developer Mode is off, or it refused the developer service. Each comes with the fix.
+- **Install from URL** accepts pasted `helix://` and `livecontainer://` install links.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.17
 
 More memory for heavy games, if your Apple ID allows it.
