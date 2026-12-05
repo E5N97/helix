@@ -118,22 +118,22 @@
       },
       "versions": [
         {
-          "version": "2.0.17",
-          "date": "2026-12-04T02:34:50Z",
-          "localizedDescription": "More memory for heavy games, if your Apple ID allows it.\n\nAdded\n\n• Two more memory permissions. Helix now also asks iOS for Extended virtual addressing and the Increased debugging memory limit (the one JIT games run under). iOS only grants them if they're turned on for Helix's App ID, for example with iRAM+, and Helix is reinstalled afterwards. Nothing changes if they aren't. Check which ones you have in Settings → Device and memory → Memory permissions.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.17/Helix.ipa",
-          "size": 15122184,
-          "md5": "c4bfffa805963d4d7cd11d9f8bd11b1b",
-          "sha256": "35b5bd84fe830b29fb6af0f46e5aca3d520adccbc544b6dca7737af64b242fb3",
+          "version": "2.0.18",
+          "date": "2026-12-05T01:26:19Z",
+          "localizedDescription": "The right certificate, every time, and clearer JIT errors.\n\nFixed\n\n• Helix keeps the certificate from the SideStore that installed it. If you have both SideStore and LiveContainer+SideStore, or SideStore has made a new certificate since you imported yours, Helix now notices, fetches the right one, and won't swap a working certificate for a wrong one. If it can't, Setup and health says exactly why: out of date, or from a different SideStore or Apple ID.\n• The certificate check works with SideStore's certificates on iOS 27. Helix compared them with Apple's reader, which can't open the format SideStore saves them in, so it could never tell a stale certificate from a good one.\n• Setup reports showed the app group permission as missing even when Helix had it.\n\nImproved\n\n• JIT Test connection says what went wrong. When the connection breaks (for example \"Broken pipe\"), Helix now checks each step and tells you which one your phone refused: it can't be reached, it doesn't accept your pairing file, Developer Mode is off, or it refused the developer service. Each comes with the fix.\n• Install from URL accepts pasted helix:// and livecontainer:// install links.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.18/Helix.ipa",
+          "size": 15137056,
+          "md5": "f8222804ee33b0ad1b2d4e013229fee3",
+          "sha256": "cc1fc37d9da4a759196e33d23ab4cc30e20c291bfa6784c0c71e4d98eb0be0c5",
           "minOSVersion": "27.0",
-          "buildVersion": "1079"
+          "buildVersion": "1093"
         }
       ],
-      "version": "2.0.17",
-      "versionDescription": "More memory for heavy games, if your Apple ID allows it.\n\nAdded\n\n• Two more memory permissions. Helix now also asks iOS for Extended virtual addressing and the Increased debugging memory limit (the one JIT games run under). iOS only grants them if they're turned on for Helix's App ID, for example with iRAM+, and Helix is reinstalled afterwards. Nothing changes if they aren't. Check which ones you have in Settings → Device and memory → Memory permissions.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.17/Helix.ipa",
-      "size": 15122184,
-      "versionDate": "2026-12-04T02:34:50Z"
+      "version": "2.0.18",
+      "versionDescription": "The right certificate, every time, and clearer JIT errors.\n\nFixed\n\n• Helix keeps the certificate from the SideStore that installed it. If you have both SideStore and LiveContainer+SideStore, or SideStore has made a new certificate since you imported yours, Helix now notices, fetches the right one, and won't swap a working certificate for a wrong one. If it can't, Setup and health says exactly why: out of date, or from a different SideStore or Apple ID.\n• The certificate check works with SideStore's certificates on iOS 27. Helix compared them with Apple's reader, which can't open the format SideStore saves them in, so it could never tell a stale certificate from a good one.\n• Setup reports showed the app group permission as missing even when Helix had it.\n\nImproved\n\n• JIT Test connection says what went wrong. When the connection breaks (for example \"Broken pipe\"), Helix now checks each step and tells you which one your phone refused: it can't be reached, it doesn't accept your pairing file, Developer Mode is off, or it refused the developer service. Each comes with the fix.\n• Install from URL accepts pasted helix:// and livecontainer:// install links.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.18/Helix.ipa",
+      "size": 15137056,
+      "versionDate": "2026-12-05T01:26:19Z"
     }
   ],
   "news": [
