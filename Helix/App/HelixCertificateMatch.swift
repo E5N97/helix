@@ -22,10 +22,32 @@ enum HelixCertificateMatch {
         (HelixSigning.profile?["DeveloperCertificates"] as? [Data]) ?? []
     }
 
-    /// The certificates inside a .p12, as DER, and why there are none when there aren't.
-    /// Uses the identity's certificate when Apple's reader pairs the key with it; otherwise every certificate in
-    /// the file (some stores write .p12s without the attribute that pairs them, so no identity comes back).
+    /// The certificates inside a .p12, as DER, and why there are none when there aren't. OpenSSL first, the same
+    /// reader Helix signs with (SideStore's .p12s use legacy encryption that Apple's reader on iOS 27 refuses), then
+    /// Apple's reader as a fallback.
     static func certificates(inP12 data: Data, password: String) -> (certs: [Data], problem: String?) {
+        if let certs = openSSLCertificates(inP12: data, password: password), !certs.isEmpty { return (certs, nil) }
+        let apple = appleCertificates(inP12: data, password: password)
+        if let problem = apple.problem, openSSLAvailable { return ([], "OpenSSL can't open it either; \(problem)") }
+        return apple
+    }
+
+    private static var openSSLAvailable: Bool {
+        // The same library Helix signs with; LCUtils loads it the same way.
+        _ = dlopen("@executable_path/Frameworks/ZSign.dylib", RTLD_GLOBAL)
+        return NSClassFromString("ZSigner") != nil
+    }
+
+    private static func openSSLCertificates(inP12 data: Data, password: String) -> [Data]? {
+        guard openSSLAvailable, let signer = NSClassFromString("ZSigner") as AnyObject? else { return nil }
+        let selector = NSSelectorFromString("helixCertificatesInP12:pass:")
+        guard signer.responds(to: selector) else { return nil }
+        return signer.perform(selector, with: data as NSData, with: password as NSString)?.takeUnretainedValue() as? [Data]
+    }
+
+    /// Apple's reader. Uses the identity's certificate when it pairs the key with one, and every certificate in the
+    /// file otherwise (some .p12s lack the attribute that pairs them, so no identity comes back).
+    private static func appleCertificates(inP12 data: Data, password: String) -> (certs: [Data], problem: String?) {
         var items: CFArray?
         let options = [kSecImportExportPassphrase as String: password] as CFDictionary
         let status = SecPKCS12Import(data as CFData, options, &items)
