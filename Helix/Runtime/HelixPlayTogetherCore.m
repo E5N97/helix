@@ -61,6 +61,70 @@ static void HPTSetPref(NSString *key, id value) {
     [lcSharedDefaults setObject:value forKey:key];
 }
 
+// MARK: - Log
+
+/// A running log the player can share from Settings → Play Together (they're often away from a Mac).
+/// Kept in Helix's own settings so it survives the switch between Helix and a game.
+static NSString *const HPTLogKey = @"helix.ptlog";   // outside helix.playTogether. so it isn't mirrored
+static NSString *HPTLogWhere = @"Helix";
+
+static dispatch_queue_t HPTLogQueue(void) {
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("com.E5N97.helix.playTogether.log", DISPATCH_QUEUE_SERIAL); });
+    return q;
+}
+
+static NSMutableArray<NSString *> *HPTLogLines(void) {
+    static NSMutableArray *lines;
+    if (!lines) {
+        NSArray *saved = [HPTMine() objectForKey:HPTLogKey];
+        lines = [saved isKindOfClass:NSArray.class] ? [saved mutableCopy] : [NSMutableArray array];
+    }
+    return lines;
+}
+
+void HelixPlayTogetherLog(NSString *format, ...) {
+    va_list args;
+    va_start(args, format);
+    NSString *text = [[NSString alloc] initWithFormat:format arguments:args];
+    va_end(args);
+    NSLog(@"[Helix] Play Together: %@", text);
+    static NSDateFormatter *clock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ clock = [NSDateFormatter new]; clock.dateFormat = @"MM-dd HH:mm:ss.SSS"; });
+    NSDate *now = NSDate.date;
+    dispatch_async(HPTLogQueue(), ^{
+        static BOOL saving;
+        NSMutableArray *lines = HPTLogLines();
+        [lines addObject:[NSString stringWithFormat:@"%@ [%@] %@", [clock stringFromDate:now], HPTLogWhere, text]];
+        if (lines.count > 800) [lines removeObjectsInRange:NSMakeRange(0, lines.count - 800)];
+        if (saving) return;
+        saving = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), HPTLogQueue(), ^{
+            saving = NO;
+            [HPTMine() setObject:[HPTLogLines() copy] forKey:HPTLogKey];
+        });
+    });
+}
+
+NSString *HelixPlayTogetherLogText(void) {
+    __block NSString *text;
+    dispatch_sync(HPTLogQueue(), ^{ text = [HPTLogLines() componentsJoinedByString:@"\n"]; });
+    return text;
+}
+
+void HelixPlayTogetherClearLog(void) {
+    dispatch_sync(HPTLogQueue(), ^{
+        [HPTLogLines() removeAllObjects];
+        [HPTMine() removeObjectForKey:HPTLogKey];
+    });
+}
+
+static NSString *HPTErr(nw_error_t error) {
+    return error ? [NSString stringWithFormat:@"error %d", nw_error_get_error_code(error)] : @"no error";
+}
+
 static NSString *HPTDeviceID(void) {
     NSString *id_ = HPTPref(HelixPlayDeviceKey);
     if (![id_ isKindOfClass:NSString.class] || !id_.length) {
@@ -186,6 +250,12 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
     NSNumber *_controlRTT, *_dataRTT;
 
     NSMutableDictionary<NSString *, HelixPlayPeer *> *_nearbyPeers;   // by Bonjour service name
+    NSMutableDictionary<NSString *, NSNumber *> *_seen;               // service → discovery round it was last seen in
+    NSUInteger _round;
+    nw_path_monitor_t _pathMonitor;
+    NSString *_pathSummary;
+    nw_browser_state_t _browserState;
+    NSUInteger _sentData, _sentDataBytes, _gotData, _gotDataBytes, _sentControl, _gotControl;
     NSMutableDictionary<NSString *, HelixPlayPeer *> *_tsPeers;       // by address
     NSMutableSet<NSString *> *_probing;
     NSString *_tsAddress, *_tsName;
@@ -205,12 +275,17 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
         _links = [NSMutableArray array];
         _pings = [NSMutableDictionary dictionary];
         _nearbyPeers = [NSMutableDictionary dictionary];
+        _seen = [NSMutableDictionary dictionary];
         _tsPeers = [NSMutableDictionary dictionary];
         _probing = [NSMutableSet set];
         _me = -1;
         _memberList = @[];
         _nearby = @[]; _tailscalePeers = @[]; _members = @[]; _requests = @[];
         _state = HelixPlayStateOff;
+        // Back from the background: Bonjour may have stopped while Helix was suspended.
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+            dispatch_async(self->_q, ^{ [self restartDiscovery:@"back in the foreground"]; });
+        }];
     }
     return self;
 }
@@ -290,7 +365,7 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
 /// Something the player should see (a toast in a game, a line in Helix).
 - (void)tell:(NSString *)text {
     _statusText = text;
-    NSLog(@"[Helix] Play Together: %@", text);
+    HelixPlayTogetherLog(@"%@", text);
     dispatch_async(dispatch_get_main_queue(), ^{
         [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherMessage object:text];
     });
@@ -304,8 +379,13 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
         if (!HelixPlayTogether.enabled) { [self stopNow]; return; }
         if (!self->_started) {
             self->_started = YES;
+            HelixPlayTogetherLog(@"Starting (Helix %@, %@, %@ %@, name \"%@\", device %@)", HelixPlayTogether.helixVersion,
+                                 game ? [NSString stringWithFormat:@"playing %@", game] : @"in Helix",
+                                 UIDevice.currentDevice.model, UIDevice.currentDevice.systemVersion,
+                                 HelixPlayTogether.displayName, [HPTDeviceID() substringToIndex:8]);
             [self startListener:YES];
             [self startBrowser];
+            [self startPathMonitor];
             [self startTimer];
         } else {
             [self advertise];
@@ -317,9 +397,57 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
 - (void)refresh {
     dispatch_async(_q, ^{
         if (!HelixPlayTogether.enabled) { [self stopNow]; return; }
-        if (self->_started) [self advertise];
+        [self restartDiscovery:@"refresh"];
         [self publish];
     });
+}
+
+/// Looks for others afresh and announces this Helix again. Bonjour on iOS can quietly stop finding or being
+/// found after the app was in the background or the network changed; this is what toggling did by hand.
+- (void)restartDiscovery:(NSString *)why {
+    if (!_started) return;
+    if (![why hasPrefix:@"every"]) HelixPlayTogetherLog(@"Looking again (%@)", why);
+    if (_browser) nw_browser_cancel(_browser);
+    _browser = nil;
+    NSUInteger round = ++_round;
+    [self startBrowser];
+    if (_listener) [self advertise];
+    else [self startListener:YES];
+    // Anyone not seen again within a few seconds has gone.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), _q, ^{
+        if (round != self->_round) return;
+        NSMutableArray *gone = [NSMutableArray array];
+        for (NSString *service in self->_nearbyPeers) if (self->_seen[service].unsignedIntegerValue < round) [gone addObject:service];
+        if (!gone.count) return;
+        for (NSString *service in gone) {
+            HelixPlayTogetherLog(@"Nearby: %@ has gone", self->_nearbyPeers[service].name);
+            [self->_nearbyPeers removeObjectForKey:service];
+            [self->_seen removeObjectForKey:service];
+        }
+        [self publish];
+    });
+}
+
+- (void)startPathMonitor {
+    nw_path_monitor_t monitor = nw_path_monitor_create();
+    _pathMonitor = monitor;
+    nw_path_monitor_set_queue(monitor, _q);
+    nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
+        if (monitor != self->_pathMonitor) return;
+        NSMutableArray *names = [NSMutableArray array];
+        nw_path_enumerate_interfaces(path, ^bool(nw_interface_t interface) {
+            [names addObject:@(nw_interface_get_name(interface))];
+            return true;
+        });
+        NSString *status = nw_path_get_status(path) == nw_path_status_satisfied ? @"online" : @"offline";
+        NSString *summary = [NSString stringWithFormat:@"%@ via %@", status, names.count ? [names componentsJoinedByString:@", "] : @"nothing"];
+        if ([summary isEqualToString:self->_pathSummary]) return;
+        BOOL first = self->_pathSummary == nil;
+        self->_pathSummary = summary;
+        HelixPlayTogetherLog(@"Network: %@", summary);
+        if (!first) [self restartDiscovery:@"the network changed"];
+    });
+    nw_path_monitor_start(monitor);
 }
 
 - (void)stop { dispatch_async(_q, ^{ [self stopNow]; }); }
@@ -330,7 +458,10 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
     if (_udpListener) nw_listener_cancel(_udpListener);
     if (_browser) nw_browser_cancel(_browser);
     if (_timer) dispatch_source_cancel(_timer);
-    _listener = nil; _udpListener = nil; _browser = nil; _timer = nil;
+    if (_pathMonitor) nw_path_monitor_cancel(_pathMonitor);
+    if (_started) HelixPlayTogetherLog(@"Stopped");
+    _listener = nil; _udpListener = nil; _browser = nil; _timer = nil; _pathMonitor = nil; _pathSummary = nil;
+    [_seen removeAllObjects];
     _tcpPort = 0; _udpPort = 0;
     [_nearbyPeers removeAllObjects];
     [_tsPeers removeAllObjects];
@@ -364,8 +495,11 @@ static nw_parameters_t HPTUDPParameters(void) {
     nw_listener_set_queue(listener, _q);
     nw_listener_set_state_changed_handler(listener, ^(nw_listener_state_t state, nw_error_t error) {
         if (listener != self->_listener) return;
+        if (state == nw_listener_state_waiting) HelixPlayTogetherLog(@"Listener waiting (%@): is Local Network allowed for Helix?", HPTErr(error));
+        if (state == nw_listener_state_failed) HelixPlayTogetherLog(@"Listener failed (%@)", HPTErr(error));
         if (state == nw_listener_state_ready) {
             self->_tcpPort = nw_listener_get_port(listener);
+            HelixPlayTogetherLog(@"Listening on port %u", self->_tcpPort);
             if (!self->_udpListener) [self startUDPListener:YES];
             [self publish];
         } else if (state == nw_listener_state_failed) {
@@ -389,8 +523,12 @@ static nw_parameters_t HPTUDPParameters(void) {
     nw_listener_set_queue(listener, _q);
     nw_listener_set_state_changed_handler(listener, ^(nw_listener_state_t state, nw_error_t error) {
         if (listener != self->_udpListener) return;
-        if (state == nw_listener_state_ready) self->_udpPort = nw_listener_get_port(listener);
+        if (state == nw_listener_state_ready) {
+            self->_udpPort = nw_listener_get_port(listener);
+            HelixPlayTogetherLog(@"Data channel on port %u", self->_udpPort);
+        }
         else if (state == nw_listener_state_failed) {
+            HelixPlayTogetherLog(@"Data channel failed (%@)", HPTErr(error));
             nw_listener_cancel(listener);
             self->_udpListener = nil;
             if (samePort) [self startUDPListener:NO];
@@ -483,13 +621,26 @@ static NSString *HPTServiceName(nw_endpoint_t endpoint) {
             NSString *service = HPTServiceName(nw_browse_result_copy_endpoint(new_));
             NSDictionary *txt = HPTReadTXT(nw_browse_result_copy_txt_record_object(new_));
             HelixPlayPeer *peer = service ? [HelixPlayPeer peerWithPresence:txt address:service tailscale:NO] : nil;
-            if (peer && ![peer.deviceID isEqualToString:me]) self->_nearbyPeers[service] = peer;
+            if (peer && ![peer.deviceID isEqualToString:me]) {
+                HelixPlayPeer *before = self->_nearbyPeers[service];
+                if (!before || before.hosting != peer.hosting || ![before.name isEqualToString:peer.name] || !(before.game == peer.game || [before.game isEqualToString:peer.game]))
+                    HelixPlayTogetherLog(@"Nearby: %@ (%@)%@%@, Helix %@", peer.name, service, peer.game ? [@" playing " stringByAppendingString:peer.game] : @"",
+                                         peer.hosting ? @", hosting" : @"", peer.helixVersion);
+                self->_nearbyPeers[service] = peer;
+                self->_seen[service] = @(self->_round);
+            }
         }
         if (batchComplete) [self publish];
     });
     nw_browser_set_state_changed_handler(browser, ^(nw_browser_state_t state, nw_error_t error) {
-        if (browser != self->_browser || state != nw_browser_state_failed) return;
-        // Try again shortly (the network changed, or Local Network was just allowed).
+        if (browser != self->_browser) return;
+        if (state != self->_browserState) {
+            self->_browserState = state;
+            NSString *name = state == nw_browser_state_ready ? @"looking" : state == nw_browser_state_waiting ? @"waiting" : state == nw_browser_state_failed ? @"failed" : state == nw_browser_state_cancelled ? @"stopped" : @"starting";
+            HelixPlayTogetherLog(@"Nearby search: %@%@", name, error ? [NSString stringWithFormat:@" (%@)", HPTErr(error)] : @"");
+        }
+        if (state != nw_browser_state_failed && state != nw_browser_state_waiting) return;
+        // Try again shortly (the network changed, Local Network was just allowed, or it was refused).
         nw_browser_cancel(browser);
         self->_browser = nil;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), self->_q, ^{
@@ -526,6 +677,14 @@ static NSString *HPTTailscaleAddress(void) {
 
 - (void)tick {
     _ticks++;
+    // Every 30 seconds outside a session: look again, so a missed or stale Bonjour result fixes itself.
+    if (_ticks % 6 == 0 && _role == HPTRoleNone) [self restartDiscovery:@"every 30 seconds"];
+    if (_sentData || _gotData || _sentControl || _gotControl) {
+        HelixPlayTogetherLog(@"Last 5 s: data sent %lu (%lu KB), got %lu (%lu KB); control sent %lu, got %lu",
+                             (unsigned long)_sentData, (unsigned long)(_sentDataBytes / 1024), (unsigned long)_gotData,
+                             (unsigned long)(_gotDataBytes / 1024), (unsigned long)_sentControl, (unsigned long)_gotControl);
+        _sentData = _sentDataBytes = _gotData = _gotDataBytes = _sentControl = _gotControl = 0;
+    }
     NSString *address = HPTTailscaleAddress();
     if (!(address == _tsAddress || [address isEqualToString:_tsAddress])) {
         _tsAddress = address;
@@ -652,8 +811,12 @@ static BOOL HPTLooksTailscale(NSString *address) {
     nw_connection_set_queue(link.tcp, _q);
     nw_connection_set_state_changed_handler(link.tcp, ^(nw_connection_state_t state, nw_error_t error) {
         if (state == nw_connection_state_ready) { link.ready = YES; [self send:link message:[self hello:want]]; }
-        else if (state == nw_connection_state_failed || state == nw_connection_state_cancelled) [self closed:link];
+        else if (state == nw_connection_state_failed || state == nw_connection_state_cancelled) {
+            if (state == nw_connection_state_failed && !link.probeAddress) HelixPlayTogetherLog(@"Connection to %@ failed (%@)", link.label ?: @"host", HPTErr(error));
+            [self closed:link];
+        }
         else if (state == nw_connection_state_waiting && !link.probeAddress) {
+            HelixPlayTogetherLog(@"Connection to %@ waiting (%@)", link.label ?: @"host", HPTErr(error));
             // No route yet (wrong name, Tailscale off, or the Local Network prompt is still up): give it a moment.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), self->_q, ^{
                 if (link.ready || link.closed || link != self->_hostLink) return;
@@ -797,6 +960,8 @@ static BOOL HPTLooksTailscale(NSString *address) {
     link.name = HPTString(m[@"n"]).length ? HPTString(m[@"n"]) : @"Someone";
     link.version = HPTString(m[@"v"]) ?: @"?";
     NSString *want = HPTString(m[@"want"]);
+    if (![want isEqualToString:@"presence"])
+        HelixPlayTogetherLog(@"%@ asks to join (Helix %@, protocol %@, game %@)", link.name, link.version, HPTString(m[@"p"]) ?: @"?", HPTString(m[@"b"]).length ? HPTString(m[@"b"]) : @"none");
     if ([want isEqualToString:@"presence"]) {
         NSMutableDictionary *p = [[self presence] mutableCopy];
         p[@"t"] = @"presence";
@@ -1114,6 +1279,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
 /// Game bytes: [from:1][to:1][bytes]. The host delivers what's for it and passes on what's for others.
 - (void)gameBytes:(NSData *)payload from:(HPTLink *)link datagram:(BOOL)datagram {
     if (payload.length < 2 || _me < 0) return;
+    if (datagram) { _gotData++; _gotDataBytes += payload.length; } else _gotControl++;
     const uint8_t *b = payload.bytes;
     uint8_t from = b[0], to = b[1];
     if (_role == HPTRoleHost) {
@@ -1140,6 +1306,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
     else if (player < 0) targets = [_links filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"player > 0"]];
     else targets = [self memberLink:player] ? @[[self memberLink:player]] : @[];
     if (!targets.count) return -1;
+    if (datagram) { _sentData++; _sentDataBytes += payload.length; } else _sentControl++;
     for (HPTLink *l in targets) {
         if (datagram) [self sendDatagram:l kind:HPTDatagramGame payload:payload];
         else [self send:l kind:HPTFrameGame payload:payload then:nil];
@@ -1162,6 +1329,7 @@ static NSDictionary *HPTLaunchIntent;
 /// player chose Host Play Together or Join in Helix.
 void HelixPlayTogetherGameWillStart(NSString *app) {
     if (!HelixPlayTogether.enabled) return;
+    HPTLogWhere = app.stringByDeletingPathExtension.lastPathComponent ?: @"game";
     NSDictionary *intent = HPTPref(HelixPlayLaunchKey);
     [HPTMine() removeObjectForKey:HelixPlayLaunchKey];
     [lcSharedDefaults removeObjectForKey:HelixPlayLaunchKey];

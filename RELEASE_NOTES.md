@@ -18,6 +18,9 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
     hosting. Its card shows **Play Together · 2 players**.
   - **Test session:** host one from Settings → Play Together (or the Helix bar in any game) and send a test ping to
     check two devices can reach each other.
+  - **iPad cover flow:** a Nearby card at the bottom left shows who's around and who's hosting, with a Join button.
+  - **Log:** Settings → Play Together → **Share log** (or Copy log) sends what Play Together saw and did, to help find
+    problems.
 - **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's
   Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. Streaming games
   (players join without the game) are planned; their functions are placeholders for now.
@@ -25,6 +28,11 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
 ### Changed
 
 - The Local Network prompt now says what Helix uses it for.
+
+### Fixed
+
+- Nearby devices no longer go missing until you switch hosting off and on or change your name: Helix looks again when
+  you come back to it, when the network changes, when you open Play Together, and every 30 seconds.
 
 ## Helix 2.0.19
 

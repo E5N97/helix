@@ -9,6 +9,7 @@
 
 import SwiftUI
 import Observation
+import UniformTypeIdentifiers
 
 /// What a game declares in its Info.plist (HelixPlayTogether: { mode, players }).
 struct HelixPlaySupport {
@@ -185,9 +186,40 @@ struct HelixPlayTogetherView: View {
                 }
                 tailscaleSection
             }
+            logSection
         }
         .scrollContentBackground(.hidden)
-        .onAppear { play.activate() }
+        .onAppear {
+            play.activate()
+            play.core.refresh()   // look again for others whenever this opens
+        }
+    }
+
+    @State private var logCopied = false
+
+    private var logSection: some View {
+        Section {
+            ShareLink(item: HelixPlayLogFile(), preview: SharePreview("Helix Play Together log")) {
+                Label("Share log", systemImage: "square.and.arrow.up").foregroundStyle(Helix.cream)
+            }
+            Button {
+                UIPasteboard.general.string = HelixPlayTogetherLogText()
+                logCopied = true
+            } label: {
+                Label(logCopied ? "Copied" : "Copy log", systemImage: "doc.on.doc").foregroundStyle(Helix.cream)
+            }
+            Button(role: .destructive) {
+                HelixPlayTogetherClearLog()
+                logCopied = false
+            } label: {
+                Label("Clear log", systemImage: "trash").foregroundStyle(.red)
+            }
+        } header: {
+            Text("Log")
+        } footer: {
+            Text("What Play Together did, in Helix and in games: finding others, joining, pings and how much data went each way. Clear it before a test, then share it to iCloud or paste it in a message.")
+        }
+        .listRowBackground(Helix.panel)
     }
 
     @ViewBuilder
@@ -424,4 +456,61 @@ struct HelixPlayRequestAlert: ViewModifier {
             Text("Helix \(request?.helixVersion ?? "") · \(play.sessionName ?? "Play Together")")
         }
     }
+}
+
+/// The Play Together log as a text file, written when it's shared.
+struct HelixPlayLogFile: Transferable {
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .plainText) { _ in
+            let stamp = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash).time(includingFractionalSeconds: false).timeSeparator(.omitted))
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Helix Play Together log \(stamp).txt")
+            try HelixPlayTogetherLogText().write(to: url, atomically: true, encoding: .utf8)
+            return SentTransferredFile(url)
+        }
+    }
+}
+
+/// Nearby on the iPad's cover flow (landscape), where the portrait shelf has no room: one compact card.
+struct HelixPlayPill: View {
+    let onJoin: (HelixPlayPeer) -> Void
+    let onOpen: () -> Void
+    private var play: HelixPlay { .shared }
+
+    var body: some View {
+        if HelixPlay.enabled && (!play.everyone.isEmpty || play.inSession) {
+            let peers = play.everyone.sorted { $0.hosting && !$1.hosting }
+            HStack(spacing: 12) {
+                Image(systemName: play.inSession ? "person.2.fill" : "wifi")
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                VStack(alignment: .leading, spacing: 2) {
+                    if play.inSession {
+                        Text(play.sessionName ?? "Play Together").font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text(play.members.map(\.name).joined(separator: ", ")).font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    } else if let peer = peers.first {
+                        Text(peer.game.map { "\(peer.name) is playing \($0)" } ?? "\(peer.name) is in Helix")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                        Text([peer.hosting ? "Hosting · \(peer.joined) of \(max(2, peer.players))" : nil,
+                              peers.count > 1 ? "\(peers.count - 1) more nearby" : nil].compactMap { $0 }.joined(separator: " · ").ifEmpty("Nearby"))
+                            .font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    }
+                }
+                if !play.inSession, let peer = peers.first, peer.hosting, peer.compatible {
+                    Button("Join") { onJoin(peer) }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Helix.ink)
+                        .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
+                        .buttonStyle(HelixPressStyle())
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(maxWidth: 380, alignment: .leading)
+            .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.1)))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onOpen)
+        }
+    }
+}
+
+private extension String {
+    func ifEmpty(_ other: String) -> String { isEmpty ? other : self }
 }

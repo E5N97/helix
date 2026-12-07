@@ -351,6 +351,16 @@ struct HelixHomeView : View, LCAppModelDelegate {
                 } else {
                     helixPortrait
                 }
+                if landscape && !filteredApps.isEmpty && detailApp == nil {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            HelixPlayPill(onJoin: { joinPlayTogether($0) }, onOpen: { sharedModel.panel = .playTogether })
+                            Spacer()
+                        }
+                    }
+                    .padding(.leading, 20).padding(.bottom, 18)
+                }
                 if !landscape || detailApp != nil {
                     VStack {
                         Spacer()

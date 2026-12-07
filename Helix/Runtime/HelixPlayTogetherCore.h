@@ -116,6 +116,11 @@ typedef NS_ENUM(NSInteger, HelixPlayState) {
 /// Called as a game launched from Helix starts: shows this device as playing it, and hosts or joins when the
 /// player chose Host Play Together or Join in Helix (HelixPlayLaunchKey).
 FOUNDATION_EXPORT void HelixPlayTogetherGameWillStart(NSString *app);
+/// The Play Together log (Settings → Play Together → Share log). Also goes to the system log.
+FOUNDATION_EXPORT void HelixPlayTogetherLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+FOUNDATION_EXPORT NSString *HelixPlayTogetherLogText(void);
+FOUNDATION_EXPORT void HelixPlayTogetherClearLog(void);
+
 /// True when this game was opened to host or join, so the Helix bar shows even if it's off for the game.
 FOUNDATION_EXPORT BOOL HelixPlayTogetherLaunchedForSession(void);
 
