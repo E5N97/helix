@@ -55,6 +55,7 @@ typedef enum {
     HelixPlayEndedLeft = 0,        // this player left
     HelixPlayEndedHostLeft = 1,    // the host ended the session
     HelixPlayEndedLostConnection = 2,
+    HelixPlayEndedNotJoined = 3,   // this player never got in: the host declined, was full or couldn't be reached
 } HelixPlayEndReason;
 
 typedef struct {
@@ -67,7 +68,7 @@ typedef struct {
     void (*receivedControl)(int fromPlayer, const void *bytes, size_t length, void *context);
     /// Bytes another player sent on the data channel (fast, may be lost or arrive out of order).
     void (*receivedData)(int fromPlayer, const void *bytes, size_t length, void *context);
-    /// The session is over.
+    /// The session is over, or (HelixPlayEndedNotJoined) joining it failed.
     void (*ended)(HelixPlayEndReason reason, void *context);
 } HelixPlayCallbacks;
 

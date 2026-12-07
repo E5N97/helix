@@ -736,8 +736,10 @@ static BOOL HPTLooksTailscale(NSString *address) {
         _hostGame = nil; _hostBundle = nil; _hostMode = nil;
         [self tell:link.endedBecause ?: (wasIn ? [NSString stringWithFormat:@"Lost the connection to %@", link.label ?: @"the host"]
                                               : [NSString stringWithFormat:@"Couldn't reach %@", link.label ?: @"them"])];
-        if (wasIn && HPTRegistered && HPTCallbacks.ended)
-            HPTCallbacks.ended([link.endedBecause hasSuffix:@"ended the session"] ? HelixPlayEndedHostLeft : HelixPlayEndedLostConnection, HPTCallbackContext);
+        if (HPTRegistered && HPTCallbacks.ended)
+            HPTCallbacks.ended(!wasIn ? HelixPlayEndedNotJoined
+                               : [link.endedBecause hasSuffix:@"ended the session"] ? HelixPlayEndedHostLeft : HelixPlayEndedLostConnection,
+                               HPTCallbackContext);
         [self advertise];
         [self publish];
     }
