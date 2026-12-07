@@ -196,6 +196,7 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 @property (nonatomic, copy) NSString *endedBecause;     // set when the other side said why it's closing
 @property (nonatomic) NSInteger player;                 // -1 until accepted
 @property (nonatomic) uint32_t token;
+@property (nonatomic) double rtt;                     // data channel round trip in ms, smoothed; 0 until measured
 @property (nonatomic) BOOL closed, udpReady, ready;
 @end
 @implementation HPTLink
@@ -677,6 +678,7 @@ static NSString *HPTTailscaleAddress(void) {
 
 - (void)tick {
     _ticks++;
+    [self measureRoundTrips];
     // Every 30 seconds outside a session: look again, so a missed or stale Bonjour result fixes itself.
     if (_ticks % 6 == 0 && _role == HPTRoleNone) [self restartDiscovery:@"every 30 seconds"];
     if (_sentData || _gotData || _sentControl || _gotControl) {
@@ -1131,7 +1133,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         if (link.closed) return;
         uint8_t kind; uint32_t token; NSData *payload;
         if (content && HPTDatagram((NSData *)content, &kind, &token, &payload) && token == link.token) {
-            if (kind == HPTDatagramHelloAck) link.udpReady = YES;
+            if (kind == HPTDatagramHelloAck) { if (!link.udpReady) { link.udpReady = YES; [self measureRoundTrips]; } }
             else [self datagram:kind payload:payload link:link];
         }
         if (!error) [self receiveGuestDatagrams:link];
@@ -1166,7 +1168,11 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
     NSDictionary *m = [NSJSONSerialization JSONObjectWithData:payload options:0 error:nil];
     if (![m isKindOfClass:NSDictionary.class]) return;
     if (kind == HPTDatagramPing) [self sendDatagram:link kind:HPTDatagramPong payload:payload];
-    else if (kind == HPTDatagramPong) [self gotPong:HPTString(m[@"id"]) datagram:YES];
+    else if (kind == HPTDatagramPong) {
+        NSString *pingID = HPTString(m[@"id"]);
+        if ([pingID hasPrefix:@"rtt-"]) [self gotRoundTrip:pingID link:link];
+        else [self gotPong:pingID datagram:YES];
+    }
 }
 
 // MARK: Pings
@@ -1186,6 +1192,38 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         }
         [self publish];
     });
+}
+
+/// Quiet data-channel pings to every other player, for HelixPlayRoundTrip. Nothing is shown or logged.
+- (void)measureRoundTrips {
+    NSArray *targets = _role == HPTRoleGuest ? (_hostLink ? @[_hostLink] : @[])
+                     : _role == HPTRoleHost ? [_links filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"player > 0"]] : @[];
+    for (HPTLink *link in targets) {
+        if (!link.udpReady || link.closed) continue;
+        NSString *pingID = [@"rtt-" stringByAppendingString:NSUUID.UUID.UUIDString];
+        _pings[pingID] = @(CACurrentMediaTime());
+        NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"id": pingID} options:0 error:nil];
+        [self sendDatagram:link kind:HPTDatagramPing payload:json];
+    }
+    // Lost pings never come back: forget ones older than 10 seconds.
+    double now = CACurrentMediaTime();
+    for (NSString *pingID in _pings.allKeys) if (now - _pings[pingID].doubleValue > 10) [_pings removeObjectForKey:pingID];
+}
+
+- (void)gotRoundTrip:(NSString *)pingID link:(HPTLink *)link {
+    NSNumber *sent = _pings[pingID];
+    if (!sent) return;
+    [_pings removeObjectForKey:pingID];
+    double ms = (CACurrentMediaTime() - sent.doubleValue) * 1000;
+    link.rtt = link.rtt > 0 ? link.rtt * 0.7 + ms * 0.3 : ms;
+}
+
+- (int)roundTripTo:(NSInteger)player {
+    HPTLink *link = nil;
+    if (_role == HPTRoleGuest) link = player == 0 ? _hostLink : nil;
+    else if (_role == HPTRoleHost) for (HPTLink *l in _links) if (l.player == player && player > 0) link = l;
+    if (!link || link.closed || link.rtt <= 0) return -1;
+    return (int)lround(link.rtt);
 }
 
 - (void)gotPong:(NSString *)pingID datagram:(BOOL)datagram {
@@ -1387,6 +1425,12 @@ void HelixPlayRegister(const HelixPlayCallbacks *callbacks, void *context) {
 static void HPTOnQueue(dispatch_block_t block) {
     if (dispatch_get_specific(HPTQueueKey) == HPTQueueKey) block();
     else dispatch_sync([HelixPlayTogether.shared queue], block);
+}
+
+int HelixPlayRoundTrip(int player) {
+    __block int ms = -1;
+    HPTOnQueue(^{ ms = [HelixPlayTogether.shared roundTripTo:player]; });
+    return ms;
 }
 
 int HelixPlayCurrentPlayer(void) {

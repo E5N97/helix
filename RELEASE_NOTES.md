@@ -22,7 +22,8 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
   - **Log:** Settings → Play Together → **Share log** (or Copy log) sends what Play Together saw and did, to help find
     problems.
 - **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's
-  Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. Streaming games
+  Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. `HelixPlayRoundTrip` gives
+  the data channel's round trip, so a game can pick a starting quality. Streaming games
   (players join without the game) are planned; their functions are placeholders for now.
 
 ### Changed

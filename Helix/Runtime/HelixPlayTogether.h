@@ -92,6 +92,12 @@ HELIX_PLAY_EXPORT void HelixPlayRegister(const HelixPlayCallbacks *callbacks, vo
 /// This player's number in the session, or -1 when not in one.
 HELIX_PLAY_EXPORT int HelixPlayCurrentPlayer(void);
 
+/// The data channel's round trip to `player` in ms (a guest asks about player 0, the host), or -1 when it isn't
+/// known yet. Helix measures it quietly every 5 seconds during a session, and the first value arrives about
+/// 5 seconds after the player joins. Added in Helix's Play Together API 2: look it up with dlsym, and treat a
+/// missing symbol as "unknown".
+HELIX_PLAY_EXPORT int HelixPlayRoundTrip(int player);
+
 /// Sends on the control channel. Returns 0 when queued, -1 when not in a session or the player is unknown.
 /// At most 1 MB per message.
 HELIX_PLAY_EXPORT int HelixPlaySendControl(int toPlayer, const void *bytes, size_t length);
