@@ -521,11 +521,14 @@ static void helixBarShowReturnSheet(void) {
     if (window) {
         helixBarAddTarget(helixSheetTargets, quit, ^{
             helixBarCloseSheet();
-            helixBarTellWindow("com.E5N97.helix.window.close");
-            // In an iPadOS window (not a Helix one) nothing closes it from outside: quit, which closes the window,
-            // and leaves any Play Together session. In a Helix window Helix has already ended it by then.
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                [HelixPlayTogether.shared stop];
+            // Leave any Play Together session first, so the others hear at once; then Helix stops the game and
+            // closes its window (a Helix window or its own iPadOS one). Quit anyway if that hasn't happened in 3 s.
+            BOOL inSession = HelixPlayTogether.enabled && HelixPlayTogether.shared.state != HelixPlayStateIdle;
+            if (inSession) [HelixPlayTogether.shared stop];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((inSession ? 0.3 : 0) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                helixBarTellWindow("com.E5N97.helix.window.close");
+            });
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                 exit(0);
             });
         });

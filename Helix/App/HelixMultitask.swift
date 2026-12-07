@@ -50,11 +50,17 @@ import notify
             notify_get_state(token, &pid)
             let gamePid = Int32(truncatingIfNeeded: pid)
             if let window = self?.windows.first(where: { $0.gamePid == gamePid }) { window.close(); return }
-            // In its own iPadOS window: the game quits itself. Close that window and come back to Helix, rather
-            // than leaving a "terminated" window in front (or the Home Screen, when Helix's window wasn't open).
-            Self.showHelixScene(besides: gamePid)
-            if let scene = Self.gameScene(pid: gamePid) {
-                UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
+            // In its own iPadOS window: stop it the way LiveContainer's own Close does (so the window lets go of the
+            // game's container, and opening the game again starts it fresh), then close that window and come back to
+            // Helix, rather than leaving a "terminated" window in front or the Home Screen.
+            guard let (scene, game) = Self.gameScene(pid: gamePid) else { Self.showHelixScene(besides: gamePid); return }
+            game.terminate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                game.appTerminationCleanUp()   // runs once; usually already has, as the game exits
+                Self.showHelixScene(besides: gamePid)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
+                }
             }
         }
     }
@@ -65,25 +71,28 @@ import notify
     static func showHelixScene(besides pid: Int32) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         // Helix's own window is the one not showing a game (LiveContainer's AppSceneViewController).
-        let helix = scenes.first { $0.session.role == .windowApplication && gamePids(in: $0).isEmpty }
+        let helix = scenes.first { $0.session.role == .windowApplication && games(in: $0).isEmpty }
         UIApplication.shared.requestSceneSessionActivation(helix?.session, userActivity: nil, options: nil, errorHandler: nil)
     }
 
     /// The iPadOS window showing the game with this pid.
-    static func gameScene(pid: Int32) -> UIWindowScene? {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { gamePids(in: $0).contains(pid) }
+    static func gameScene(pid: Int32) -> (UIWindowScene, AppSceneViewController)? {
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            if let game = games(in: scene).first(where: { $0.pid == pid }) { return (scene, game) }
+        }
+        return nil
     }
 
-    /// Games shown in a scene's windows, by pid.
-    private static func gamePids(in scene: UIWindowScene) -> [Int32] {
-        var pids: [Int32] = []
+    /// Games shown in a scene's windows.
+    private static func games(in scene: UIWindowScene) -> [AppSceneViewController] {
+        var found: [AppSceneViewController] = []
         func walk(_ vc: UIViewController) {
-            if let game = vc as? AppSceneViewController, game.pid > 0 { pids.append(game.pid) }
+            if let game = vc as? AppSceneViewController { found.append(game) }
             vc.children.forEach(walk)
             if let presented = vc.presentedViewController { walk(presented) }
         }
         for window in scene.windows { if let root = window.rootViewController { walk(root) } }
-        return pids
+        return found
     }
 
     /// Opens the game picked for launch ("selected" / "selectedContainer") in a Helix window.
