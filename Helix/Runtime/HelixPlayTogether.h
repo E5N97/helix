@@ -10,9 +10,15 @@
 //
 //      <key>HelixPlayTogether</key>
 //      <dict>
-//          <key>mode</key>    <string>lockstep</string>   <!-- or "stream" -->
+//          <key>mode</key>    <string>game</string>       <!-- "game", "lockstep" or "stream" -->
 //          <key>players</key> <integer>2</integer>        <!-- 2 to 4 -->
 //      </dict>
+//
+//  Modes:
+//      game      The game does its own syncing or streaming over Helix's channels. Every player needs the
+//                game; Helix opens it on the guest's side when they join.
+//      lockstep  The same as "game" for Helix, for games that run in lockstep (send inputs, same frames).
+//      stream    Helix streams the host's game to guests who don't have it (not built yet).
 //
 //  These functions live in Helix (LiveContainerShared), so a game finds them at run time:
 //
@@ -35,7 +41,7 @@ extern "C" {
 #define HELIX_PLAY_EXPORT __attribute__((visibility("default")))
 
 /// Version of this API. Bumped when a function or callback changes.
-#define HELIX_PLAY_API_VERSION 1
+#define HELIX_PLAY_API_VERSION 2
 
 /// Send to every other player.
 #define HELIX_PLAY_EVERYONE (-1)
@@ -67,6 +73,16 @@ typedef struct {
 
 /// The API version Helix provides (HELIX_PLAY_API_VERSION), or 0 when Play Together is switched off in Helix.
 HELIX_PLAY_EXPORT int HelixPlayAvailable(void);
+
+/// Why the game was opened (API version 2). Known as soon as the game starts, before any callback, so a guest
+/// can skip booting the game (to show a stream instead, for example).
+typedef enum {
+    HelixPlayLaunchNone = 0,   // opened normally
+    HelixPlayLaunchHost = 1,   // opened to host (Host Play Together)
+    HelixPlayLaunchJoin = 2,   // opened to join another player; `started` follows once the host accepts
+} HelixPlayLaunch;
+
+HELIX_PLAY_EXPORT HelixPlayLaunch HelixPlayLaunchIntent(void);
 
 /// Registers the game's callbacks. Call once, early. If a session is already up (the game was launched
 /// hosting or joining), `started` is called straight away.

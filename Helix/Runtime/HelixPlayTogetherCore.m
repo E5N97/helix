@@ -804,7 +804,7 @@ static BOOL HPTLooksTailscale(NSString *address) {
     NSDictionary *reject = nil;
     if (_role != HPTRoleHost) reject = @{@"t": @"reject", @"why": @"not-hosting"};
     else if (HPTString(m[@"p"]).integerValue != HelixPlayProtocol) reject = @{@"t": @"reject", @"why": @"version", @"v": HelixPlayTogether.helixVersion};
-    else if ([_hostMode isEqualToString:@"lockstep"] && _hostBundle.length && ![HPTString(m[@"b"]) isEqualToString:_hostBundle])
+    else if (([_hostMode isEqualToString:@"lockstep"] || [_hostMode isEqualToString:@"game"]) && _hostBundle.length && ![HPTString(m[@"b"]) isEqualToString:_hostBundle])
         reject = @{@"t": @"reject", @"why": @"game", @"g": _hostGame ?: @""};
     else if ((NSInteger)_memberList.count >= MAX(2, _hostPlayers)) reject = @{@"t": @"reject", @"why": @"full"};
     if (reject) {
@@ -1191,6 +1191,13 @@ void HelixPlayTogetherGameWillStart(NSString *app) {
 BOOL HelixPlayTogetherLaunchedForSession(void) { return HPTLaunchIntent != nil; }
 
 // MARK: - The C API for games
+
+HelixPlayLaunch HelixPlayLaunchIntent(void) {
+    NSString *action = HPTString(HPTLaunchIntent[@"action"]);
+    if ([action isEqualToString:@"host"]) return HelixPlayLaunchHost;
+    if ([action isEqualToString:@"join"]) return HelixPlayLaunchJoin;
+    return HelixPlayLaunchNone;
+}
 
 int HelixPlayAvailable(void) { return HelixPlayTogether.enabled ? HELIX_PLAY_API_VERSION : 0; }
 

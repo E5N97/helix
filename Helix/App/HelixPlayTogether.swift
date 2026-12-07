@@ -12,7 +12,7 @@ import Observation
 
 /// What a game declares in its Info.plist (HelixPlayTogether: { mode, players }).
 struct HelixPlaySupport {
-    let mode: String        // "lockstep" or "stream"
+    let mode: String        // "game", "lockstep" or "stream"
     let players: Int
 
     var summary: String { "\(players) players" + (mode == "stream" ? " · others join without the game" : "") }
@@ -21,7 +21,8 @@ struct HelixPlaySupport {
 extension HelixGame {
     var playTogether: HelixPlaySupport? {
         guard let declared = engine.appInfo.info()?["HelixPlayTogether"] as? [String: Any] else { return nil }
-        let mode = (declared["mode"] as? String) == "stream" ? "stream" : "lockstep"
+        let declaredMode = declared["mode"] as? String
+        let mode = ["game", "stream"].contains(declaredMode ?? "") ? declaredMode! : "lockstep"
         let players = min(4, max(2, (declared["players"] as? Int) ?? 2))
         return HelixPlaySupport(mode: mode, players: players)
     }
@@ -132,7 +133,7 @@ enum HelixPlayJoin {
     case needsGame(String)             // a lockstep game that isn't installed here
 
     static func plan(_ peer: HelixPlayPeer, games: [HelixGame]) -> HelixPlayJoin {
-        guard peer.mode == "lockstep" else {
+        guard peer.mode == "lockstep" || peer.mode == "game" else {
             // Stream games and test sessions: join from Helix.
             return .inHelix
         }
