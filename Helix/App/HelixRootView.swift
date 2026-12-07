@@ -248,6 +248,7 @@ struct HelixRootView: View {
             }
         } else {
             shouldToggleMainWindowOpen = true
+            HelixWindows.mainScene = sceneDelegate.window?.windowScene
         }
         DataManager.shared.model.mainWindowOpened = true
     }

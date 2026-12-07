@@ -30,6 +30,9 @@ import notify
     private var hostWindow: HelixWindowHost?
     private var dockHost: UIHostingController<HelixDockView>?
 
+    /// The window Helix's Library is showing in (set by HelixRootView).
+    static weak var mainScene: UIWindowScene?
+
     private var homeToken: Int32 = 0
     private var closeToken: Int32 = 0
 
@@ -50,18 +53,19 @@ import notify
             notify_get_state(token, &pid)
             let gamePid = Int32(truncatingIfNeeded: pid)
             if let window = self?.windows.first(where: { $0.gamePid == gamePid }) { window.close(); return }
-            // In its own iPadOS window: stop it the way LiveContainer's own Close does (so the window lets go of the
-            // game's container, and opening the game again starts it fresh), then close that window and come back to
-            // Helix, rather than leaving a "terminated" window in front or the Home Screen.
+            // In its own iPadOS window: close the window first. LiveContainer's window stops its game when its scene
+            // goes away (the same as closing it from the window's own controls), so no "terminated" screen is left
+            // in front. Stopping the game first showed that screen, and then Helix could mistake it for its own window.
             guard let (scene, game) = Self.gameScene(pid: gamePid) else { Self.showHelixScene(besides: gamePid); return }
-            HelixPlayTogetherLogLine("Close: stopping the game in its iPad window (pid \(gamePid))")
-            game.terminate()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                game.appTerminationCleanUp()   // runs once; usually already has, as the game exits
-                Self.showHelixScene(besides: gamePid)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
-                }
+            HelixPlayTogetherLogLine("Close: closing the game's iPad window (pid \(gamePid))")
+            Self.showHelixScene(besides: gamePid, excluding: scene)
+            UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil) { error in
+                HelixPlayTogetherLogLine("Close: the window didn't close (\(error.localizedDescription)); stopping the game")
+                game.terminate()
+            }
+            // If the game is somehow still running, stop it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                if game.isAppRunning { HelixPlayTogetherLogLine("Close: game still running, stopping it"); game.terminate() }
             }
         }
     }
@@ -69,10 +73,17 @@ import notify
     /// A game in its own iPadOS window asked to minimise: bring Helix's Library window to the front instead
     /// (the game keeps running in its window). Its window's title ends in " - <pid>".
     /// When Helix's own window isn't open any more, a new one is opened.
-    static func showHelixScene(besides pid: Int32) {
+    static func showHelixScene(besides pid: Int32, excluding gameScene: UIWindowScene? = nil) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        // Helix's own window is the one not showing a game (LiveContainer's AppSceneViewController).
-        let helix = scenes.first { $0.session.role == .windowApplication && games(in: $0).isEmpty }
+        // Helix's own window: the one Helix's Library opened in, while it's still there. Otherwise one that isn't a
+        // game's window (no game in it, and not titled "<game> - <pid>", which a game's window keeps even after its
+        // game has stopped). With none, a new Helix window opens.
+        let isGameWindow: (UIWindowScene) -> Bool = { scene in
+            scene === gameScene || !games(in: scene).isEmpty
+                || (scene.title ?? "").range(of: #" - \d+$"#, options: .regularExpression) != nil
+        }
+        let helix = mainScene.flatMap { scenes.contains($0) && !isGameWindow($0) ? $0 : nil }
+            ?? scenes.first { $0.session.role == .windowApplication && !isGameWindow($0) }
         UIApplication.shared.requestSceneSessionActivation(helix?.session, userActivity: nil, options: nil, errorHandler: nil)
     }
 
