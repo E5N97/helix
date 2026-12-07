@@ -118,22 +118,22 @@
       },
       "versions": [
         {
-          "version": "2.0.18",
-          "date": "2026-12-05T01:26:19Z",
-          "localizedDescription": "The right certificate, every time, and clearer JIT errors.\n\nFixed\n\n• Helix keeps the certificate from the SideStore that installed it. If you have both SideStore and LiveContainer+SideStore, or SideStore has made a new certificate since you imported yours, Helix now notices, fetches the right one, and won't swap a working certificate for a wrong one. If it can't, Setup and health says exactly why: out of date, or from a different SideStore or Apple ID.\n• The certificate check works with SideStore's certificates on iOS 27. Helix compared them with Apple's reader, which can't open the format SideStore saves them in, so it could never tell a stale certificate from a good one.\n• Setup reports showed the app group permission as missing even when Helix had it.\n\nImproved\n\n• JIT Test connection says what went wrong. When the connection breaks (for example \"Broken pipe\"), Helix now checks each step and tells you which one your phone refused: it can't be reached, it doesn't accept your pairing file, Developer Mode is off, or it refused the developer service. Each comes with the fix.\n• Install from URL accepts pasted helix:// and livecontainer:// install links.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.18/Helix.ipa",
-          "size": 15137056,
-          "md5": "f8222804ee33b0ad1b2d4e013229fee3",
-          "sha256": "cc1fc37d9da4a759196e33d23ab4cc30e20c291bfa6784c0c71e4d98eb0be0c5",
+          "version": "2.0.19",
+          "date": "2026-12-07T00:51:23Z",
+          "localizedDescription": "The Helix bar: quick controls inside every game.\n\nAdded\n\n• The Helix bar. A glass bar on the right edge of the screen in every game you open from Helix. It starts folded as a small Helix tab; tap it to open the bar:\n• Frame rate overlay: tap to turn it on or off. Hold it to choose which corner the overlay sits in.\n• Re-enable JIT: for games opened with built-in JIT, the same as holding L3 + R3 or pressing Cmd+J.\n• Keep screen awake, Sound (mute and unmute) and Screenshot (saved to Photos).\n• Home: returns to Helix. In a Helix window, choose Minimise to keep the game running in the dock, or Close.\n• The up/down button stacks the buttons into two rows.\n• Hold the Helix logo and drag to move the bar up or down the edge.\n\nSwitch it off for a game on its card, under While playing → Helix bar. Choose its buttons and how it behaves in Settings → In game → Customise Helix bar.\n\nChanged\n\n• The performance overlay is one setting for every game, in Settings → In game, with its customise menu. It was on each game's card before. If you'd switched it on for any game, it starts on.\n\nFixed\n\n• JIT Test connection no longer asks for a \"Lockdown\" pairing file: idevice_pair's normal pairing file works.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.19/Helix.ipa",
+          "size": 15167764,
+          "md5": "966e8cb3ec3761d1e110645e917d6745",
+          "sha256": "6e4d01b77bbce04b93b9773d0652681cf6b2924c2bcb130c62059eca7232fc70",
           "minOSVersion": "27.0",
-          "buildVersion": "1093"
+          "buildVersion": "1096"
         }
       ],
-      "version": "2.0.18",
-      "versionDescription": "The right certificate, every time, and clearer JIT errors.\n\nFixed\n\n• Helix keeps the certificate from the SideStore that installed it. If you have both SideStore and LiveContainer+SideStore, or SideStore has made a new certificate since you imported yours, Helix now notices, fetches the right one, and won't swap a working certificate for a wrong one. If it can't, Setup and health says exactly why: out of date, or from a different SideStore or Apple ID.\n• The certificate check works with SideStore's certificates on iOS 27. Helix compared them with Apple's reader, which can't open the format SideStore saves them in, so it could never tell a stale certificate from a good one.\n• Setup reports showed the app group permission as missing even when Helix had it.\n\nImproved\n\n• JIT Test connection says what went wrong. When the connection breaks (for example \"Broken pipe\"), Helix now checks each step and tells you which one your phone refused: it can't be reached, it doesn't accept your pairing file, Developer Mode is off, or it refused the developer service. Each comes with the fix.\n• Install from URL accepts pasted helix:// and livecontainer:// install links.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.18/Helix.ipa",
-      "size": 15137056,
-      "versionDate": "2026-12-05T01:26:19Z"
+      "version": "2.0.19",
+      "versionDescription": "The Helix bar: quick controls inside every game.\n\nAdded\n\n• The Helix bar. A glass bar on the right edge of the screen in every game you open from Helix. It starts folded as a small Helix tab; tap it to open the bar:\n• Frame rate overlay: tap to turn it on or off. Hold it to choose which corner the overlay sits in.\n• Re-enable JIT: for games opened with built-in JIT, the same as holding L3 + R3 or pressing Cmd+J.\n• Keep screen awake, Sound (mute and unmute) and Screenshot (saved to Photos).\n• Home: returns to Helix. In a Helix window, choose Minimise to keep the game running in the dock, or Close.\n• The up/down button stacks the buttons into two rows.\n• Hold the Helix logo and drag to move the bar up or down the edge.\n\nSwitch it off for a game on its card, under While playing → Helix bar. Choose its buttons and how it behaves in Settings → In game → Customise Helix bar.\n\nChanged\n\n• The performance overlay is one setting for every game, in Settings → In game, with its customise menu. It was on each game's card before. If you'd switched it on for any game, it starts on.\n\nFixed\n\n• JIT Test connection no longer asks for a \"Lockdown\" pairing file: idevice_pair's normal pairing file works.\n\nUpdating\n\nInstall Helix.ipa over the old one in SideStore (My Apps → +) and choose Keep App Extensions (Use Main Profile). Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up there.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v2.0.19/Helix.ipa",
+      "size": 15167764,
+      "versionDate": "2026-12-07T00:51:23Z"
     }
   ],
   "news": [
