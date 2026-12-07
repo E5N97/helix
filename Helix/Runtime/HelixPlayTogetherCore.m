@@ -22,6 +22,9 @@
 #import "HelixPlayTogetherCore.h"
 #import "HelixPlayTogether.h"
 #import "../../LiveContainer/utils.h"
+#import "../../LiveContainer/LCSharedUtils.h"
+#include <fcntl.h>
+#include <unistd.h>
 #import <Network/Network.h>
 #import <UIKit/UIKit.h>
 #include <ifaddrs.h>
@@ -67,8 +70,9 @@ static void HPTSetPref(NSString *key, id value) {
 // MARK: - Log
 
 /// A running log the player can share from Settings → Play Together (they're often away from a Mac).
-/// Kept in Helix's own settings so it survives the switch between Helix and a game.
-static NSString *const HPTLogKey = @"helix.ptlog";   // outside helix.playTogether. so it isn't mirrored
+/// One file in the app group that every process appends to (Helix, a full-screen game, and a game in a window's
+/// helper process), so the game's lines are in the log Helix shares.
+static NSString *const HPTLogKey = @"helix.ptlog";   // the old place (Helix's settings), cleared with the log
 static NSString *HPTLogWhere = @"Helix";
 
 static dispatch_queue_t HPTLogQueue(void) {
@@ -78,13 +82,17 @@ static dispatch_queue_t HPTLogQueue(void) {
     return q;
 }
 
-static NSMutableArray<NSString *> *HPTLogLines(void) {
-    static NSMutableArray *lines;
-    if (!lines) {
-        NSArray *saved = [HPTMine() objectForKey:HPTLogKey];
-        lines = [saved isKindOfClass:NSArray.class] ? [saved mutableCopy] : [NSMutableArray array];
-    }
-    return lines;
+static NSString *HPTLogPath(void) {
+    static NSString *path;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSURL *group = LCSharedUtils.appGroupPath;
+        NSURL *dir = group ? [group URLByAppendingPathComponent:@"Library/Caches" isDirectory:YES]
+                           : [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+        [NSFileManager.defaultManager createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:nil];
+        path = [dir URLByAppendingPathComponent:@"Helix Play Together.log"].path;
+    });
+    return path;
 }
 
 void HelixPlayTogetherLog(NSString *format, ...) {
@@ -98,28 +106,41 @@ void HelixPlayTogetherLog(NSString *format, ...) {
     dispatch_once(&once, ^{ clock = [NSDateFormatter new]; clock.dateFormat = @"MM-dd HH:mm:ss.SSS"; });
     NSDate *now = NSDate.date;
     dispatch_async(HPTLogQueue(), ^{
-        static BOOL saving;
-        NSMutableArray *lines = HPTLogLines();
-        [lines addObject:[NSString stringWithFormat:@"%@ [%@] %@", [clock stringFromDate:now], HPTLogWhere, text]];
-        if (lines.count > 800) [lines removeObjectsInRange:NSMakeRange(0, lines.count - 800)];
-        if (saving) return;
-        saving = YES;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), HPTLogQueue(), ^{
-            saving = NO;
-            [HPTMine() setObject:[HPTLogLines() copy] forKey:HPTLogKey];
-        });
+        NSString *line = [NSString stringWithFormat:@"%@ [%@] %@\n", [clock stringFromDate:now], HPTLogWhere, text];
+        NSData *bytes = [line dataUsingEncoding:NSUTF8StringEncoding];
+        // O_APPEND: whole small lines land intact even when two processes write at once.
+        int fd = open(HPTLogPath().fileSystemRepresentation, O_WRONLY | O_APPEND | O_CREAT, 0644);
+        if (fd < 0) return;
+        write(fd, bytes.bytes, bytes.length);
+        off_t size = lseek(fd, 0, SEEK_END);
+        close(fd);
+        // Keep it to about the last 200 KB.
+        if (size > 400 * 1024) {
+            NSData *all = [NSData dataWithContentsOfFile:HPTLogPath()];
+            if (all.length > 200 * 1024) {
+                NSData *tail = [all subdataWithRange:NSMakeRange(all.length - 200 * 1024, 200 * 1024)];
+                NSRange nl = [tail rangeOfData:[@"\n" dataUsingEncoding:NSUTF8StringEncoding] options:0 range:NSMakeRange(0, tail.length)];
+                if (nl.location != NSNotFound) tail = [tail subdataWithRange:NSMakeRange(nl.location + 1, tail.length - nl.location - 1)];
+                [tail writeToFile:HPTLogPath() atomically:YES];
+            }
+        }
     });
 }
 
+void HelixPlayTogetherLogLine(NSString *line) { HelixPlayTogetherLog(@"%@", line); }
+
 NSString *HelixPlayTogetherLogText(void) {
     __block NSString *text;
-    dispatch_sync(HPTLogQueue(), ^{ text = [HPTLogLines() componentsJoinedByString:@"\n"]; });
+    dispatch_sync(HPTLogQueue(), ^{
+        text = [NSString stringWithContentsOfFile:HPTLogPath() encoding:NSUTF8StringEncoding error:nil] ?: @"";
+        text = [text stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet];
+    });
     return text;
 }
 
 void HelixPlayTogetherClearLog(void) {
     dispatch_sync(HPTLogQueue(), ^{
-        [HPTLogLines() removeAllObjects];
+        [NSFileManager.defaultManager removeItemAtPath:HPTLogPath() error:nil];
         [HPTMine() removeObjectForKey:HPTLogKey];
     });
 }
@@ -200,7 +221,8 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 @property (nonatomic) NSInteger player;                 // -1 until accepted
 @property (nonatomic) uint32_t token;
 @property (nonatomic) double lastHeard;                // CACurrentMediaTime of the last thing received
-@property (nonatomic) double rtt;                     // data channel round trip in ms, smoothed; 0 until measured
+@property (nonatomic) double rtt;                     // data channel round trip in ms: the best of the last 5; 0 until measured
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *rttSamples;
 @property (nonatomic) BOOL closed, udpReady, ready;
 @end
 @implementation HPTLink
@@ -704,7 +726,10 @@ static NSString *HPTTailscaleAddress(void) {
 
 - (void)tick {
     _ticks++;
+    // Once a second in a session (the timer ticks every 5).
     [self measureRoundTrips];
+    if (_role != HPTRoleNone) for (int i = 1; i < 5; i++)
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)i * NSEC_PER_SEC), _q, ^{ [self measureRoundTrips]; });
     [self dropSilentLinks];
     [self tryPendingJoin];
     // Every 30 seconds outside a session: look again, so a missed or stale Bonjour result fixes itself.
@@ -1277,7 +1302,11 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
     if (!sent) return;
     [_pings removeObjectForKey:pingID];
     double ms = (CACurrentMediaTime() - sent.doubleValue) * 1000;
-    link.rtt = link.rtt > 0 ? link.rtt * 0.7 + ms * 0.3 : ms;
+    // The best recent sample is the network's own delay; the others include time queued behind a busy stream.
+    if (!link.rttSamples) link.rttSamples = [NSMutableArray array];
+    [link.rttSamples addObject:@(ms)];
+    if (link.rttSamples.count > 5) [link.rttSamples removeObjectAtIndex:0];
+    link.rtt = [[link.rttSamples valueForKeyPath:@"@min.doubleValue"] doubleValue];
 }
 
 - (int)overlayPing {

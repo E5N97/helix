@@ -128,6 +128,8 @@ typedef NS_ENUM(NSInteger, HelixPlayState) {
 FOUNDATION_EXPORT void HelixPlayTogetherGameWillStart(NSString *app);
 /// The Play Together log (Settings → Play Together → Share log). Also goes to the system log.
 FOUNDATION_EXPORT void HelixPlayTogetherLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+/// The same, for Swift (which can't call a variadic C function).
+FOUNDATION_EXPORT void HelixPlayTogetherLogLine(NSString *line);
 FOUNDATION_EXPORT NSString *HelixPlayTogetherLogText(void);
 FOUNDATION_EXPORT void HelixPlayTogetherClearLog(void);
 

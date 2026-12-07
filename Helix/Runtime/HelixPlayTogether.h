@@ -93,7 +93,7 @@ HELIX_PLAY_EXPORT void HelixPlayRegister(const HelixPlayCallbacks *callbacks, vo
 HELIX_PLAY_EXPORT int HelixPlayCurrentPlayer(void);
 
 /// The data channel's round trip to `player` in ms (a guest asks about player 0, the host), or -1 when it isn't
-/// known yet. Helix measures it quietly every 5 seconds during a session, and the first value arrives about
+/// known yet. Helix measures it quietly every second during a session (the best of the last 5), and the first value can take up to
 /// 5 seconds after the player joins. Added in Helix's Play Together API 2: look it up with dlsym, and treat a
 /// missing symbol as "unknown".
 HELIX_PLAY_EXPORT int HelixPlayRoundTrip(int player);

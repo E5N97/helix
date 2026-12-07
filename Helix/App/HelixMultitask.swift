@@ -54,6 +54,7 @@ import notify
             // game's container, and opening the game again starts it fresh), then close that window and come back to
             // Helix, rather than leaving a "terminated" window in front or the Home Screen.
             guard let (scene, game) = Self.gameScene(pid: gamePid) else { Self.showHelixScene(besides: gamePid); return }
+            HelixPlayTogetherLogLine("Close: stopping the game in its iPad window (pid \(gamePid))")
             game.terminate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 game.appTerminationCleanUp()   // runs once; usually already has, as the game exits
@@ -77,21 +78,37 @@ import notify
 
     /// The iPadOS window showing the game with this pid.
     static func gameScene(pid: Int32) -> (UIWindowScene, AppSceneViewController)? {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes {
             if let game = games(in: scene).first(where: { $0.pid == pid }) { return (scene, game) }
         }
+        // The window's title is "<game> - <pid>" (LiveContainer's MultitaskAppWindow).
+        for scene in scenes where (scene.title ?? "").hasSuffix(" - \(pid)") {
+            if let game = games(in: scene).first { return (scene, game) }
+        }
+        HelixPlayTogetherLogLine("Close: no iPad window found for the game (pid \(pid), \(scenes.count) windows)")
         return nil
     }
 
-    /// Games shown in a scene's windows.
+    /// Games shown in a scene's windows: found through view controllers and, since SwiftUI doesn't always make a
+    /// representable's controller a child, through the views' responders too.
     private static func games(in scene: UIWindowScene) -> [AppSceneViewController] {
         var found: [AppSceneViewController] = []
+        func add(_ game: AppSceneViewController) { if !found.contains(where: { $0 === game }) { found.append(game) } }
         func walk(_ vc: UIViewController) {
-            if let game = vc as? AppSceneViewController { found.append(game) }
+            if let game = vc as? AppSceneViewController { add(game) }
             vc.children.forEach(walk)
             if let presented = vc.presentedViewController { walk(presented) }
         }
-        for window in scene.windows { if let root = window.rootViewController { walk(root) } }
+        func walkViews(_ view: UIView, depth: Int) {
+            if let game = view.next as? AppSceneViewController { add(game) }
+            guard depth < 40 else { return }
+            view.subviews.forEach { walkViews($0, depth: depth + 1) }
+        }
+        for window in scene.windows {
+            if let root = window.rootViewController { walk(root) }
+            walkViews(window, depth: 0)
+        }
         return found
     }
 
