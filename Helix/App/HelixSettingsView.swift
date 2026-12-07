@@ -64,6 +64,19 @@ struct HelixSettingsView: View {
     @AppStorage("helix.autoBackup") private var autoBackup = true
     @AppStorage("helix.perfOverlay.enabled") private var perfOverlay = false
 
+    private var playTogetherDetail: String {
+        guard HelixPlay.enabled else { return "Off" }
+        let play = HelixPlay.shared
+        switch play.state {
+        case .hosting: return "Hosting"
+        case .joined: return "Playing"
+        case .joining: return "Joining…"
+        default:
+            let n = play.everyone.count
+            return n == 0 ? "On" : n == 1 ? "1 nearby" : "\(n) nearby"
+        }
+    }
+
     var body: some View {
         NavigationView {
             Form {
@@ -151,6 +164,15 @@ struct HelixSettingsView: View {
                 }
                 .listRowBackground(Helix.panel)
                 .onAppear { HelixSharedPrefs.migratePerfOverlay() }
+
+                Section {
+                    HelixSettingsRow(icon: "person.2.fill", tint: .teal, title: "Play Together", detail: playTogetherDetail) { sharedModel.panel = .playTogether }
+                } header: {
+                    HelixSettingsHeaderText("Play Together")
+                } footer: {
+                    Text("Play games together with friends nearby, or over Tailscale.")
+                }
+                .listRowBackground(Helix.panel)
 
                 Section {
                     HelixSettingsToggle(icon: "thermometer.medium", tint: .mint, title: "Record battery and heat", isOn: $recordUsage)

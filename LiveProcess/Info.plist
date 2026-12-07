@@ -39,8 +39,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Helix uses your local network to play together with nearby friends, and for games that use it.</string>
 	<key>NSBonjourServices</key>
 	<array>
+		<string>_helixplay._tcp</string>
+		<string>_helixplay._udp</string>
 		<string>_airplay._tcp</string>
 		<string>_raop._tcp</string>
 		<string>_companion-link._tcp</string>

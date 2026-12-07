@@ -4,7 +4,7 @@
 //
 //  The Helix bar, inside the game's process. A Liquid Glass bar in the bottom corner: the Helix logo
 //  (tap to fold the bar away or bring it back), then frame rate overlay, re-enable JIT (built-in JIT
-//  games only), keep screen awake, sound, screenshot, and back to Helix.
+//  games only), keep screen awake, sound, screenshot, Play Together (when it's on), and back to Helix.
 //
 //  Same rules as HelixGameRuntime.m: it's added to the game's own window (no extra window, so
 //  orientation and focus are untouched), taps are read as UIApplication delivers them and every
@@ -12,6 +12,7 @@
 //
 
 #import "HelixGameBar.h"
+#import "HelixPlayTogetherCore.h"
 #import "LCSharedUtils+Helix.h"
 #import "../../LiveContainer/utils.h"
 
@@ -82,6 +83,7 @@ static UIVisualEffectView *helixBarToast;
 static UILabel *helixBarToastLabel;
 static NSArray<NSLayoutConstraint *> *helixBarToastPlace;
 static UIView *helixSheet;
+static BOOL helixSheetIsPlay;                    // the Play Together sheet is up (it redraws as things change)
 static BOOL helixBarExpanded;                    // starts folded
 static BOOL helixBarTall;
 static BOOL helixBarDragging;
@@ -245,6 +247,7 @@ static void helixBarLayoutButtons(void) {
     NSMutableArray<UIView *> *shown = [NSMutableArray array];
     for (NSString *name in helixBarOrder) {
         if ([name isEqualToString:@"jit"] && !helixBarLaidOutJIT) continue;
+        if ([name isEqualToString:@"play"] && !HelixPlayTogether.enabled) continue;
         [shown addObject:helixBarButtons[name]];
     }
     if (shown.count == 0) return;   // every button switched off in Settings
@@ -266,6 +269,8 @@ static void helixBarRefresh(void) {
     helixBarStyleButton(@"awake", awake, awake ? @"sun.max.fill" : @"sun.max");
     BOOL muted = helixBarMuted();
     helixBarStyleButton(@"sound", muted, muted ? @"speaker.slash.fill" : @"speaker.wave.2.fill");
+    HelixPlayState play = HelixPlayTogether.shared.state;
+    helixBarStyleButton(@"play", play == HelixPlayStateHosting || play == HelixPlayStateJoined, nil);
 }
 
 static void helixBarToastShow(NSString *text) {
@@ -391,6 +396,8 @@ static NSString *helixBarGameName(void) {
 static void helixBarCloseSheet(void) {
     UIView *sheet = helixSheet;
     helixSheet = nil;
+    helixSheetIsPlay = NO;
+    [sheet endEditing:YES];
     [helixSheetTargets removeAllObjects];
     [UIView animateWithDuration:0.2 animations:^{ sheet.alpha = 0; } completion:^(BOOL done) { [sheet removeFromSuperview]; }];
     helixBarTouched();
@@ -598,6 +605,300 @@ static void helixBarHome(void) {
     helixBarShowReturnSheet();
 }
 
+
+// MARK: - Play Together
+
+static UILabel *helixSheetLabel(NSString *text, CGFloat size, UIFontWeight weight, CGFloat alpha) {
+    UILabel *label = [UILabel new];
+    label.text = text;
+    label.font = [UIFont systemFontOfSize:size weight:weight];
+    label.textColor = [UIColor colorWithWhite:1 alpha:alpha];
+    label.numberOfLines = 0;
+    return label;
+}
+
+/// A line in a list: a title, a smaller line under it, and a button on the right (nil for none).
+static UIView *helixSheetRow(NSString *title, NSString *detail, NSString *button, UIView **buttonOut) {
+    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[helixSheetLabel(title, 15, UIFontWeightSemibold, 1)]];
+    text.axis = UILayoutConstraintAxisVertical;
+    text.spacing = 2;
+    if (detail.length) [text addArrangedSubview:helixSheetLabel(detail, 12, UIFontWeightRegular, 0.6)];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[text]];
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 10;
+    if (button) {
+        UIView *b = [UIView new];
+        b.translatesAutoresizingMaskIntoConstraints = NO;
+        b.layer.cornerRadius = 15;
+        b.backgroundColor = UIColor.whiteColor;
+        UILabel *label = helixSheetLabel(button, 14, UIFontWeightSemibold, 1);
+        label.textColor = UIColor.blackColor;
+        label.translatesAutoresizingMaskIntoConstraints = NO;
+        [b addSubview:label];
+        [NSLayoutConstraint activateConstraints:@[
+            [b.heightAnchor constraintEqualToConstant:30],
+            [label.leadingAnchor constraintEqualToAnchor:b.leadingAnchor constant:14],
+            [label.trailingAnchor constraintEqualToAnchor:b.trailingAnchor constant:-14],
+            [label.centerYAnchor constraintEqualToAnchor:b.centerYAnchor],
+        ]];
+        [b setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        [row addArrangedSubview:b];
+        if (buttonOut) *buttonOut = b;
+    }
+    return row;
+}
+
+static UILabel *helixSheetHeading(NSString *text) {
+    UILabel *label = helixSheetLabel(text.uppercaseString, 11, UIFontWeightBold, 0.5);
+    return label;
+}
+
+/// Puts a glass card of `items` over the game (in a scroll view, for long lists in landscape).
+static void helixBarPresentCard(NSArray<UIView *> *items, BOOL animated) {
+    UIWindow *host = helixBarRoot.window;
+    if (!host) return;
+    UIView *dim = [[UIView alloc] initWithFrame:host.bounds];
+    dim.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    dim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.4];
+    UIVisualEffectView *card = helixBarGlass();
+    card.layer.cornerRadius = 28;
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:items];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 10;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    scroll.showsVerticalScrollIndicator = NO;
+    scroll.alwaysBounceVertical = NO;
+    [scroll addSubview:stack];
+    [card.contentView addSubview:scroll];
+    [dim addSubview:card];
+    NSLayoutConstraint *fit = [scroll.heightAnchor constraintEqualToAnchor:stack.heightAnchor];
+    fit.priority = UILayoutPriorityDefaultHigh;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:dim.centerXAnchor],
+        [card.centerYAnchor constraintEqualToAnchor:dim.centerYAnchor],
+        [card.widthAnchor constraintEqualToConstant:320],
+        [card.heightAnchor constraintLessThanOrEqualToAnchor:dim.heightAnchor constant:-40],
+        [scroll.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:20],
+        [scroll.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-16],
+        [scroll.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:18],
+        [scroll.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-18],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
+        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
+        fit,
+    ]];
+    // Behind everything in the list: the card does nothing, the dimmed game closes the sheet.
+    [helixSheetTargets insertObject:[HelixBarTarget new] atIndex:0];
+    ((HelixBarTarget *)helixSheetTargets[0]).view = card;
+    ((HelixBarTarget *)helixSheetTargets[0]).action = ^{};
+    [helixSheetTargets insertObject:[HelixBarTarget new] atIndex:0];
+    ((HelixBarTarget *)helixSheetTargets[0]).view = dim;
+    ((HelixBarTarget *)helixSheetTargets[0]).action = ^{ helixBarCloseSheet(); };
+    helixSheet = dim;
+    [host addSubview:dim];
+    if (!animated) return;
+    dim.alpha = 0;
+    card.transform = CGAffineTransformMakeScale(0.92, 0.92);
+    [UIView animateWithDuration:0.3 delay:0 usingSpringWithDamping:0.85 initialSpringVelocity:0 options:0 animations:^{
+        dim.alpha = 1;
+        card.transform = CGAffineTransformIdentity;
+    } completion:nil];
+}
+
+/// The text box for joining by name: Return joins too.
+@interface HelixBarJoinField : NSObject <UITextFieldDelegate>
+@end
+@implementation HelixBarJoinField
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+    if (field.text.length) { [HelixPlayTogether.shared joinAddress:field.text]; helixBarCloseSheet(); }
+    return NO;
+}
+@end
+static HelixBarJoinField *helixBarJoinDelegate;
+static NSString *helixBarJoinText;
+
+static NSString *helixPeerLine(HelixPlayPeer *peer) {
+    if (!peer.compatible) return [NSString stringWithFormat:@"Has Helix %@: update to play together", peer.helixVersion];
+    if (peer.hosting) return [NSString stringWithFormat:@"Hosting %@ · %ld of %ld", peer.game ?: @"a session", (long)peer.joined, (long)MAX(2, peer.players)];
+    return peer.game ? [NSString stringWithFormat:@"Playing %@", peer.game] : @"In Helix";
+}
+
+static void helixBarShowPlaySheet(BOOL animated) {
+    UIWindow *host = helixBarRoot.window;
+    if (!host) return;
+    if (helixSheet) {
+        // Redrawing the Play Together sheet in place; any other sheet stays.
+        if (!helixSheetIsPlay) return;
+        UITextField *field = (UITextField *)[helixSheet viewWithTag:77];
+        if (field.isFirstResponder) return;   // don't pull the keyboard away mid-typing
+        helixBarJoinText = field.text;
+        [helixSheet removeFromSuperview];
+        helixSheet = nil;
+        [helixSheetTargets removeAllObjects];
+    }
+    HelixPlayTogether *play = HelixPlayTogether.shared;
+    NSDictionary *declared = [NSBundle.mainBundle objectForInfoDictionaryKey:@"HelixPlayTogether"];
+    BOOL supported = [declared isKindOfClass:NSDictionary.class];
+    NSMutableArray<UIView *> *items = [NSMutableArray array];
+    NSMutableArray<HelixBarTarget *> *targets = [NSMutableArray array];
+    void (^tap)(UIView *, void (^)(void)) = ^(UIView *view, void (^action)(void)) {
+        HelixBarTarget *t = [HelixBarTarget new];
+        t.view = view; t.action = action;
+        [targets addObject:t];
+    };
+
+    UILabel *title = helixSheetLabel(@"Play Together", 18, UIFontWeightBold, 1);
+    title.textAlignment = NSTextAlignmentCenter;
+    [items addObject:title];
+
+    HelixPlayState state = play.state;
+    if (state == HelixPlayStateHosting || state == HelixPlayStateJoined) {
+        [items addObject:helixSheetLabel(play.sessionName ?: @"Session", 14, UIFontWeightSemibold, 0.85)];
+        [items addObject:helixSheetHeading(@"Players")];
+        for (HelixPlayMember *m in play.members)
+            [items addObject:helixSheetRow(m.isMe ? [m.name stringByAppendingString:@" (you)"] : m.name,
+                                           m.player == 0 ? @"Host" : [NSString stringWithFormat:@"Player %ld", (long)m.player + 1], nil, NULL)];
+        for (HelixPlayRequest *r in play.requests) {
+            UIView *accept = nil;
+            [items addObject:helixSheetRow(r.name, @"Wants to join", @"Accept", &accept)];
+            NSString *rid = r.requestID;
+            tap(accept, ^{ [HelixPlayTogether.shared acceptRequest:rid]; });
+        }
+        if (state == HelixPlayStateHosting) {
+            NSString *where = play.tailscaleConnected
+                ? [NSString stringWithFormat:@"Friends on Tailscale can join with %@%@.", play.tailscaleName ?: play.tailscaleAddress,
+                   play.port && play.port != HelixPlayPort ? [NSString stringWithFormat:@":%u", play.port] : @""]
+                : @"Players nearby see this in Helix under Nearby.";
+            [items addObject:helixSheetLabel(where, 12, UIFontWeightRegular, 0.6)];
+        }
+        if (!supported) [items addObject:helixSheetLabel([NSString stringWithFormat:@"%@ hasn't added Play Together yet, so this session can only send a test ping.", helixBarGameName()], 12, UIFontWeightRegular, 0.6)];
+        NSString *pings = play.controlPing || play.dataPing
+            ? [NSString stringWithFormat:@"Control %@ · Data %@", play.controlPing ? [play.controlPing.stringValue stringByAppendingString:@" ms"] : @"–",
+               play.dataPing ? [play.dataPing.stringValue stringByAppendingString:@" ms"] : @"–"]
+            : @"Checks both channels";
+        UIView *ping = nil;
+        [items addObject:helixSheetRow(@"Test ping", pings, @"Send", &ping)];
+        tap(ping, ^{ [HelixPlayTogether.shared sendPing]; });
+        UIView *leave = helixSheetButton(state == HelixPlayStateHosting ? @"End Session" : @"Leave", NO);
+        for (UIView *v in leave.subviews) if ([v isKindOfClass:UILabel.class]) ((UILabel *)v).textColor = UIColor.systemRedColor;
+        [items addObject:leave];
+        tap(leave, ^{ [HelixPlayTogether.shared leave]; });
+    } else if (state == HelixPlayStateJoining) {
+        [items addObject:helixSheetLabel(play.status ?: @"Asking to join…", 14, UIFontWeightRegular, 0.8)];
+        UIView *cancel = helixSheetButton(@"Cancel", NO);
+        [items addObject:cancel];
+        tap(cancel, ^{ [HelixPlayTogether.shared leave]; });
+    } else {
+        NSString *game = helixBarGameName();
+        UIView *hostButton = helixSheetButton(supported ? [NSString stringWithFormat:@"Host %@", game] : @"Host a Test Session", YES);
+        [items addObject:hostButton];
+        tap(hostButton, ^{
+            NSString *mode = supported ? declared[@"mode"] : nil;
+            NSInteger players = supported ? [declared[@"players"] integerValue] : 2;
+            [HelixPlayTogether.shared hostGame:game bundle:NSBundle.mainBundle.bundleIdentifier mode:mode players:players ?: 2];
+        });
+        if (!supported) [items addObject:helixSheetLabel([NSString stringWithFormat:@"%@ hasn't added Play Together yet. A test session checks the connection with a ping.", game], 12, UIFontWeightRegular, 0.6)];
+
+        NSArray *(^list)(NSString *, NSArray<HelixPlayPeer *> *) = ^NSArray *(NSString *heading, NSArray<HelixPlayPeer *> *peers) {
+            NSMutableArray *rows = [NSMutableArray arrayWithObject:helixSheetHeading(heading)];
+            for (HelixPlayPeer *peer in [peers subarrayWithRange:NSMakeRange(0, MIN(peers.count, 5))]) {
+                UIView *join = nil;
+                BOOL canJoin = peer.hosting && peer.compatible;
+                [rows addObject:helixSheetRow(peer.name, helixPeerLine(peer), canJoin ? @"Join" : nil, canJoin ? &join : NULL)];
+                if (join) tap(join, ^{ [HelixPlayTogether.shared joinPeer:peer]; });
+            }
+            if (peers.count == 0) [rows addObject:helixSheetLabel(@"No one yet. Others need Play Together on in Helix.", 12, UIFontWeightRegular, 0.5)];
+            return rows;
+        };
+        [items addObjectsFromArray:list(@"Nearby", play.nearby)];
+        if (play.tailscaleConnected) {
+            [items addObjectsFromArray:list(@"Tailscale", play.tailscalePeers)];
+            [items addObject:helixSheetLabel([NSString stringWithFormat:@"This device: %@", play.tailscaleName ?: play.tailscaleAddress], 12, UIFontWeightRegular, 0.5)];
+        }
+
+        [items addObject:helixSheetHeading(@"Join by name")];
+        UITextField *field = [UITextField new];
+        field.tag = 77;
+        field.text = helixBarJoinText;
+        field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"Tailscale name or 100.x address"
+                                                                      attributes:@{NSForegroundColorAttributeName: [UIColor colorWithWhite:1 alpha:0.4]}];
+        field.textColor = UIColor.whiteColor;
+        field.font = [UIFont systemFontOfSize:15];
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.keyboardType = UIKeyboardTypeURL;
+        field.returnKeyType = UIReturnKeyJoin;
+        field.backgroundColor = [UIColor colorWithWhite:1 alpha:0.1];
+        field.layer.cornerRadius = 10;
+        field.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 10, 10)];
+        field.leftViewMode = UITextFieldViewModeAlways;
+        [field.heightAnchor constraintEqualToConstant:38].active = YES;
+        if (!helixBarJoinDelegate) helixBarJoinDelegate = [HelixBarJoinField new];
+        field.delegate = helixBarJoinDelegate;
+        [items addObject:field];
+        tap(field, ^{ [field becomeFirstResponder]; });
+        UIView *join = helixSheetButton(@"Join", NO);
+        [items addObject:join];
+        tap(join, ^{
+            if (!field.text.length) { [field becomeFirstResponder]; return; }
+            [HelixPlayTogether.shared joinAddress:field.text];
+            helixBarJoinText = nil;
+        });
+    }
+    if (play.status.length && state != HelixPlayStateJoining)
+        [items addObject:helixSheetLabel(play.status, 12, UIFontWeightRegular, 0.55)];
+    UIView *close = helixSheetButton(@"Close", NO);
+    [items addObject:close];
+    tap(close, ^{ helixBarCloseSheet(); });
+
+    helixBarPresentCard(items, animated);
+    [helixSheetTargets addObjectsFromArray:targets];
+    helixSheetIsPlay = YES;
+}
+
+/// Host: someone wants to join. Shown over whatever's up.
+static void helixBarShowRequest(HelixPlayRequest *request) {
+    if (!helixBarRoot.window) return;
+    if (helixSheet) {
+        [helixSheet removeFromSuperview];
+        helixSheet = nil;
+        helixSheetIsPlay = NO;
+        [helixSheetTargets removeAllObjects];
+    }
+    UILabel *title = helixSheetLabel([NSString stringWithFormat:@"%@ wants to join", request.name], 18, UIFontWeightBold, 1);
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel *detail = helixSheetLabel([NSString stringWithFormat:@"Helix %@ · Play Together", request.helixVersion], 13, UIFontWeightRegular, 0.6);
+    detail.textAlignment = NSTextAlignmentCenter;
+    UIView *accept = helixSheetButton(@"Accept", YES);
+    UIView *decline = helixSheetButton(@"Decline", NO);
+    helixBarPresentCard(@[title, detail, accept, decline], YES);
+    NSString *rid = request.requestID;
+    helixBarAddTarget(helixSheetTargets, accept, ^{ helixBarCloseSheet(); [HelixPlayTogether.shared acceptRequest:rid]; });
+    helixBarAddTarget(helixSheetTargets, decline, ^{ helixBarCloseSheet(); [HelixPlayTogether.shared declineRequest:rid]; });
+    // Tapping outside doesn't decline: it just waits.
+    ((HelixBarTarget *)helixSheetTargets[0]).action = ^{};
+    [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
+static void helixBarWatchPlayTogether(void) {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:HelixPlayTogetherRequest object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        if (!helixBarExpanded) helixBarSetExpanded(YES);
+        helixBarShowRequest(n.object);
+    }];
+    [center addObserverForName:HelixPlayTogetherMessage object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        if (!helixSheetIsPlay) helixBarToastShow(n.object);
+    }];
+    [center addObserverForName:HelixPlayTogetherChanged object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        helixBarRefresh();
+        if (helixSheetIsPlay) helixBarShowPlaySheet(NO);
+    }];
+}
+
 // MARK: - Building and placing the bar
 
 static void helixBarBuild(void) {
@@ -635,11 +936,13 @@ static void helixBarBuild(void) {
     helixBarButton(@"sound", @"speaker.wave.2.fill");
     helixBarButton(@"shot", @"camera.fill");
     helixBarButton(@"home", @"house.fill");
-    // Buttons switched off in Helix (Settings → In game → Customise Helix bar).
+    helixBarButton(@"play", @"person.2.fill");
+    // Buttons switched off in Helix (Settings → In game → Customise Helix bar). The bit for each button is
+    // its place in `all`; Play Together came later, so it has the last bit but sits before Home.
     NSInteger hidden = [HelixBarPref(@"helix.gameBar.hidden") integerValue];
     NSMutableArray *order = [NSMutableArray array];
-    NSArray *all = @[@"fps", @"jit", @"awake", @"sound", @"shot", @"home"];
-    for (NSUInteger i = 0; i < all.count; i++) if (!(hidden & (1 << i))) [order addObject:all[i]];
+    NSArray *all = @[@"fps", @"jit", @"awake", @"sound", @"shot", @"home", @"play"];
+    for (NSNumber *i in @[@0, @1, @2, @3, @4, @6, @5]) if (!(hidden & (1 << i.integerValue))) [order addObject:all[i.integerValue]];
     helixBarOrder = order;
     UIView *divider = [UIView new];
     divider.backgroundColor = [UIColor colorWithWhite:1 alpha:0.18];
@@ -716,6 +1019,7 @@ static void helixBarBuild(void) {
         helixBarFlash(@"home");
         helixBarHome();
     });
+    helixBarAddTarget(helixBarTargets, helixBarButtons[@"play"], ^{ helixBarShowPlaySheet(YES); });
 }
 
 static UIWindow *helixBarForegroundWindow(void) {
@@ -885,13 +1189,14 @@ static void helixBarWatchTouches(void) {
 // MARK: - Start
 
 void HelixStartGameBar(NSString *app) {
-    if (!HelixGameBarEnabledFor(app)) return;
+    if (!HelixGameBarEnabledFor(app) && !HelixPlayTogetherLaunchedForSession()) return;
     helixBarActive = YES;
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         static BOOL started;
         if (started) return;
         started = YES;
         helixBarWatchTouches();
+        helixBarWatchPlayTogether();
         [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {
             if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) helixBarAttach();
         }];

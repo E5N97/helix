@@ -1405,6 +1405,19 @@ struct HelixSlideCard: View {
             toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
             rowDivider
             toggleRow("Helix bar", isOn: Binding(get: { app.gameBar }, set: { app.gameBar = $0 }))
+            if let support = app.playTogether {
+                rowDivider
+                HStack(spacing: 10) {
+                    Image(systemName: "person.2.fill").foregroundStyle(Helix.cream)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Play Together · \(support.players) players").foregroundStyle(.white)
+                        Text(HelixPlay.enabled ? "Hold the game in the Library and choose Host Play Together." : "Turn on Play Together in Settings to host or join.")
+                            .font(.caption).foregroundStyle(.white.opacity(0.55))
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52)
+            }
         }
     }
 
@@ -1602,7 +1615,7 @@ struct HelixGameBarMenu: View {
     @AppStorage("helix.gameBar.tall") private var tall = false
 
     private static let buttons: [(String, Int)] = [("Frame rate overlay", 1), ("Re-enable JIT", 2), ("Keep screen awake", 4),
-                                                   ("Sound", 8), ("Screenshot", 16), ("Back to Helix", 32)]
+                                                   ("Sound", 8), ("Screenshot", 16), ("Play Together", 64), ("Back to Helix", 32)]
 
     private var summary: String {
         let count = Self.buttons.filter { hidden & $0.1 == 0 }.count
@@ -1628,7 +1641,7 @@ struct HelixGameBarMenu: View {
             }
             Section {
             } footer: {
-                Text("In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT.")
+                Text("In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT, and Play Together when it's on in Settings.")
             }
         } label: {
             HelixSettingsMenuLabel(icon: "dock.rectangle", tint: .orange, title: "Customise Helix bar", summary: summary)

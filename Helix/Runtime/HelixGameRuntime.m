@@ -17,6 +17,7 @@
 #import "../../LiveContainer/FoundationPrivate.h"
 #import "LCSharedUtils+Helix.h"
 #import "HelixGameBar.h"
+#import "HelixPlayTogetherCore.h"
 #import "../../LiveContainer/UIKitPrivate.h"
 #import "../../LiveContainer/utils.h"
 
@@ -995,6 +996,7 @@ NSString *HelixGameWillStart(NSString *selectedApp, NSString *selectedContainer,
     [lcUserDefaults setObject:selectedApp forKey:@"helix.running.app"];
     if (selectedContainer) [lcUserDefaults setObject:selectedContainer forKey:@"helix.running.container"];
     helixStartPerfPill(selectedApp);
+    HelixPlayTogetherGameWillStart(selectedApp);   // before the bar: hosting or joining shows the bar
     HelixStartGameBar(selectedApp);
     // Built-in JIT: start Helix's helper as the debugger and wait for it to attach.
     return helixStartBuiltInJIT();

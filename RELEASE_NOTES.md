@@ -1,3 +1,31 @@
+## Helix 2.1.0 (test build)
+
+Play Together: the groundwork for playing games together, nearby or over Tailscale.
+
+### Added
+
+- **Play Together.** Off until you turn it on in **Settings → Play Together**. iOS then asks once to let Helix use your
+  local network.
+  - **Nearby:** other Helixes with Play Together on show on the Library, with what they're playing:
+    "Sam is playing Tekken 3 · Join".
+  - **Tailscale:** with the Tailscale app on, join a friend on another network by their Tailscale name or 100.x
+    address. Helix remembers who you've joined and lists them when they're online.
+  - **Hosting and joining:** the host gets an **Accept / Decline** prompt (in a game, on the Helix bar). Helix checks
+    you're both on the same version of Helix and says so if you're not.
+  - **In games:** a new **Play Together** button on the Helix bar opens Host, Nearby, Tailscale and Join by name. Switch
+    it off in **Settings → In game → Customise Helix bar**.
+  - **On the Library:** hold a game that supports Play Together and choose **Host Play Together** to open it already
+    hosting. Its card shows **Play Together · 2 players**.
+  - **Test session:** host one from Settings → Play Together (or the Helix bar in any game) and send a test ping to
+    check two devices can reach each other.
+- **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's
+  Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. Streaming games
+  (players join without the game) are planned; their functions are placeholders for now.
+
+### Changed
+
+- The Local Network prompt now says what Helix uses it for.
+
 ## Helix 2.0.19
 
 The Helix bar: quick controls inside every game.

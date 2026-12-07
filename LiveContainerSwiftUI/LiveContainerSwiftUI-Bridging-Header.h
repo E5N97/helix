@@ -20,5 +20,6 @@
 #include "../Helix/App/LCAppInfo+Helix.h"
 #include "../Helix/App/HelixSceneHost.h"
 #include "../Helix/App/HelixArchive.h"
+#include "../Helix/Runtime/HelixPlayTogetherCore.h"
 
 #endif /* LiveContainerSwiftUI_Bridging_Header_h_h */

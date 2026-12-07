@@ -181,7 +181,7 @@ enum HelixSharedPrefs {
         migratePerfOverlay()
         let shared = LCUtils.appGroupUserDefault
         let all = UserDefaults.standard.dictionaryRepresentation()
-        for (key, value) in all where key.hasPrefix("helix.perfOverlay.") || key.hasPrefix("helix.gameBar.") {
+        for (key, value) in all where key.hasPrefix("helix.perfOverlay.") || key.hasPrefix("helix.gameBar.") || key.hasPrefix("helix.playTogether.") {
             shared.set(value, forKey: key)
         }
         // A switched-off overlay leaves no key behind in Helix's defaults; clear stale copies too.

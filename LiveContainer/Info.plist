@@ -100,6 +100,8 @@
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSBonjourServices</key>
 	<array>
+		<string>_helixplay._tcp</string>
+		<string>_helixplay._udp</string>
 		<string>_FC9F5ED42C8A._tcp</string>
 		<string>_airplay._tcp</string>
 		<string>_raop._tcp</string>
@@ -175,7 +177,7 @@
 	<key>NSIdentityUsageDescription</key>
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>The guest app is requesting for this permission.</string>
+	<string>Helix uses your local network to play together with nearby friends, and for games that use it.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>

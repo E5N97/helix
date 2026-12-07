@@ -80,6 +80,7 @@ struct HelixRootView: View {
                     case .usage: HelixUsageView()
                     case .jit: HelixJITSettingsView()
                     case .controllers: EmptyView()
+                    case .playTogether: HelixPlayTogetherView()
                     }
                 }
                 .helixFocusScope("panel", onBack: { sharedModel.panel = nil })
@@ -112,6 +113,8 @@ struct HelixRootView: View {
                 }
             }
         }
+        .modifier(HelixPlayRequestAlert())
+        .task { HelixPlay.shared.activate() }
         .overlay { HelixJITCard() }
         .overlay { HelixBuiltInJITCard() }
         .animation(.easeOut(duration: 0.2), value: HelixJITSession.shared.appName)

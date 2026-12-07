@@ -526,6 +526,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
                                 .contentShape(Rectangle())
                                 .onTapGesture { detailApp = app }
                         }
+                        HelixPlayShelf(onJoin: { joinPlayTogether($0) }, onOpen: { sharedModel.panel = .playTogether })
                         // Every app sits in exactly one shelf: Running, then Favourites, then its group.
                         if !shelfRunning.isEmpty {
                             HelixShelfView(title: "Running", apps: shelfRunning, selectedID: $selectedID,
@@ -647,6 +648,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
             } label: {
                 HelixRoundLabel(icon: "plus")
             }
+        }
+        if HelixPlay.enabled {
+            HelixRoundButton(icon: HelixPlay.shared.inSession ? "person.2.fill" : "person.2") { sharedModel.panel = .playTogether }
+                .accessibilityLabel("Play Together")
         }
         HelixRoundButton(icon: "link") { Task { await onOpenWebViewTapped() } }
         HelixRoundButton(icon: showSearch ? "xmark" : "magnifyingglass") {
@@ -798,6 +803,14 @@ struct HelixHomeView : View, LCAppModelDelegate {
         } label: {
             Label(app.isRunning ? "Resume" : "Play", systemImage: "play.fill")
         }
+        if HelixPlay.enabled, app.playTogether != nil, !app.isRunning {
+            Button {
+                HelixPlay.shared.prepareLaunch(app)
+                launchApp(app)
+            } label: {
+                Label("Host Play Together", systemImage: "person.2.fill")
+            }
+        }
         Button {
             detailStartsInSettings = true
             detailApp = app
@@ -830,6 +843,21 @@ struct HelixHomeView : View, LCAppModelDelegate {
             } label: {
                 Label("Uninstall", systemImage: "trash")
             }
+        }
+    }
+
+    /// Join from the Library: the same game opens joining, or Helix joins itself (test sessions, stream games).
+    func joinPlayTogether(_ peer: HelixPlayPeer) {
+        switch HelixPlayJoin.plan(peer, games: HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps)) {
+        case .launch(let game):
+            HelixPlay.shared.prepareLaunch(game, join: peer)
+            launchApp(game)
+        case .inHelix:
+            HelixPlay.shared.core.join(peer)
+            sharedModel.panel = .playTogether
+        case .needsGame(let name):
+            errorInfo = "\(peer.name) is playing \(name). Add it to Helix to join them."
+            errorShow = true
         }
     }
 
