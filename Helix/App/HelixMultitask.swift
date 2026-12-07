@@ -15,6 +15,7 @@
 
 import SwiftUI
 import UIKit
+import notify
 
 // MARK: - Manager
 
@@ -29,9 +30,24 @@ import UIKit
     private var hostWindow: HelixWindowHost?
     private var dockHost: UIHostingController<HelixDockView>?
 
+    private var homeToken: Int32 = 0
+    private var closeToken: Int32 = 0
+
     override init() {
         super.init()
         UserDefaults.standard.removeObject(forKey: "helix.multitask.fullScreen")   // old, shared by every game
+        // The Helix bar's home button in a windowed game: Minimise minimises that game's window.
+        notify_register_dispatch("com.E5N97.helix.window.home", &homeToken, .main) { [weak self] token in
+            var pid: UInt64 = 0
+            notify_get_state(token, &pid)
+            self?.windows.first { $0.gamePid == Int32(truncatingIfNeeded: pid) }?.minimise()
+        }
+        // Its Close option: close that game's window.
+        notify_register_dispatch("com.E5N97.helix.window.close", &closeToken, .main) { [weak self] token in
+            var pid: UInt64 = 0
+            notify_get_state(token, &pid)
+            self?.windows.first { $0.gamePid == Int32(truncatingIfNeeded: pid) }?.close()
+        }
     }
 
     /// Opens the game picked for launch ("selected" / "selectedContainer") in a Helix window.
@@ -293,6 +309,8 @@ final class HelixAppWindow: UIViewController, HelixSceneHostDelegate {
     var pidHandler: ((NSNumber?, Error?) -> Void)?
 
     private var scene: HelixSceneHost!
+    /// The game's process, so the Helix bar inside it can reach this window.
+    var gamePid: Int32 { scene?.pid ?? 0 }
     private let clip = UIView()
     private let bar: UIHostingController<HelixWindowBar>
     private let handle: UIHostingController<HelixFullScreenHandle>

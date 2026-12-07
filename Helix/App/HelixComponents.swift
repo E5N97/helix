@@ -1404,11 +1404,7 @@ struct HelixSlideCard: View {
         cardGroup("While playing") {
             toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
             rowDivider
-            toggleRow("Performance overlay", isOn: Binding(get: { app.perfOverlay }, set: { app.perfOverlay = $0 }))
-            if app.perfOverlay {
-                rowDivider
-                HelixOverlayMenu()
-            }
+            toggleRow("Helix bar", isOn: Binding(get: { app.gameBar }, set: { app.gameBar = $0 }))
         }
     }
 
@@ -1552,8 +1548,8 @@ struct HelixLegalView: View {
 }
 
 
-/// The game card's "Customise overlay" dropdown: which stats, which corner, which glass.
-/// Shared by every game; read by the overlay in LCBootstrap.m.
+/// Settings → In game → "Customise overlay": which stats, which corner, which glass.
+/// Shared by every game; read by the overlay in HelixGameRuntime.m.
 struct HelixOverlayMenu: View {
     @AppStorage("helix.perfOverlay.hidden") private var hidden = 0      // bits of stats switched off
     @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR, 4 TM, 5 BM
@@ -1591,15 +1587,71 @@ struct HelixOverlayMenu: View {
                 Text("In a game, tap the overlay to shrink it to one stat, and tap again to expand it.")
             }
         } label: {
-            HStack {
-                Text("Customise overlay").foregroundStyle(.white)
-                Spacer()
-                Text(summary).foregroundStyle(Helix.cream).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Helix.cream)
-            }
-            .padding(.horizontal, 16).frame(minHeight: 52)
-            .contentShape(Rectangle())
+            HelixSettingsMenuLabel(icon: "slider.horizontal.3", tint: .green, title: "Customise overlay", summary: summary)
         }
         .menuActionDismissBehavior(.disabled)   // tick several stats without reopening
+    }
+}
+
+/// Settings → In game → "Customise Helix bar": which buttons it has and how it behaves. Shared by every
+/// game; read by the bar in HelixGameBar.m. The bar is on for every game unless switched off on its card.
+struct HelixGameBarMenu: View {
+    @AppStorage("helix.gameBar.hidden") private var hidden = 0          // bits of buttons switched off
+    @AppStorage("helix.gameBar.startOpen") private var startOpen = false
+    @AppStorage("helix.gameBar.autoFold") private var autoFold = true
+    @AppStorage("helix.gameBar.tall") private var tall = false
+
+    private static let buttons: [(String, Int)] = [("Frame rate overlay", 1), ("Re-enable JIT", 2), ("Keep screen awake", 4),
+                                                   ("Sound", 8), ("Screenshot", 16), ("Back to Helix", 32)]
+
+    private var summary: String {
+        let count = Self.buttons.filter { hidden & $0.1 == 0 }.count
+        return count == 1 ? "1 button" : "\(count) buttons"
+    }
+
+    var body: some View {
+        Menu {
+            Section("Buttons") {
+                ForEach(Self.buttons, id: \.1) { button in
+                    Toggle(button.0, isOn: Binding(get: { hidden & button.1 == 0 },
+                                                   set: { hidden = $0 ? hidden & ~button.1 : hidden | button.1 }))
+                }
+            }
+            Section("Bar") {
+                Toggle("Start open", isOn: $startOpen)
+                Toggle("Fold after 8 seconds", isOn: $autoFold)
+                Toggle("Two rows", isOn: $tall)
+                Button("Move back to the corner") {
+                    UserDefaults.standard.removeObject(forKey: "helix.gameBar.bottom")
+                    LCUtils.appGroupUserDefault.removeObject(forKey: "helix.gameBar.bottom")
+                }
+            }
+            Section {
+            } footer: {
+                Text("In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT.")
+            }
+        } label: {
+            HelixSettingsMenuLabel(icon: "dock.rectangle", tint: .orange, title: "Customise Helix bar", summary: summary)
+        }
+        .menuActionDismissBehavior(.disabled)
+    }
+}
+
+/// A settings row that opens a menu: tile, title, the current choice, up-down chevron.
+struct HelixSettingsMenuLabel: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let summary: String
+    var body: some View {
+        HStack(spacing: 14) {
+            HelixSettingsIcon(symbol: icon, tint: tint)
+            Text(title).foregroundStyle(.white).lineLimit(1).layoutPriority(1)
+            Spacer(minLength: 8)
+            Text(summary).font(.subheadline).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
+        }
+        .frame(minHeight: 36)
+        .contentShape(Rectangle())
     }
 }

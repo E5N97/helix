@@ -1,3 +1,39 @@
+## Helix 2.0.19
+
+The Helix bar: quick controls inside every game.
+
+### Added
+
+- **The Helix bar.** A glass bar on the right edge of the screen in every game you open from Helix. It starts folded
+  as a small Helix tab; tap it to open the bar:
+  - **Frame rate overlay:** tap to turn it on or off. Hold it to choose which corner the overlay sits in.
+  - **Re-enable JIT:** for games opened with built-in JIT, the same as holding L3 + R3 or pressing Cmd+J.
+  - **Keep screen awake**, **Sound** (mute and unmute) and **Screenshot** (saved to Photos).
+  - **Home:** returns to Helix. In a Helix window, choose **Minimise** to keep the game running in the dock, or
+    **Close**.
+  - The **up/down button** stacks the buttons into two rows.
+  - **Hold the Helix logo** and drag to move the bar up or down the edge.
+
+  Switch it off for a game on its card, under **While playing → Helix bar**. Choose its buttons and how it behaves in
+  **Settings → In game → Customise Helix bar**.
+
+### Changed
+
+- **The performance overlay is one setting for every game**, in **Settings → In game**, with its customise menu. It
+  was on each game's card before. If you'd switched it on for any game, it starts on.
+
+### Fixed
+
+- **JIT Test connection** no longer asks for a "Lockdown" pairing file: idevice_pair's normal pairing file works.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.18
 
 The right certificate, every time, and clearer JIT errors.

@@ -486,7 +486,7 @@ final class HelixJITEngine: @unchecked Sendable {
         defer { idevice_pairing_file_free(sessionPairing) }
         if let why = failure(lockdownd_start_session(client, sessionPairing)) {
             HelixDebugger.log("Check: session refused (\(why)).")
-            return "Your phone doesn't accept this pairing file (\(why)). Usually the phone has forgotten it (Trust was reset, or the phone was restored), the file is for another device, or the tool that made it wrote one the phone won't take (iloader's files often don't work). Make a new Lockdown pairing file with idevice_pair on a computer, tap Validate, then import it here under JIT → Use a pairing file instead. If Validate fails, your computer is reusing an old pairing: reset Trust on the phone (Settings → General → Transfer or Reset → Reset → Reset Location & Privacy) and pair again, then give SideStore the new file too."
+            return "Your phone doesn't accept this pairing file (\(why)). Usually the phone has forgotten it (Trust was reset, or the phone was restored), the file is for another device, or the tool that made it wrote one the phone won't take (iloader's files often don't work). Make a new pairing file with idevice_pair on a computer, tap Validate, then import it here under JIT → Use a pairing file instead. If Validate fails, your computer is reusing an old pairing: reset Trust on the phone (Settings → General → Transfer or Reset → Reset → Reset Location & Privacy) and pair again, then give SideStore the new file too."
         }
         HelixDebugger.log("Check: pairing file accepted.")
 

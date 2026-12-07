@@ -62,6 +62,7 @@ struct HelixSettingsView: View {
     @State private var recordUsage = HelixUsageStore.enabled
     @AppStorage(HelixControllerLayout.key) private var controllerLayout = HelixControllerLayout.standard.rawValue
     @AppStorage("helix.autoBackup") private var autoBackup = true
+    @AppStorage("helix.perfOverlay.enabled") private var perfOverlay = false
 
     var body: some View {
         NavigationView {
@@ -138,6 +139,18 @@ struct HelixSettingsView: View {
                     Text((HelixControllerLayout(rawValue: controllerLayout) ?? .standard).detail + " Before an update, a game's data is zipped; the newest three are kept.")
                 }
                 .listRowBackground(Helix.panel)
+
+                Section {
+                    HelixSettingsToggle(icon: "gauge.with.dots.needle.67percent", tint: .green, title: "Performance overlay", isOn: $perfOverlay)
+                    if perfOverlay { HelixOverlayMenu() }
+                    HelixGameBarMenu()
+                } header: {
+                    HelixSettingsHeaderText("In game")
+                } footer: {
+                    Text("The performance overlay shows in every game. The Helix bar shows in every game too; switch it off for a game on its card, under While playing. In a game, tap the bar's frame rate button to turn the overlay on or off, or hold it to move the overlay.")
+                }
+                .listRowBackground(Helix.panel)
+                .onAppear { HelixSharedPrefs.migratePerfOverlay() }
 
                 Section {
                     HelixSettingsToggle(icon: "thermometer.medium", tint: .mint, title: "Record battery and heat", isOn: $recordUsage)

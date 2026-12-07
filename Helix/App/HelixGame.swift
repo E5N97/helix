@@ -87,9 +87,9 @@ final class HelixGame: ObservableObject, Identifiable, Hashable {
         get { engine.keepAwake }
         set { engine.keepAwake = newValue }
     }
-    var perfOverlay: Bool {
-        get { engine.perfOverlay }
-        set { engine.perfOverlay = newValue }
+    var gameBar: Bool {
+        get { engine.gameBar }
+        set { engine.gameBar = newValue }
     }
     var orientation: LCOrientationLock {
         get { engine.uiOrientationLock }

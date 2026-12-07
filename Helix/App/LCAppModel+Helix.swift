@@ -37,10 +37,11 @@ extension LCAppModel {
         set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
     }
     
-    /// Shows the performance pill (frame rate, memory, CPU, heat) over this app while it runs.
-    var perfOverlay: Bool {
-        get { UserDefaults.standard.bool(forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
-        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.perfOverlay.\(appInfo.relativeBundlePath ?? "")") }
+    /// Shows the Helix bar (frame rate, JIT, keep awake, sound, screenshot, back to Helix) over this app while it runs.
+    /// On for every game unless switched off on its card.
+    var gameBar: Bool {
+        get { UserDefaults.standard.object(forKey: "helix.gameBar.\(appInfo.relativeBundlePath ?? "")") as? Bool ?? true }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.gameBar.\(appInfo.relativeBundlePath ?? "")") }
     }
 
     /// Keeps the screen on while this game runs, if it's set to.
@@ -166,14 +167,25 @@ enum HelixOpenIn: String, CaseIterable, Identifiable {
 /// Settings the game itself reads (the performance overlay), copied to the shared app group so a game
 /// running in the helper process (a Helix window) sees them too. Full-screen games read Helix's own copy.
 enum HelixSharedPrefs {
+    /// The performance overlay used to be switched on per game, on its card. It's one setting now (Settings →
+    /// In game): on if it was on for any game.
+    static func migratePerfOverlay() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "helix.perfOverlay.enabled") == nil else { return }
+        let perGame = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("helix.perfOverlay.") && $0.key.hasSuffix(".app") }
+        defaults.set(perGame.values.contains { ($0 as? Bool) == true }, forKey: "helix.perfOverlay.enabled")
+        perGame.keys.forEach { defaults.removeObject(forKey: $0) }
+    }
+
     static func mirror() {
+        migratePerfOverlay()
         let shared = LCUtils.appGroupUserDefault
         let all = UserDefaults.standard.dictionaryRepresentation()
-        for (key, value) in all where key.hasPrefix("helix.perfOverlay.") {
+        for (key, value) in all where key.hasPrefix("helix.perfOverlay.") || key.hasPrefix("helix.gameBar.") {
             shared.set(value, forKey: key)
         }
         // A switched-off overlay leaves no key behind in Helix's defaults; clear stale copies too.
-        for key in shared.dictionaryRepresentation().keys where key.hasPrefix("helix.perfOverlay.") && all[key] == nil {
+        for key in shared.dictionaryRepresentation().keys where (key.hasPrefix("helix.perfOverlay.") || key.hasPrefix("helix.gameBar.")) && all[key] == nil {
             shared.removeObject(forKey: key)
         }
     }

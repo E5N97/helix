@@ -24,6 +24,7 @@
 		4E1C000CA1B2C3D4E5F6A7B8 /* HelixWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E1C0001A1B2C3D4E5F6A7B8 /* HelixWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4E1C0103A1B2C3D4E5F6A7B8 /* HelixGameRuntime.m in Sources */ = {isa = PBXBuildFile; fileRef = 4E1C0102A1B2C3D4E5F6A7B8 /* HelixGameRuntime.m */; };
 		4E1C0107A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.m in Sources */ = {isa = PBXBuildFile; fileRef = 4E1C0106A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.m */; };
+		4E1C010AA1B2C3D4E5F6A7B8 /* HelixGameBar.m in Sources */ = {isa = PBXBuildFile; fileRef = 4E1C0109A1B2C3D4E5F6A7B8 /* HelixGameBar.m */; };
 		E11884B92EF7A164009C6FA6 /* dyld_bypass_validation.h in Headers */ = {isa = PBXBuildFile; fileRef = E11884B82EF7A15F009C6FA6 /* dyld_bypass_validation.h */; };
 		E1292AF32DCA3A660065E12D /* LiveProcess.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E1292AE52DCA3A660065E12D /* LiveProcess.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E1292BEC2DCA3B670065E12D /* LiveContainerShared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E1292BD62DCA3B660065E12D /* LiveContainerShared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -193,6 +194,8 @@
 		4E1C0101A1B2C3D4E5F6A7B8 /* HelixGameRuntime.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HelixGameRuntime.h; sourceTree = "<group>"; };
 		4E1C0105A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "LCSharedUtils+Helix.h"; sourceTree = "<group>"; };
 		4E1C0106A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "LCSharedUtils+Helix.m"; sourceTree = "<group>"; };
+		4E1C0108A1B2C3D4E5F6A7B8 /* HelixGameBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HelixGameBar.h; sourceTree = "<group>"; };
+		4E1C0109A1B2C3D4E5F6A7B8 /* HelixGameBar.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HelixGameBar.m; sourceTree = "<group>"; };
 		4E1C0102A1B2C3D4E5F6A7B8 /* HelixGameRuntime.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HelixGameRuntime.m; sourceTree = "<group>"; };
 		E11884B82EF7A15F009C6FA6 /* dyld_bypass_validation.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = dyld_bypass_validation.h; sourceTree = "<group>"; };
 		E12928C92DCA38380065E12D /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
@@ -487,6 +490,8 @@
 			children = (
 				4E1C0101A1B2C3D4E5F6A7B8 /* HelixGameRuntime.h */,
 				4E1C0102A1B2C3D4E5F6A7B8 /* HelixGameRuntime.m */,
+				4E1C0108A1B2C3D4E5F6A7B8 /* HelixGameBar.h */,
+				4E1C0109A1B2C3D4E5F6A7B8 /* HelixGameBar.m */,
 				4E1C0105A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.h */,
 				4E1C0106A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.m */,
 			);
@@ -1150,6 +1155,7 @@
 				E1292C082DCA434F0065E12D /* LCSharedUtils.m in Sources */,
 				E1292C0B2DCA43560065E12D /* LCBootstrap.m in Sources */,
 				4E1C0103A1B2C3D4E5F6A7B8 /* HelixGameRuntime.m in Sources */,
+				4E1C010AA1B2C3D4E5F6A7B8 /* HelixGameBar.m in Sources */,
 				4E1C0107A1B2C3D4E5F6A7B8 /* LCSharedUtils+Helix.m in Sources */,
 				E1292C0A2DCA43540065E12D /* utils.m in Sources */,
 			);

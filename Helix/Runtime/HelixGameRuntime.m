@@ -16,6 +16,7 @@
 #import "HelixGameRuntime.h"
 #import "../../LiveContainer/FoundationPrivate.h"
 #import "LCSharedUtils+Helix.h"
+#import "HelixGameBar.h"
 #import "../../LiveContainer/UIKitPrivate.h"
 #import "../../LiveContainer/utils.h"
 
@@ -593,6 +594,9 @@ static UIView *helixPerfDot;
 static NSLayoutConstraint *helixPerfHeight;
 static BOOL helixPerfCompact;
 static NSArray<NSString *> *helixPerfLastParts;
+// Whether the readout is on screen. Helix's setting starts it; the Helix bar's frame rate button
+// switches it while the game runs (the counting is set up for either).
+static BOOL helixPerfShown;
 
 /// Shows the latest reading at the current size (full, or tiny: first stat only).
 static void helixRenderPerfText(void) {
@@ -728,27 +732,42 @@ static void helixBuildPerfPill(void) {
     ]];
 }
 
+// Position from Helix (Settings → In game → Customise overlay, or holding the Helix bar's frame rate
+// button): 0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 top middle, 5 bottom middle.
+static NSArray<NSLayoutConstraint *> *helixPerfPlace;
+static void helixPlacePerfPill(UIWindow *host) {
+    if (helixPerfPlace) [NSLayoutConstraint deactivateConstraints:helixPerfPlace];
+    NSInteger corner = [HelixPref(@"helix.perfOverlay.position") integerValue];
+    BOOL bottom = corner == 2 || corner == 3 || corner == 5;
+    UILayoutGuide *safe = host.safeAreaLayoutGuide;
+    NSLayoutConstraint *horizontal =
+        corner >= 4 ? [helixPerfPill.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor] :
+        corner % 2  ? [helixPerfPill.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10] :
+                      [helixPerfPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10];
+    // Bottom right is the Helix bar's corner: sit just above it.
+    CGFloat lift = corner == 3 && HelixGameBarActive() ? 96 : 6;
+    helixPerfPlace = @[
+        bottom ? [helixPerfPill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-lift]
+               : [helixPerfPill.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
+        horizontal,
+    ];
+    [NSLayoutConstraint activateConstraints:helixPerfPlace];
+}
+
 static void helixUpdatePerfPill(NSTimeInterval elapsed) {
+    if (!helixPerfShown) {
+        atomic_store(&helixFrames, 0);
+        atomic_store(&helixGPUSeconds, 0.0);
+        helixPerfPill.hidden = YES;
+        return;
+    }
     UIWindow *host = helixForegroundWindow();
     if (!host) return;
     if (!helixPerfPill) helixBuildPerfPill();
     if (helixPerfPill.window != host) {
         [helixPerfPill removeFromSuperview];
         [host addSubview:helixPerfPill];
-        // Position from Helix (game card → Customise overlay): 0 top left, 1 top right, 2 bottom left,
-        // 3 bottom right, 4 top middle, 5 bottom middle.
-        NSInteger corner = [HelixPref(@"helix.perfOverlay.position") integerValue];
-        BOOL bottom = corner == 2 || corner == 3 || corner == 5;
-        UILayoutGuide *safe = host.safeAreaLayoutGuide;
-        NSLayoutConstraint *horizontal =
-            corner >= 4 ? [helixPerfPill.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor] :
-            corner % 2  ? [helixPerfPill.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10] :
-                          [helixPerfPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10];
-        [NSLayoutConstraint activateConstraints:@[
-            bottom ? [helixPerfPill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-6]
-                   : [helixPerfPill.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
-            horizontal,
-        ]];
+        helixPlacePerfPill(host);
     }
     [host bringSubviewToFront:helixPerfPill];   // games add their own views on top
 
@@ -810,7 +829,11 @@ static void helixWatchPerfTaps(void) {
 }
 
 static void helixStartPerfPill(NSString *app) {
-    if (!app.length || ![HelixPref([@"helix.perfOverlay." stringByAppendingString:app]) boolValue]) return;
+    if (!app.length) return;
+    // One setting for every game (Helix → Settings → In game). Older Helix switched it on per game.
+    id enabled = HelixPref(@"helix.perfOverlay.enabled");
+    helixPerfShown = enabled ? [enabled boolValue] : [HelixPref([@"helix.perfOverlay." stringByAppendingString:app]) boolValue];
+    if (!helixPerfShown && !HelixGameBarEnabledFor(app)) return;
     // Hook once the game's frameworks are loaded, then refresh every second.
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         static BOOL started;
@@ -946,6 +969,24 @@ void HelixStartUsageRecorder(NSString *appKey) {
     dispatch_resume(helixUsageTimer);
 }
 
+// MARK: - Calls from the Helix bar (HelixGameBar.m)
+
+BOOL HelixPerfOverlayShown(void) { return helixPerfShown; }
+void HelixSetPerfOverlayShown(BOOL shown) { helixPerfShown = shown; }
+void HelixSetPerfOverlayPosition(NSInteger position) {
+    [lcUserDefaults setInteger:position forKey:@"helix.perfOverlay.position"];
+    [lcSharedDefaults setInteger:position forKey:@"helix.perfOverlay.position"];
+    helixPerfShown = YES;
+    UIWindow *host = helixPerfPill.window;
+    if (!host) return;   // placed when it first shows
+    [UIView animateWithDuration:0.3 animations:^{
+        helixPlacePerfPill(host);
+        [host layoutIfNeeded];
+    }];
+}
+BOOL HelixBuiltInJITActive(void) { return helixWatchPending != nil; }
+void HelixReenableJITFromBar(void) { helixManualReattach(@"Helix bar JIT button"); }
+
 // MARK: - Calls from LCBootstrap.m
 
 NSString *HelixGameWillStart(NSString *selectedApp, NSString *selectedContainer, BOOL (*jitEnabled)(void)) {
@@ -954,6 +995,7 @@ NSString *HelixGameWillStart(NSString *selectedApp, NSString *selectedContainer,
     [lcUserDefaults setObject:selectedApp forKey:@"helix.running.app"];
     if (selectedContainer) [lcUserDefaults setObject:selectedContainer forKey:@"helix.running.container"];
     helixStartPerfPill(selectedApp);
+    HelixStartGameBar(selectedApp);
     // Built-in JIT: start Helix's helper as the debugger and wait for it to attach.
     return helixStartBuiltInJIT();
 }
