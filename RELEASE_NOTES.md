@@ -42,8 +42,8 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
   you come back to it, when the network changes, when you open Play Together, and every 30 seconds.
 - With a game open in a Helix window, the keyboard and controller now belong to the game only. Before, Escape,
   arrows and Return (or A and B) also moved or closed things in Helix behind it.
-- A game in its own iPad window (not a Helix window): **Close** on the Helix bar now quits it, and **Minimise** brings
-  Helix forward. Before, neither did anything.
+- A game in its own iPad window (not a Helix window): **Close** on the Helix bar now quits it, closes its window and
+  returns to Helix, and **Minimise** brings Helix forward. Before, neither did anything.
 - Screenshots from the Helix bar no longer squash some games (Rayman Legends) into a corner.
 - Inside a game, other players' Helix version showed as 1.0. It shows the real version now.
 - Coming back to Helix sometimes said to check Local Network when the system's network discovery had just restarted.
