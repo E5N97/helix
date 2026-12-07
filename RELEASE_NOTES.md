@@ -24,6 +24,8 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
   - **The session follows the game:** host from Settings, then open a Play Together game, and everyone who joined
     opens it too, already joining. A guest who opens the game while in a session, or near the host they last joined
     while that host plays it, joins instead of starting a second copy with its own sound.
+  - **When a player leaves:** the host gets a popup in the game saying who left or lost the connection. Going back to
+    Helix from a game leaves the session properly, and a player who goes silent for 15 seconds counts as gone.
   - **Ping in the overlay:** during a session the frame rate overlay shows the round trip to the other player. Turn it
     off in **Customise overlay**.
 - **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's

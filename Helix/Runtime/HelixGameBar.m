@@ -422,9 +422,17 @@ static void helixBarCloseSheet(void) {
 }
 
 static void helixBarReturnToHelix(void) {
-    // The same switch LiveContainer makes when a game opens its link back to the main app.
-    NSString *url = [NSString stringWithFormat:@"%@://livecontainer-launch?bundle-name=ui", NSUserDefaults.lcAppUrlScheme];
-    [LCSharedUtils launchToGuestAppWithURL:[NSURL URLWithString:url]];
+    // The same switch LiveContainer makes when a game opens its link back to the main app. Leave any Play Together
+    // session first, so the other players are told straight away rather than when the connection times out.
+    void (^go)(void) = ^{
+        NSString *url = [NSString stringWithFormat:@"%@://livecontainer-launch?bundle-name=ui", NSUserDefaults.lcAppUrlScheme];
+        [LCSharedUtils launchToGuestAppWithURL:[NSURL URLWithString:url]];
+    };
+    HelixPlayState state = HelixPlayTogether.enabled ? HelixPlayTogether.shared.state : HelixPlayStateOff;
+    if (state == HelixPlayStateHosting || state == HelixPlayStateJoined || state == HelixPlayStateJoining) {
+        [HelixPlayTogether.shared leave];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), go);
+    } else go();
 }
 
 /// In a Helix window: asks Helix to minimise or close this game's window (HelixWindows listens for these).
@@ -889,6 +897,28 @@ static void helixBarShowPlaySheet(BOOL animated) {
     helixSheetIsPlay = YES;
 }
 
+/// Host: a player left or dropped. Shown over whatever's up, like a join request, so it isn't missed.
+static void helixBarShowPlayerLeft(NSDictionary *left) {
+    if (!helixBarRoot.window) return;
+    if (helixSheet) {
+        if (!helixSheetIsPlay) return;   // something the player is answering: the toast says it instead
+        [helixSheet removeFromSuperview];
+        helixSheet = nil;
+        helixSheetIsPlay = NO;
+        [helixSheetTargets removeAllObjects];
+    }
+    NSString *name = left[@"name"] ?: @"A player";
+    NSString *why = left[@"why"] ?: @"disconnected";
+    UILabel *title = helixSheetLabel([NSString stringWithFormat:@"%@ %@", name, why], 18, UIFontWeightBold, 1);
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel *detail = helixSheetLabel(@"They're no longer in your Play Together session. You're still hosting, so they can join again.", 13, UIFontWeightRegular, 0.7);
+    detail.textAlignment = NSTextAlignmentCenter;
+    UIView *ok = helixSheetButton(@"OK", YES);
+    helixBarPresentCard(@[title, detail, ok], YES);
+    helixBarAddTarget(helixSheetTargets, ok, ^{ helixBarCloseSheet(); });
+    [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeWarning];
+}
+
 /// Host: someone wants to join. Shown over whatever's up.
 static void helixBarShowRequest(HelixPlayRequest *request) {
     if (!helixBarRoot.window) return;
@@ -918,6 +948,10 @@ static void helixBarWatchPlayTogether(void) {
     [center addObserverForName:HelixPlayTogetherRequest object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixBarExpanded) helixBarSetExpanded(YES);
         helixBarShowRequest(n.object);
+    }];
+    [center addObserverForName:HelixPlayTogetherPlayerLeft object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        if (!helixBarExpanded) helixBarSetExpanded(YES);
+        helixBarShowPlayerLeft(n.object);
     }];
     [center addObserverForName:HelixPlayTogetherMessage object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixSheetIsPlay) helixBarToastShow(n.object);

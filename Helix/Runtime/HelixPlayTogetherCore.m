@@ -36,6 +36,7 @@ NSNotificationName const HelixPlayTogetherChanged = @"HelixPlayTogetherChanged";
 NSNotificationName const HelixPlayTogetherRequest = @"HelixPlayTogetherRequest";
 NSNotificationName const HelixPlayTogetherMessage = @"HelixPlayTogetherMessage";
 NSNotificationName const HelixPlayTogetherFollow = @"HelixPlayTogetherFollow";
+NSNotificationName const HelixPlayTogetherPlayerLeft = @"HelixPlayTogetherPlayerLeft";
 static NSString *const HPTLastHostKey = @"helix.ptLastHost";   // device ID of the last host joined (not mirrored)
 NSString *const HelixPlayEnabledKey = @"helix.playTogether.enabled";
 NSString *const HelixPlayNameKey = @"helix.playTogether.name";
@@ -198,6 +199,7 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 @property (nonatomic, copy) NSString *endedBecause;     // set when the other side said why it's closing
 @property (nonatomic) NSInteger player;                 // -1 until accepted
 @property (nonatomic) uint32_t token;
+@property (nonatomic) double lastHeard;                // CACurrentMediaTime of the last thing received
 @property (nonatomic) double rtt;                     // data channel round trip in ms, smoothed; 0 until measured
 @property (nonatomic) BOOL closed, udpReady, ready;
 @end
@@ -703,6 +705,7 @@ static NSString *HPTTailscaleAddress(void) {
 - (void)tick {
     _ticks++;
     [self measureRoundTrips];
+    [self dropSilentLinks];
     [self tryPendingJoin];
     // Every 30 seconds outside a session: look again, so a missed or stale Bonjour result fixes itself.
     if (_ticks % 6 == 0 && _role == HPTRoleNone) [self restartDiscovery:@"every 30 seconds"];
@@ -909,7 +912,13 @@ static BOOL HPTLooksTailscale(NSString *address) {
     if ([_links containsObject:link]) {
         [_links removeObject:link];
         if (_role == HPTRoleHost && link.player > 0) {
-            [self tell:[NSString stringWithFormat:@"%@ left", link.name ?: @"A player"]];
+            NSString *name = link.name ?: @"A player";
+            NSString *why = link.endedBecause ?: @"disconnected";
+            [self tell:[NSString stringWithFormat:@"%@ %@", name, why]];
+            NSDictionary *left = @{@"name": name, @"why": why, @"player": @(link.player)};
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherPlayerLeft object:left];
+            });
             [self updateMembers];
             if (HPTRegistered && HPTCallbacks.playerLeft) HPTCallbacks.playerLeft((int)link.player, HPTCallbackContext);
         }
@@ -938,6 +947,7 @@ static BOOL HPTLooksTailscale(NSString *address) {
 // MARK: Messages
 
 - (void)link:(HPTLink *)link kind:(uint8_t)kind payload:(NSData *)payload {
+    link.lastHeard = CACurrentMediaTime();
     if (kind == HPTFrameGame) { [self gameBytes:payload from:link datagram:NO]; return; }
     if (kind != HPTFrameHelix) return;
     NSDictionary *m = [NSJSONSerialization JSONObjectWithData:payload options:0 error:nil];
@@ -973,7 +983,7 @@ static BOOL HPTLooksTailscale(NSString *address) {
         link.endedBecause = [NSString stringWithFormat:@"%@ ended the session", link.label ?: @"The host"];
         [self close:link];
     }
-    else if ([t isEqualToString:@"bye"]) [self close:link];
+    else if ([t isEqualToString:@"bye"]) { if (!link.endedBecause) link.endedBecause = @"left"; [self close:link]; }
     else if ([t isEqualToString:@"follow"] && link == _hostLink) {
         // The host is opening a game and taking the session with it: Helix opens the same game here, joining.
         NSString *game = HPTString(m[@"g"]) ?: @"a game";
@@ -1201,6 +1211,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
 }
 
 - (void)datagram:(uint8_t)kind payload:(NSData *)payload link:(HPTLink *)link {
+    link.lastHeard = CACurrentMediaTime();
     if (kind == HPTDatagramGame) { [self gameBytes:payload from:link datagram:YES]; return; }
     NSDictionary *m = [NSJSONSerialization JSONObjectWithData:payload options:0 error:nil];
     if (![m isKindOfClass:NSDictionary.class]) return;
@@ -1229,6 +1240,20 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         }
         [self publish];
     });
+}
+
+/// A player gone quiet for 15 seconds (the game was suspended or killed, or the network dropped without the
+/// connection closing) is gone: Helix pings every 5 seconds, so a live one is never this quiet.
+- (void)dropSilentLinks {
+    double now = CACurrentMediaTime();
+    NSMutableArray<HPTLink *> *quiet = [NSMutableArray array];
+    if (_role == HPTRoleHost) { for (HPTLink *l in _links) if (l.player > 0 && l.lastHeard > 0 && now - l.lastHeard > 15) [quiet addObject:l]; }
+    else if (_role == HPTRoleGuest && _me >= 0 && _hostLink.lastHeard > 0 && now - _hostLink.lastHeard > 15) [quiet addObject:_hostLink];
+    for (HPTLink *l in quiet) {
+        l.endedBecause = l == _hostLink ? [NSString stringWithFormat:@"Lost the connection to %@", l.label ?: @"the host"] : @"lost the connection";
+        HelixPlayTogetherLog(@"%@ went quiet for 15 seconds", l.name ?: l.label ?: @"A player");
+        [self close:l];
+    }
 }
 
 /// Quiet data-channel pings to every other player, for HelixPlayRoundTrip. Nothing is shown or logged.

@@ -21,6 +21,8 @@ extern NSNotificationName const HelixPlayTogetherRequest;
 extern NSNotificationName const HelixPlayTogetherMessage;
 /// Guest: the host is opening a game and taking the session with it (object: {b: bundle, g: game, id: host device, name}).
 extern NSNotificationName const HelixPlayTogetherFollow;
+/// Host: a player left or dropped (object: {name, why, player}). Posted on the main queue.
+extern NSNotificationName const HelixPlayTogetherPlayerLeft;
 
 extern NSString *const HelixPlayEnabledKey;     // helix.playTogether.enabled
 extern NSString *const HelixPlayNameKey;        // helix.playTogether.name
