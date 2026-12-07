@@ -12,6 +12,7 @@
 //
 
 #import "HelixGameBar.h"
+#import <dlfcn.h>
 #import "HelixPlayTogetherCore.h"
 #import "LCSharedUtils+Helix.h"
 #import "../../LiveContainer/utils.h"
@@ -100,6 +101,15 @@ static UIVisualEffectView *helixBarGlass(void) {
     glass.clipsToBounds = YES;
     glass.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     return glass;
+}
+
+/// Sheets hold text: darken the clear glass behind it so it reads over bright scenes.
+static void helixBarDarken(UIVisualEffectView *card) {
+    UIView *shade = [[UIView alloc] initWithFrame:card.contentView.bounds];
+    shade.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    shade.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.62];
+    shade.userInteractionEnabled = NO;
+    [card.contentView insertSubview:shade atIndex:0];
 }
 
 /// Helix's logo, drawn here (a game can't load Helix's images): the double helix from the app icon,
@@ -370,10 +380,18 @@ static void helixBarScreenshot(void) {
     helixBarToast.hidden = YES;
     // Let the screen update without the bar, then draw it (this includes Metal and OpenGL games).
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithBounds:window.bounds];
-        UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-            [window drawViewHierarchyInRect:window.bounds afterScreenUpdates:NO];
-        }];
+        // What's on screen, as composited: drawing the view hierarchy made some games (SDL, Metal) lay their
+        // views out again at the capture size, squashing the picture into a corner until they were resized.
+        static CFTypeRef (*screenImage)(void);   // "Create": returns a retained UIImage
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{ screenImage = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage"); });
+        UIImage *image = screenImage ? (__bridge_transfer UIImage *)screenImage() : nil;
+        if (!image) {
+            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithBounds:window.bounds];
+            image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+                [window drawViewHierarchyInRect:window.bounds afterScreenUpdates:NO];
+            }];
+        }
         helixBarRoot.hidden = NO;
         helixBarToast.hidden = NO;
         UIView *flash = [[UIView alloc] initWithFrame:window.bounds];
@@ -448,6 +466,7 @@ static void helixBarShowReturnSheet(void) {
 
     UIVisualEffectView *card = helixBarGlass();
     card.layer.cornerRadius = 28;
+    helixBarDarken(card);
     // Full screen: the game has to close to go back to Helix. In a Helix window it can also just minimise.
     BOOL window = isLiveProcess;
     UILabel *title = [UILabel new];
@@ -492,7 +511,16 @@ static void helixBarShowReturnSheet(void) {
     helixBarAddTarget(helixSheetTargets, card, ^{});
     helixBarAddTarget(helixSheetTargets, stay, ^{ helixBarCloseSheet(); });
     if (window) {
-        helixBarAddTarget(helixSheetTargets, quit, ^{ helixBarCloseSheet(); helixBarTellWindow("com.E5N97.helix.window.close"); });
+        helixBarAddTarget(helixSheetTargets, quit, ^{
+            helixBarCloseSheet();
+            helixBarTellWindow("com.E5N97.helix.window.close");
+            // In an iPadOS window (not a Helix one) nothing closes it from outside: quit, which closes the window,
+            // and leaves any Play Together session. In a Helix window Helix has already ended it by then.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [HelixPlayTogether.shared stop];
+                exit(0);
+            });
+        });
         helixBarAddTarget(helixSheetTargets, leave, ^{ helixBarCloseSheet(); helixBarTellWindow("com.E5N97.helix.window.home"); });
     } else {
         helixBarAddTarget(helixSheetTargets, leave, ^{ helixBarReturnToHelix(); });
@@ -662,6 +690,7 @@ static void helixBarPresentCard(NSArray<UIView *> *items, BOOL animated) {
     dim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.4];
     UIVisualEffectView *card = helixBarGlass();
     card.layer.cornerRadius = 28;
+    helixBarDarken(card);
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:items];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 10;

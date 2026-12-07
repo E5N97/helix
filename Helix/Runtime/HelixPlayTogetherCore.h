@@ -19,6 +19,8 @@ extern NSNotificationName const HelixPlayTogetherChanged;
 extern NSNotificationName const HelixPlayTogetherRequest;
 /// Something to tell the player (object: NSString). Posted on the main queue.
 extern NSNotificationName const HelixPlayTogetherMessage;
+/// Guest: the host is opening a game and taking the session with it (object: {b: bundle, g: game, id: host device, name}).
+extern NSNotificationName const HelixPlayTogetherFollow;
 
 extern NSString *const HelixPlayEnabledKey;     // helix.playTogether.enabled
 extern NSString *const HelixPlayNameKey;        // helix.playTogether.name
@@ -110,6 +112,12 @@ typedef NS_ENUM(NSInteger, HelixPlayState) {
 - (void)sendPing;
 /// Tailscale addresses to look for Helix on (ones joined before are added automatically).
 - (void)forgetTailscaleAddress:(NSString *)address;
+/// Host, in Helix, about to open a game: tells guests so their Helix opens it too, joining.
+- (void)followToGame:(NSString *)bundle name:(NSString *)game;
+/// The device ID of the last host this device joined, if any.
+@property (readonly, copy, nullable) NSString *lastHostDevice;
+/// Joins `deviceID` once it's seen hosting (up to 90 seconds).
+- (void)joinDeviceWhenHosting:(NSString *)deviceID label:(nullable NSString *)label;
 
 @end
 
@@ -120,6 +128,10 @@ FOUNDATION_EXPORT void HelixPlayTogetherGameWillStart(NSString *app);
 FOUNDATION_EXPORT void HelixPlayTogetherLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 FOUNDATION_EXPORT NSString *HelixPlayTogetherLogText(void);
 FOUNDATION_EXPORT void HelixPlayTogetherClearLog(void);
+
+/// For the frame rate overlay: the data channel's round trip in a Play Together session, in ms (the slowest
+/// guest's when hosting). -1 when not in a session, or it isn't measured yet.
+FOUNDATION_EXPORT int HelixPlayTogetherOverlayPing(void);
 
 /// True when this game was opened to host or join, so the Helix bar shows even if it's off for the game.
 FOUNDATION_EXPORT BOOL HelixPlayTogetherLaunchedForSession(void);

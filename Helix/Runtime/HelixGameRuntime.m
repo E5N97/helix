@@ -790,6 +790,9 @@ static void helixUpdatePerfPill(NSTimeInterval elapsed) {
         default: heat = @"Too hot"; color = UIColor.systemRedColor; break;
     }
     if (!(hidden & 16)) [parts addObject:heat];
+    // In a Play Together session: the round trip to the other player (the slowest one, when hosting).
+    int ping = (hidden & 32) ? -1 : HelixPlayTogetherOverlayPing();
+    if (ping >= 0) [parts addObject:[NSString stringWithFormat:@"Ping %d ms", ping]];
     helixPerfDot.hidden = (hidden & 16) != 0;
     helixPerfDot.backgroundColor = color;
     helixPerfLastParts = parts.copy;

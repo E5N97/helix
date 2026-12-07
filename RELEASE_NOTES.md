@@ -21,6 +21,11 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
   - **iPad cover flow:** a Nearby card at the bottom left shows who's around and who's hosting, with a Join button.
   - **Log:** Settings → Play Together → **Share log** (or Copy log) sends what Play Together saw and did, to help find
     problems.
+  - **The session follows the game:** host from Settings, then open a Play Together game, and everyone who joined
+    opens it too, already joining. A guest who opens the game while in a session, or near the host they last joined
+    while that host plays it, joins instead of starting a second copy with its own sound.
+  - **Ping in the overlay:** during a session the frame rate overlay shows the round trip to the other player. Turn it
+    off in **Customise overlay**.
 - **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's
   Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. `HelixPlayRoundTrip` gives
   the data channel's round trip, so a game can pick a starting quality. Streaming games
@@ -29,6 +34,7 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
 ### Changed
 
 - The Local Network prompt now says what Helix uses it for.
+- The Helix bar's sheets (Play Together, Leave) have a darker glass so they stay readable over bright scenes.
 
 ### Fixed
 
@@ -36,6 +42,12 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
   you come back to it, when the network changes, when you open Play Together, and every 30 seconds.
 - With a game open in a Helix window, the keyboard and controller now belong to the game only. Before, Escape,
   arrows and Return (or A and B) also moved or closed things in Helix behind it.
+- A game in its own iPad window (not a Helix window): **Close** on the Helix bar now quits it, and **Minimise** brings
+  Helix forward. Before, neither did anything.
+- Screenshots from the Helix bar no longer squash some games (Rayman Legends) into a corner.
+- Inside a game, other players' Helix version showed as 1.0. It shows the real version now.
+- Coming back to Helix sometimes said to check Local Network when the system's network discovery had just restarted.
+  Helix now starts listening again on its own.
 
 ## Helix 2.0.19
 

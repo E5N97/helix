@@ -458,6 +458,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
             if !didAppear { onAppear() }
         }
         .onReceive(HelixInput.shared.events) { handleKey($0) }
+        // The host is opening a game and taking the session with it: open the same game here, joining.
+        .onReceive(NotificationCenter.default.publisher(for: .HelixPlayTogetherFollow)) { note in
+            followPlayTogether(note.object as? [String: String] ?? [:])
+        }
         // Uninstalls asked for elsewhere (Settings → Storage) run through the same code as the card's.
         .onChange(of: HelixUninstallRequest.shared.pending) { _, request in
             guard let request else { return }
@@ -871,6 +875,18 @@ struct HelixHomeView : View, LCAppModelDelegate {
         }
     }
 
+    func followPlayTogether(_ follow: [String: String]) {
+        guard let bundle = follow["b"], let host = follow["id"], !host.isEmpty else { return }
+        let name = follow["name"] ?? "The host"
+        guard let game = HelixLibrary.games(for: sharedModel.apps + sharedModel.hiddenApps).first(where: { $0.bundleId == bundle }) else {
+            errorInfo = "\(name) is playing \(follow["g"] ?? "a game"). Add it to Helix to join them."
+            errorShow = true
+            return
+        }
+        HelixPlay.shared.prepareLaunch(game, followDevice: host, name: name)
+        launchApp(game)
+    }
+
     func launchApp(_ app: HelixGame, skipSafeCheck: Bool = false, skipVPNCheck: Bool = false) {
         // However Play was pressed, the cartridge drops and clicks first; then this runs again for real.
         if !HelixLaunchDrop.shared.takeClearance(app.id) {
@@ -881,6 +897,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
             // Already open in a Helix window (or one of LiveContainer's separate iPad windows): show it.
             if HelixWindows.shared.bringToFront(dataUUID: folder) || MultitaskWindowManager.openExistingAppWindow(dataUUID: folder) { return }
         }
+        HelixPlay.shared.prepareGameLaunch(app)
         Task { @MainActor in
             if app.isLocked && !sharedModel.isHiddenAppUnlocked {
                 do {

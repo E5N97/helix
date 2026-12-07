@@ -1568,7 +1568,7 @@ struct HelixOverlayMenu: View {
     @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR, 4 TM, 5 BM
     @AppStorage("helix.perfOverlay.glass") private var glass = 0        // 0 clear, 1 frosted
 
-    private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), ("Memory", 8), ("Heat", 16)]
+    private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), ("Memory", 8), ("Heat", 16), ("Play Together ping", 32)]
     /// Menu order (top row, then bottom row) with the stored values.
     private static let positions: [(String, Int)] = [("Top left", 0), ("Top middle", 4), ("Top right", 1),
                                                      ("Bottom left", 2), ("Bottom middle", 5), ("Bottom right", 3)]

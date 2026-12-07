@@ -104,12 +104,48 @@ final class HelixPlay {
         sessionGame = core.sessionGame
     }
 
+    /// When a launch intent was last set, so the plain launch that follows doesn't replace it.
+    private var intentSetAt = Date.distantPast
+
     /// The game opens hosting, or joining `peer` (HelixPlayTogetherGameWillStart picks this up).
     func prepareLaunch(_ game: HelixGame, join peer: HelixPlayPeer? = nil) {
         var intent: [String: Any] = ["app": game.key, "action": peer == nil ? "host" : "join", "at": Date().timeIntervalSince1970]
         if let peer {
             if peer.viaTailscale { intent["address"] = peer.address } else { intent["service"] = peer.address; intent["name"] = peer.name }
         }
+        setIntent(intent)
+    }
+
+    /// The game opens joining `deviceID` as soon as that device hosts it.
+    func prepareLaunch(_ game: HelixGame, followDevice deviceID: String, name: String) {
+        setIntent(["app": game.key, "action": "join", "device": deviceID, "name": name, "at": Date().timeIntervalSince1970])
+    }
+
+    /// Any game launch from Helix: a Play Together game takes the session with it, so two copies never run side by
+    /// side with their own sound.
+    /// - Hosting in Helix: guests are told to follow, and the game opens hosting.
+    /// - Joined in Helix: the game opens as a guest, joining the host as soon as it hosts the game.
+    /// - Not in a session, and the last host joined is hosting this game nearby: it opens joining them.
+    func prepareGameLaunch(_ game: HelixGame) {
+        guard Self.enabled, Date().timeIntervalSince(intentSetAt) > 10,
+              let support = game.playTogether, support.mode == "game" || support.mode == "lockstep" else { return }
+        switch state {
+        case .hosting where core.sessionGame == nil:
+            core.follow(toGame: game.bundleId, name: game.name)
+            prepareLaunch(game)
+        case .joined where core.sessionGame == nil:
+            if let host = core.lastHostDevice { prepareLaunch(game, followDevice: host, name: sessionName ?? "the host") }
+        case .idle:
+            if let host = core.lastHostDevice,
+               let peer = everyone.first(where: { $0.deviceID == host && $0.hosting && $0.gameBundle == game.bundleId && $0.compatible }) {
+                prepareLaunch(game, join: peer)
+            }
+        default: break
+        }
+    }
+
+    private func setIntent(_ intent: [String: Any]) {
+        intentSetAt = Date()
         UserDefaults.standard.set(intent, forKey: HelixPlayLaunchKey)
         LCUtils.appGroupUserDefault.set(intent, forKey: HelixPlayLaunchKey)
         // Leaving Helix: a session hosted in Helix itself would end with it.

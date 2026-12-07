@@ -40,7 +40,9 @@ import notify
         notify_register_dispatch("com.E5N97.helix.window.home", &homeToken, .main) { [weak self] token in
             var pid: UInt64 = 0
             notify_get_state(token, &pid)
-            self?.windows.first { $0.gamePid == Int32(truncatingIfNeeded: pid) }?.minimise()
+            let gamePid = Int32(truncatingIfNeeded: pid)
+            if let window = self?.windows.first(where: { $0.gamePid == gamePid }) { window.minimise() }
+            else { Self.showHelixScene(besides: gamePid) }   // the game is in its own iPadOS window
         }
         // Its Close option: close that game's window.
         notify_register_dispatch("com.E5N97.helix.window.close", &closeToken, .main) { [weak self] token in
@@ -48,6 +50,15 @@ import notify
             notify_get_state(token, &pid)
             self?.windows.first { $0.gamePid == Int32(truncatingIfNeeded: pid) }?.close()
         }
+    }
+
+    /// A game in its own iPadOS window asked to minimise: bring Helix's Library window to the front instead
+    /// (the game keeps running in its window). Its window's title ends in " - <pid>".
+    static func showHelixScene(besides pid: Int32) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let helix = scenes.first { !($0.title ?? "").hasSuffix(" - \(pid)") && $0.session.role == .windowApplication }
+        guard let helix else { return }
+        UIApplication.shared.requestSceneSessionActivation(helix.session, userActivity: nil, options: nil, errorHandler: nil)
     }
 
     /// Opens the game picked for launch ("selected" / "selectedContainer") in a Helix window.
