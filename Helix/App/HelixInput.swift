@@ -30,6 +30,27 @@ final class HelixInput: ObservableObject {
 
     private var repeatTimer: Timer?
 
+    /// A game window is open and not minimised: its keys and buttons are the game's, not Helix's. While it is,
+    /// Helix lets go of the keyboard (no keyChangedHandler in Helix's process) and ignores controller buttons,
+    /// so Escape, arrows, Return or A/B in the game don't also move or close things in Helix behind it.
+    private(set) var gameInFront = false
+
+    /// Called by HelixWindows when a game window opens, closes, minimises or comes back.
+    func gameWindowsChanged() {
+        let inFront = HelixWindows.shared.windows.contains { !$0.isMinimised }
+        guard inFront != gameInFront else { return }
+        gameInFront = inFront
+        stopRepeat()
+        if inFront { GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = nil }
+        else if let k = GCKeyboard.coalesced { attachKeyboard(k) }
+    }
+
+    /// Sends a navigation key, unless a game window has the input.
+    private func emit(_ key: HelixKey) {
+        guard !gameInFront else { return }
+        events.send(key)
+    }
+
     private init() {
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] note in
             if let c = note.object as? GCController { self?.attach(c) }
@@ -54,6 +75,7 @@ final class HelixInput: ObservableObject {
 
     private func attachKeyboard(_ board: GCKeyboard) {
         keyboard = true
+        guard !gameInFront else { return }   // a game window has the keyboard; attached again when it goes
         board.keyboardInput?.keyChangedHandler = { [weak self] _, _, code, pressed in
             guard let self else { return }
             let key: HelixKey?
@@ -79,14 +101,14 @@ final class HelixInput: ObservableObject {
                 guard !self.suspended || key == .back else { return }
                 // Typing in a text field (search, settings) keeps its keys.
                 guard !Self.isEditingText else { return }
-                self.events.send(key)
+                self.emit(key)
                 // Hold an arrow to keep moving, like a keyboard does.
                 guard [.left, .right, .up, .down].contains(key) else { return }
                 self.stopRepeat()
                 self.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
                     self?.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.11, repeats: true) { [weak self] _ in
                         guard !Self.isEditingText else { return }
-                        self?.events.send(key)
+                        self?.emit(key)
                     }
                 }
             }
@@ -183,12 +205,12 @@ final class HelixInput: ObservableObject {
         }
         func bind(_ button: GCControllerButtonInput, _ face: Face) {
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                if pressed, self?.suspended == false, let k = key(for: face) { self?.events.send(k) }
+                if pressed, self?.suspended == false, let k = key(for: face) { self?.emit(k) }
             }
         }
         func bindDir(_ button: GCControllerButtonInput, _ key: HelixKey) {
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                if pressed, self?.suspended == false, HelixControllerLayout.current != .off { self?.events.send(key) }
+                if pressed, self?.suspended == false, HelixControllerLayout.current != .off { self?.emit(key) }
             }
         }
         bindDir(pad.dpad.left, .left); bindDir(pad.dpad.right, .right); bindDir(pad.dpad.up, .up); bindDir(pad.dpad.down, .down)
@@ -222,7 +244,7 @@ final class HelixInput: ObservableObject {
             if let last, Date().timeIntervalSince(centredAt) < overshootWindow, key == Self.opposite(last) { return }
             armed = false
             last = key
-            self?.events.send(key)
+            self?.emit(key)
         }
     }
 

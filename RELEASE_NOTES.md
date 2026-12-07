@@ -34,6 +34,8 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
 
 - Nearby devices no longer go missing until you switch hosting off and on or change your name: Helix looks again when
   you come back to it, when the network changes, when you open Play Together, and every 30 seconds.
+- With a game open in a Helix window, the keyboard and controller now belong to the game only. Before, Escape,
+  arrows and Return (or A and B) also moved or closed things in Helix behind it.
 
 ## Helix 2.0.19
 

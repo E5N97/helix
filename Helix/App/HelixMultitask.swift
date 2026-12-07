@@ -24,7 +24,7 @@ import notify
 
     private(set) var windows: [HelixAppWindow] = [] {
         // A game window needs its keys; Helix's key guard steps aside while one is open.
-        didSet { Task { @MainActor in HelixKeyGuard.refresh() } }
+        didSet { Task { @MainActor in HelixKeyGuard.refresh(); HelixInput.shared.gameWindowsChanged() } }
     }
     let dockModel = HelixDockModel()
     private var hostWindow: HelixWindowHost?
@@ -90,6 +90,7 @@ import notify
         host.root.view.bringSubviewToFront(window.view)
         if let dock = dockHost?.view { host.root.view.bringSubviewToFront(dock) }
         windows.forEach { $0.setFocused($0 === window) }
+        HelixInput.shared.gameWindowsChanged()
         host.makeKey()   // keyboard and controller input go to the focused game
         refreshDock()
     }
@@ -101,6 +102,7 @@ import notify
     }
 
     func minimised(_ window: HelixAppWindow) {
+        HelixInput.shared.gameWindowsChanged()
         refreshDock()
         if let next = windows.last(where: { !$0.isMinimised && $0 !== window }) { focus(next) } else { returnKeyToHelixIfIdle() }
     }
