@@ -47,16 +47,6 @@ import notify
             if let window = self?.windows.first(where: { $0.gamePid == gamePid }) { window.minimise() }
             else { Self.showHelixScene(besides: gamePid) }   // the game is in its own iPadOS window
         }
-        // A game's iPad window closed (from its own controls or its "terminated" screen): if Helix's own window
-        // isn't showing, bring it back, rather than leaving the player on the Home Screen with Helix gone.
-        NotificationCenter.default.addObserver(forName: UIScene.didDisconnectNotification, object: nil, queue: .main) { note in
-            guard let scene = note.object as? UIWindowScene, scene !== Self.mainScene,
-                  (scene.title ?? "").range(of: #" - \d+$"#, options: .regularExpression) != nil else { return }
-            let helixShowing = Self.mainScene.map { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive } ?? false
-            guard !helixShowing else { return }
-            HelixPlayTogetherLogLine("Close: a game's iPad window closed with Helix not showing; opening Helix")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Self.showHelixScene(besides: 0) }
-        }
         // Its Close option: close that game's window.
         notify_register_dispatch("com.E5N97.helix.window.close", &closeToken, .main) { [weak self] token in
             var pid: UInt64 = 0
@@ -95,24 +85,6 @@ import notify
         let helix = mainScene.flatMap { scenes.contains($0) && !isGameWindow($0) ? $0 : nil }
             ?? scenes.first { $0.session.role == .windowApplication && !isGameWindow($0) }
         UIApplication.shared.requestSceneSessionActivation(helix?.session, userActivity: nil, options: nil, errorHandler: nil)
-    }
-
-    /// Before a game opens in an iPad window: forget LiveContainer's record of an earlier window for its container
-    /// (otherwise the launch only re-shows that old window, which shows "terminated"), and close any iPad window
-    /// whose game has stopped. Returns whether one was closed, so the caller can give it a moment to go.
-    @discardableResult
-    static func forgetStaleIPadWindows(dataUUID: String) -> Bool {
-        if #available(iOS 16.1, *) { MultitaskWindowManager.appDict[dataUUID] = nil }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let stale = scenes.filter { scene in
-            (scene.title ?? "").range(of: #" - \d+$"#, options: .regularExpression) != nil
-                && !games(in: scene).contains { $0.isAppRunning }
-        }
-        for scene in stale {
-            HelixPlayTogetherLogLine("Launch: closing a stopped game's iPad window (\(scene.title ?? ""))")
-            UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
-        }
-        return !stale.isEmpty
     }
 
     /// The iPadOS window showing the game with this pid.
