@@ -1,0 +1,6684 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {},
+    "\n\nLaunch log (last 30)\n": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n\n启动记录（最近 30 次）\n"
+          }
+        }
+      }
+    },
+    " ": {},
+    " It also isn't from the SideStore that installed Helix: import it from that SideStore instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 它也不是来自安装 Helix 的那个 SideStore：请改从那个 SideStore 导入。"
+          }
+        }
+      }
+    },
+    " This game uses built-in JIT, so it opens full screen anyway.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 此游戏使用内置 JIT，因此仍会全屏打开。"
+          }
+        }
+      }
+    },
+    " charging": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "，充电中"
+          }
+        }
+      }
+    },
+    "%@ (%lld of %lld)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（第 %lld 个，共 %lld 个）"
+          }
+        }
+      }
+    },
+    "%@ - %@": {},
+    "%@ cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 缓存"
+          }
+        }
+      }
+    },
+    "%@ closed before it finished opening.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在打开完成前就关闭了。"
+          }
+        }
+      }
+    },
+    "%@ connected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已连接"
+          }
+        }
+      }
+    },
+    "%@ connected. Escape goes back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已连接。按 Esc 返回。"
+          }
+        }
+      }
+    },
+    "%@ crashed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 崩溃了"
+          }
+        }
+      }
+    },
+    "%@ current saves are replaced. They're copied first, so you can switch back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 当前存档将被替换。替换前会先复制一份，因此你可以切换回来。"
+          }
+        }
+      }
+    },
+    "%@ free on this device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备可用空间 %@"
+          }
+        }
+      }
+    },
+    "%@ is an encrypted App Store IPA. Apple's encryption ties it to an account and a device, so it can't run in Helix. Use a decrypted IPA that you made from an app you own.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是加密的 App Store IPA。Apple 的加密将其绑定到某个账户和设备，因此无法在 Helix 中运行。请使用你从自己拥有的应用制作的解密 IPA。"
+          }
+        }
+      }
+    },
+    "%@ isn't built for this kind of iPhone or iPad (no arm64 code), so it can't run in Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不是为此类 iPhone 或 iPad 构建的（没有 arm64 代码），因此无法在 Helix 中运行。"
+          }
+        }
+      }
+    },
+    "%@ keeps failing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 一直失败"
+          }
+        }
+      }
+    },
+    "%@ needs attention": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 需要注意"
+          }
+        }
+      }
+    },
+    "%@ needs iOS %@ or newer, and this device has iOS %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 需要 iOS %@ 或更高版本，而此设备为 iOS %@。"
+          }
+        }
+      }
+    },
+    "%@ sent a certificate that isn't the one Helix is signed with, so Helix kept the one it already has. If you have more than one %@ or Apple ID, open the one that installed Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发送的证书不是 Helix 签名所用的证书，因此 Helix 保留了现有证书。如果你有多个 %@ 或 Apple ID，请打开安装 Helix 的那个。"
+          }
+        }
+      }
+    },
+    "%@ uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 使用 JIT，而 Helix 通过 LocalDevVPN 开启 JIT。请打开 VPN，回到 Helix 再按一次“开始”。"
+          }
+        }
+      }
+    },
+    "%@, %lld apps, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%lld 个应用，%@"
+          }
+        }
+      }
+    },
+    "%@, charging": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，充电中"
+          }
+        }
+      }
+    },
+    "%@, full": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，已充满"
+          }
+        }
+      }
+    },
+    "%@: %@": {},
+    "%lld": {},
+    "%lld / %lld INPUTS TESTED": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已测试 %lld / %lld 个输入"
+          }
+        }
+      }
+    },
+    "%lld buttons": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个按键"
+          }
+        }
+      }
+    },
+    "%lld bytes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字节"
+          }
+        }
+      }
+    },
+    "%lld cop%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 份副本"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时 %lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld per app": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个应用 %lld"
+          }
+        }
+      }
+    },
+    "%lld things need fixing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项需要修复"
+          }
+        }
+      }
+    },
+    "%lld things to clean up, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 项需要清理，%@"
+          }
+        }
+      }
+    },
+    "%lld things to look at": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项需要查看"
+          }
+        }
+      }
+    },
+    "%lld%%": {},
+    ", with a signing warning": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "，有签名警告"
+          }
+        }
+      }
+    },
+    "-fullscreen -width 1920": {},
+    "1 button": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个按键"
+          }
+        }
+      }
+    },
+    "1 thing needs fixing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 项需要修复"
+          }
+        }
+      }
+    },
+    "1 thing to clean up, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 1 项需要清理，%@"
+          }
+        }
+      }
+    },
+    "1 thing to look at": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 项需要查看"
+          }
+        }
+      }
+    },
+    "A or Cross plays, X or Square opens the card, B or Circle goes back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 或 叉键 开始游戏，X 或 方块键 打开卡片，B 或 圆圈键 返回。"
+          }
+        }
+      }
+    },
+    "A separate set of saves for this app. Switch between them under Data container.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用的另一套独立存档。可在“数据容器”中切换。"
+          }
+        }
+      }
+    },
+    "ALL %lld INPUTS WORK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 %lld 个输入均正常"
+          }
+        }
+      }
+    },
+    "ANALOG": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟量"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "Add %@ to your Home Screen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %@ 添加到主屏幕"
+          }
+        }
+      }
+    },
+    "Add files…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件…"
+          }
+        }
+      }
+    },
+    "Add to Home Screen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到主屏幕"
+          }
+        }
+      }
+    },
+    "Add to favourites": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入收藏"
+          }
+        }
+      }
+    },
+    "Add your first game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加你的第一个游戏"
+          }
+        }
+      }
+    },
+    "Added %lld items to the app's Documents folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向该应用的 Documents 文件夹添加 %lld 个项目。"
+          }
+        }
+      }
+    },
+    "Added 1 item to the app's Documents folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向该应用的 Documents 文件夹添加 1 个项目。"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级"
+          }
+        }
+      }
+    },
+    "All apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有应用"
+          }
+        }
+      }
+    },
+    "All good": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切正常"
+          }
+        }
+      }
+    },
+    "Allow Private Data access from LiveProcess": {},
+    "Almost there.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快好了。"
+          }
+        }
+      }
+    },
+    "Another copy of this app is installed. Each copy has its own folder (%@) and its own saves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用已安装了另一个副本。每个副本都有自己的文件夹（%@）和自己的存档。"
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        }
+      }
+    },
+    "App settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用设置"
+          }
+        }
+      }
+    },
+    "App's own": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用自带"
+          }
+        }
+      }
+    },
+    "Apple's reader can't open it (%d)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的读取器无法打开它（%d）"
+          }
+        }
+      }
+    },
+    "Apple's reader found nothing in it": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的读取器在其中未找到内容"
+          }
+        }
+      }
+    },
+    "Apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        }
+      }
+    },
+    "Arcade": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "街机"
+          }
+        }
+      }
+    },
+    "Arrange it with Stage Manager or Split View, next to other apps.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用台前调度或分屏浏览，与其他应用并排摆放。"
+          }
+        }
+      }
+    },
+    "Attach only. No script is sent.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅附加。不发送脚本。"
+          }
+        }
+      }
+    },
+    "Attached": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已附加"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
+    "Available to Helix now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 当前可用"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
+    "Back to Helix": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回 Helix"
+          }
+        }
+      }
+    },
+    "Back up before updating": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前备份"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份"
+          }
+        }
+      }
+    },
+    "Bar": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "栏"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池"
+          }
+        }
+      }
+    },
+    "Battery is the drop per hour of play, measured only on sessions of eight minutes or more with the charger unplugged. It's an estimate: brightness, signal and other apps change it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池为每小时游戏的耗电量，仅统计未接充电器且时长 8 分钟以上的游戏。这只是估算：亮度、信号和其他应用都会影响它。"
+          }
+        }
+      }
+    },
+    "Before an update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前"
+          }
+        }
+      }
+    },
+    "Before an update, a game's data is zipped; the newest three are kept.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前，游戏数据会被压缩备份；保留最新的三份。"
+          }
+        }
+      }
+    },
+    "Before playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏前"
+          }
+        }
+      }
+    },
+    "Before playing: newest 3 kept, at most one every 30 minutes. Not an emulator save state: it rolls back files, it doesn't resume mid-game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏前：保留最新 3 份，最多每 30 分钟一份。这不是模拟器即时存档：它回滚文件，不会从游戏中途继续。"
+          }
+        }
+      }
+    },
+    "Best performance and memory. Games using built-in JIT always open this way.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳性能与内存。使用内置 JIT 的游戏始终以此方式打开。"
+          }
+        }
+      }
+    },
+    "Bottom left": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左下"
+          }
+        }
+      }
+    },
+    "Bottom middle": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中下"
+          }
+        }
+      }
+    },
+    "Bottom right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右下"
+          }
+        }
+      }
+    },
+    "Browse": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览"
+          }
+        }
+      }
+    },
+    "Built-in": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置"
+          }
+        }
+      }
+    },
+    "Built-in JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT"
+          }
+        }
+      }
+    },
+    "Built-in JIT is based on StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0) and idevice (github.com/jkcoxson/idevice).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT 基于 StikDebug（github.com/StikDebug/StikDebug，AGPL-3.0）和 idevice（github.com/jkcoxson/idevice）。"
+          }
+        }
+      }
+    },
+    "Built-in JIT only works on a real device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT 仅在真机上可用。"
+          }
+        }
+      }
+    },
+    "Built-in · VPN off": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 · VPN 关闭"
+          }
+        }
+      }
+    },
+    "Built-in · VPN on": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 · VPN 开启"
+          }
+        }
+      }
+    },
+    "Built-in. Helix enables JIT itself while LocalDevVPN is connected. ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置。连接 LocalDevVPN 时，Helix 会自行启用 JIT。"
+          }
+        }
+      }
+    },
+    "Buttons": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按键"
+          }
+        }
+      }
+    },
+    "CONTROLLER TEST": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手柄测试"
+          }
+        }
+      }
+    },
+    "Cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存"
+          }
+        }
+      }
+    },
+    "Caches and temporary files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存和临时文件"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Certificate: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "证书：%@"
+          }
+        }
+      }
+    },
+    "Change cover art…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换封面…"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次检查"
+          }
+        }
+      }
+    },
+    "Check your certificate in Settings, Setup and health. You can also try the app's Advanced settings, then Force re-sign.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置”的“设置与健康”中检查你的证书。你也可以尝试应用的高级设置，然后选择“强制重新签名”。"
+          }
+        }
+      }
+    },
+    "Checking": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查…"
+          }
+        }
+      }
+    },
+    "Choose an IPA": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 IPA"
+          }
+        }
+      }
+    },
+    "Classic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经典"
+          }
+        }
+      }
+    },
+    "Classic mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经典模式"
+          }
+        }
+      }
+    },
+    "Clean up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理"
+          }
+        }
+      }
+    },
+    "Clean up %@?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理 %@？"
+          }
+        }
+      }
+    },
+    "Clean up all": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部清理"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        }
+      }
+    },
+    "Clear cache (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除缓存（%@）"
+          }
+        }
+      }
+    },
+    "Clear history": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除历史"
+          }
+        }
+      }
+    },
+    "Clear search": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除搜索"
+          }
+        }
+      }
+    },
+    "Clear usage history?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除使用记录？"
+          }
+        }
+      }
+    },
+    "Close %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭 %@"
+          }
+        }
+      }
+    },
+    "Close %@ before updating it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前请先关闭 %@。"
+          }
+        }
+      }
+    },
+    "Collection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集"
+          }
+        }
+      }
+    },
+    "Collections group apps into their own shelf and filter.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集可将应用归入各自的书架和筛选。"
+          }
+        }
+      }
+    },
+    "Compared across %lld apps, most played first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较了 %lld 个应用，按游玩时长排序。"
+          }
+        }
+      }
+    },
+    "Compared across 1 app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 1 个应用。"
+          }
+        }
+      }
+    },
+    "Compatibility switches for apps that misbehave. Leave them off unless a game needs one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "针对异常应用的兼容性开关。除非游戏需要，否则请保持关闭。"
+          }
+        }
+      }
+    },
+    "Connected. JIT is ready to turn on.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接。JIT 可以开启。"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接…"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "Controller": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手柄"
+          }
+        }
+      }
+    },
+    "Controller layout": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手柄布局"
+          }
+        }
+      }
+    },
+    "Controllers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手柄"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拷贝"
+          }
+        }
+      }
+    },
+    "Copies before updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前的副本"
+          }
+        }
+      }
+    },
+    "Copies of %@ save files and settings, taken automatically before you play and before updates. Restoring one rolls the files back, and the game loads from the save it had then.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 存档文件和设置的副本，在你游戏前和更新前自动创建。恢复副本会回滚文件，游戏将从当时的存档加载。"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
+          }
+        }
+      }
+    },
+    "Copy a setup report and paste it in #install-help on the Helix Discord. It leaves out your device ID, team ID and Apple ID.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝设置报告并粘贴到 Helix Discord 的 #install-help。报告不含你的设备 ID、团队 ID 和 Apple ID。"
+          }
+        }
+      }
+    },
+    "Copy launch link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝启动链接"
+          }
+        }
+      }
+    },
+    "Copy log": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝日志"
+          }
+        }
+      }
+    },
+    "Copy of current": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前数据的副本"
+          }
+        }
+      }
+    },
+    "Copy report": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝报告"
+          }
+        }
+      }
+    },
+    "Copy saves before playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏前复制存档"
+          }
+        }
+      }
+    },
+    "Couldn't build the StikDebug link.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法生成 StikDebug 链接。"
+          }
+        }
+      }
+    },
+    "Couldn't create the backup.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法创建备份。"
+          }
+        }
+      }
+    },
+    "Couldn't download the update: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法下载更新：%@"
+          }
+        }
+      }
+    },
+    "Couldn't enable JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法启用 JIT"
+          }
+        }
+      }
+    },
+    "Couldn't find SideStore's pairing file. Import it from Files instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 SideStore 的配对文件。请改从“文件”导入。"
+          }
+        }
+      }
+    },
+    "Couldn't install": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安装"
+          }
+        }
+      }
+    },
+    "Couldn't make a safety copy of the current data first, so nothing was restored. Free up some space and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法先为当前数据制作安全副本，因此没有恢复任何内容。请释放一些空间后重试。"
+          }
+        }
+      }
+    },
+    "Couldn't open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开"
+          }
+        }
+      }
+    },
+    "Couldn't open %@. Make sure it's installed and opens, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 %@。请确认它已安装且能打开，然后重试。"
+          }
+        }
+      }
+    },
+    "Couldn't open %@. Make sure it's installed, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 %@。请确认它已安装，然后重试。"
+          }
+        }
+      }
+    },
+    "Couldn't re-sign %@. Helix will try again next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法重新签名 %@。Helix 下次会再试。"
+          }
+        }
+      }
+    },
+    "Couldn't read that file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取该文件。"
+          }
+        }
+      }
+    },
+    "Couldn't update %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新 %@"
+          }
+        }
+      }
+    },
+    "Current file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前文件"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        }
+      }
+    },
+    "Custom script": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义脚本"
+          }
+        }
+      }
+    },
+    "Custom script: your own JavaScript for JIT, used instead of the script chosen on the game's card.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义脚本：你自己的 JIT JavaScript，将代替游戏卡片上选择的脚本。"
+          }
+        }
+      }
+    },
+    "Customise Helix bar": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义 Helix 栏"
+          }
+        }
+      }
+    },
+    "Customise overlay": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义叠加层"
+          }
+        }
+      }
+    },
+    "Damaged installs and temporary files are always safe to remove. Data from uninstalled apps can't be brought back once it's deleted, so Helix asks first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "损坏的安装和临时文件始终可以安全删除。已卸载应用的数据删除后无法恢复，因此 Helix 会先询问。"
+          }
+        }
+      }
+    },
+    "Damaged or half-installed. Helix can't read it, so it can't be opened.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已损坏或未安装完整。Helix 无法读取，因此无法打开。"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据"
+          }
+        }
+      }
+    },
+    "Data and files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据和文件"
+          }
+        }
+      }
+    },
+    "Data container": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据容器"
+          }
+        }
+      }
+    },
+    "Data containers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据容器"
+          }
+        }
+      }
+    },
+    "Data folders": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据文件夹"
+          }
+        }
+      }
+    },
+    "Data from an app that isn't installed any more.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自已不再安装的应用的数据。"
+          }
+        }
+      }
+    },
+    "Data restored. The data you had a moment ago was kept as a copy in Save history.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据已恢复。你刚才的数据已作为副本保存在存档历史中。"
+          }
+        }
+      }
+    },
+    "Data zipped before updates and from save history": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前及存档历史中压缩的数据"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "Delete %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %@"
+          }
+        }
+      }
+    },
+    "Delete %@ and its saved data?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %@ 及其存档数据？"
+          }
+        }
+      }
+    },
+    "Delete %@'s saved data?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %@ 的存档数据？"
+          }
+        }
+      }
+    },
+    "Delete all copies": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所有副本"
+          }
+        }
+      }
+    },
+    "Delete data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除数据"
+          }
+        }
+      }
+    },
+    "Delete every copy?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除每个副本？"
+          }
+        }
+      }
+    },
+    "Delete game and data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除游戏和数据"
+          }
+        }
+      }
+    },
+    "Delete its data too?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时删除它的数据？"
+          }
+        }
+      }
+    },
+    "Delete saved data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除存档数据"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "详情"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者"
+          }
+        }
+      }
+    },
+    "Device and memory": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备和内存"
+          }
+        }
+      }
+    },
+    "Diagnostics list your iOS and Helix versions, which checks pass, and recent launches. They leave out your team ID, device ID and Apple ID, so they're safe to paste into a bug report.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断信息列出你的 iOS 和 Helix 版本、通过了哪些检查以及最近的启动。它们不包含你的团队 ID、设备 ID 和 Apple ID，因此可以放心粘贴到错误报告中。"
+          }
+        }
+      }
+    },
+    "Disable LiveProcess watchdog termination": {},
+    "Dismiss": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "Dock": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "程序坞"
+          }
+        }
+      }
+    },
+    "Don't inject TweakLoader": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不注入 TweakLoader"
+          }
+        }
+      }
+    },
+    "Don't load TweakLoader": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不加载 TweakLoader"
+          }
+        }
+      }
+    },
+    "Done for now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先到这里"
+          }
+        }
+      }
+    },
+    "Drag the dock anywhere; near the left or right edge it stands up. Double-tap it to shrink or expand. A window you make full screen stays full screen for that game next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可将程序坞拖到任意位置；靠近左右边缘时会竖起。轻点两下可收起或展开。设为全屏的窗口，下次打开该游戏时仍保持全屏。"
+          }
+        }
+      }
+    },
+    "E5N97 on GitHub": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 上的 E5N97"
+          }
+        }
+      }
+    },
+    "Each data folder is a separate set of saves and settings. Choose which one the game uses on its card.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个数据文件夹都是一套独立的存档和设置。可在游戏卡片上选择游戏使用哪一个。"
+          }
+        }
+      }
+    },
+    "Each game is a separate iPadOS window, like a second app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个游戏都是一个独立的 iPadOS 窗口，就像另一个应用。"
+          }
+        }
+      }
+    },
+    "Ember": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余烬"
+          }
+        }
+      }
+    },
+    "Empty": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空"
+          }
+        }
+      }
+    },
+    "Emulator (JIT)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟器（JIT）"
+          }
+        }
+      }
+    },
+    "Enabling JIT for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在为 %@ 启用 JIT"
+          }
+        }
+      }
+    },
+    "Enter %@ in Settings to finish pairing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中输入 %@ 以完成配对。"
+          }
+        }
+      }
+    },
+    "Entitlements": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "权限"
+          }
+        }
+      }
+    },
+    "Environment variables": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境变量"
+          }
+        }
+      }
+    },
+    "Everything else": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他所有内容"
+          }
+        }
+      }
+    },
+    "Everything's ready. Pick a game in the Library and press Play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切就绪。在游戏库中选一个游戏，然后按“开始”。"
+          }
+        }
+      }
+    },
+    "Expand dock": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开程序坞"
+          }
+        }
+      }
+    },
+    "Expired on %@. Open SideStore (with its VPN on) and refresh Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已于 %@ 过期。打开 SideStore（开启其 VPN）并刷新 Helix。"
+          }
+        }
+      }
+    },
+    "Expires in %lld days (%@), %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天后过期（%@），%@。"
+          }
+        }
+      }
+    },
+    "Expires in %lld days (%@). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ 后过期（还有 %1$lld 天）。刷新需要能连接到 SideStore：打开它的 VPN，或与电脑使用同一 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "Expires within a day (%@). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将在一天内过期（%@）。刷新需要能连接到 SideStore：打开它的 VPN，或与电脑使用同一 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "Export Cert": {},
+    "Export Dyld": {},
+    "Export Main Bundle": {},
+    "Export a copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出副本"
+          }
+        }
+      }
+    },
+    "Export makes a zip you can keep in Files or send to another device. Import replaces the current saves with one of those zips.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出会生成一个 zip，你可以保存在“文件”中或发送到其他设备。导入会用其中一个 zip 替换当前存档。"
+          }
+        }
+      }
+    },
+    "Extended virtual addressing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扩展虚拟寻址"
+          }
+        }
+      }
+    },
+    "Failed to create bookmark for Documents folder?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法为“文稿”文件夹创建书签？"
+          }
+        }
+      }
+    },
+    "Failed to decode certificate data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解码证书数据"
+          }
+        }
+      }
+    },
+    "Failed to read file: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取文件：%@"
+          }
+        }
+      }
+    },
+    "Failed to resolve shared IPA bookmark: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析共享 IPA 书签：%@"
+          }
+        }
+      }
+    },
+    "Favourites": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        }
+      }
+    },
+    "Finishing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将完成"
+          }
+        }
+      }
+    },
+    "Fix": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修复"
+          }
+        }
+      }
+    },
+    "Fix background tasks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修复后台任务"
+          }
+        }
+      }
+    },
+    "Fix file picker": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修复文件选择器"
+          }
+        }
+      }
+    },
+    "Fix local notifications": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修复本地通知"
+          }
+        }
+      }
+    },
+    "Fold after 8 seconds": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 秒后收起"
+          }
+        }
+      }
+    },
+    "For apps built for the older script.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于为旧版脚本构建的应用。"
+          }
+        }
+      }
+    },
+    "For emulators and other games that need JIT to run at full speed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于需要 JIT 才能全速运行的模拟器和其他游戏。"
+          }
+        }
+      }
+    },
+    "Force re-sign": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制重新签名"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "森林"
+          }
+        }
+      }
+    },
+    "Found. Apps with Launch with JIT use it. Set up built-in JIT in Settings → JIT to do without it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到。开启“使用 JIT 启动”的应用会使用它。在“设置 → JIT”中设置内置 JIT 即可不再需要它。"
+          }
+        }
+      }
+    },
+    "Frame rate overlay": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帧率叠加层"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用"
+          }
+        }
+      }
+    },
+    "Freed %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已释放 %@。"
+          }
+        }
+      }
+    },
+    "Frosted": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磨砂"
+          }
+        }
+      }
+    },
+    "Full screen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏"
+          }
+        }
+      }
+    },
+    "Full screen button fills the screen; the small tab at the top brings the controls back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏按钮会铺满屏幕；顶部的小标签可调回控制按钮。"
+          }
+        }
+      }
+    },
+    "Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏"
+          }
+        }
+      }
+    },
+    "Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏"
+          }
+        }
+      }
+    },
+    "Games and apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏和应用"
+          }
+        }
+      }
+    },
+    "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏需要它才能运行。Helix 会向 SideStore 请求：SideStore 会短暂打开，然后把你送回这里。"
+          }
+        }
+      }
+    },
+    "Games need this to run. Import it once from %@; it only takes a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏需要它才能运行。从 %@ 导入一次即可，只需片刻。"
+          }
+        }
+      }
+    },
+    "Games open in": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏打开方式"
+          }
+        }
+      }
+    },
+    "Get StikDebug": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 StikDebug"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始使用"
+          }
+        }
+      }
+    },
+    "Getting ready": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备"
+          }
+        }
+      }
+    },
+    "Getting tight. Heavy emulators may be closed by iOS.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空间紧张。大型模拟器可能会被 iOS 关闭。"
+          }
+        }
+      }
+    },
+    "Glass": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玻璃"
+          }
+        }
+      }
+    },
+    "Granted": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已授予"
+          }
+        }
+      }
+    },
+    "H": {},
+    "HELIX": {},
+    "Heat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发热"
+          }
+        }
+      }
+    },
+    "Helix": {},
+    "Helix %@ (%@) %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix %@（%@）%@"
+          }
+        }
+      }
+    },
+    "Helix JIT debugger": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix JIT 调试器"
+          }
+        }
+      }
+    },
+    "Helix and its multitask helper can share data.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 与其多任务助手可以共享数据。"
+          }
+        }
+      }
+    },
+    "Helix asks for the increased memory limit. Whether iOS grants it depends on how SideStore signed this install. Apps running inside Helix share its limit. The figure above is what iOS will let Helix use right now, and it's the one that counts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 会申请更高的内存上限。iOS 是否授予取决于 SideStore 如何签名此安装。在 Helix 中运行的应用共享其上限。上面的数值就是 iOS 当前允许 Helix 使用的量，以它为准。"
+          }
+        }
+      }
+    },
+    "Helix bar": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 栏"
+          }
+        }
+      }
+    },
+    "Helix can't find that app's files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 找不到该应用的文件"
+          }
+        }
+      }
+    },
+    "Helix copies each app's save files before you play and before updates, so a corrupted or overwritten save can be rolled back. Copies are instant and take almost no space until the game changes its files.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 会在你游戏前和更新前复制每个应用的存档文件，因此损坏或被覆盖的存档可以回滚。复制是即时的，在游戏更改文件前几乎不占空间。"
+          }
+        }
+      }
+    },
+    "Helix couldn't create a window.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 无法创建窗口。"
+          }
+        }
+      }
+    },
+    "Helix expires in a few hours. Refresh it in SideStore now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 将在几小时后过期。请立即在 SideStore 中刷新。"
+          }
+        }
+      }
+    },
+    "Helix expires soon: refresh it in SideStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 即将过期：请在 SideStore 中刷新"
+          }
+        }
+      }
+    },
+    "Helix expires tomorrow. Open SideStore and refresh it so your apps keep opening.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 明天过期。打开 SideStore 刷新它，以便你的应用继续打开。"
+          }
+        }
+      }
+    },
+    "Helix has no provisioning profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 没有描述文件"
+          }
+        }
+      }
+    },
+    "Helix in total: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 总计：%@"
+          }
+        }
+      }
+    },
+    "Helix is free software, released under the GNU Affero General Public License v3.0, with no warranty.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 是自由软件，依据 GNU Affero 通用公共许可证 v3.0 发布，不提供任何担保。"
+          }
+        }
+      }
+    },
+    "Helix is ready to pair.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 已准备好配对。"
+          }
+        }
+      }
+    },
+    "Helix is written in English first, so some translations may not be quite right.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 以英文为主编写，部分翻译可能不够准确。"
+          }
+        }
+      }
+    },
+    "Helix needs its entitlements to share data with its helper. Install the official Helix IPA with SideStore, not one built without signing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 需要其权限才能与助手共享数据。请用 SideStore 安装官方 Helix IPA，而不是未签名构建的版本。"
+          }
+        }
+      }
+    },
+    "Helix needs your SideStore certificate to run apps. Open Settings, then Import Certificate from SideStore.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 需要你的 SideStore 证书才能运行应用。打开“设置”，然后选择“从 SideStore 导入证书”。"
+          }
+        }
+      }
+    },
+    "Helix notes how long each app runs, how fast it drains the battery and how warm it gets, starting the next time you open an app. Use an app for ten minutes or more, unplugged, to get a battery figure.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从你下次打开应用开始，Helix 会记录每个应用的运行时长、耗电速度和发热程度。在未接电源时使用应用十分钟以上，即可得到电池数据。"
+          }
+        }
+      }
+    },
+    "Helix pairing code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 配对码"
+          }
+        }
+      }
+    },
+    "Helix signing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 签名"
+          }
+        }
+      }
+    },
+    "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Turn Keyboard shortcut off if a game's own keyboard controls stop working. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 会自行开启 JIT；游戏全屏打开。如果游戏失去 JIT，可在手柄上按住 L3 + R3 五秒，或在键盘上按 ⌘J（或 ⌃J），无需重新启动即可重新连接。如果游戏自身的键盘操作失灵，请关闭“键盘快捷键”。“自动重新连接”会在助手停止时替你完成这一步。关闭“内置 JIT”可改用 StikDebug。"
+          }
+        }
+      }
+    },
+    "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 会自行开启 JIT；游戏全屏打开。关闭此项可改用 StikDebug。"
+          }
+        }
+      }
+    },
+    "Helix wasn't installed quite right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 的安装不太正确"
+          }
+        }
+      }
+    },
+    "Helix window": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 窗口"
+          }
+        }
+      }
+    },
+    "Helix's helper extension is missing. Reinstall Helix in SideStore and keep app extensions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 Helix 的助手扩展。请在 SideStore 中重新安装 Helix，并保留应用扩展。"
+          }
+        }
+      }
+    },
+    "Helix's own files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 自身的文件"
+          }
+        }
+      }
+    },
+    "Helix's own settings, logs and leftovers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 自身的设置、日志和残留文件"
+          }
+        }
+      }
+    },
+    "Helix's profile lists no certificates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 的描述文件中没有证书"
+          }
+        }
+      }
+    },
+    "Help, updates and requests": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮助、更新和建议"
+          }
+        }
+      }
+    },
+    "Helper process support": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手进程支持"
+          }
+        }
+      }
+    },
+    "Helper started. Attaching to the game (pid %d).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手已启动。正在附加到游戏（pid %d）。"
+          }
+        }
+      }
+    },
+    "Helper waiting to attach (%llds).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手正在等待附加（%lld 秒）。"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已隐藏"
+          }
+        }
+      }
+    },
+    "Hidden apps shown": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已显示隐藏的应用"
+          }
+        }
+      }
+    },
+    "Hide Helix from the app": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对应用隐藏 Helix"
+          }
+        }
+      }
+    },
+    "Hold to leave": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住以离开"
+          }
+        }
+      }
+    },
+    "Hot": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热"
+          }
+        }
+      }
+    },
+    "IPAs set aside in the Inbox": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放在收件箱中的 IPA"
+          }
+        }
+      }
+    },
+    "Ignore JIT on Launching App": {},
+    "Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "Import a certificate file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入证书文件"
+          }
+        }
+      }
+    },
+    "Import a script…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入脚本…"
+          }
+        }
+      }
+    },
+    "Import again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新导入"
+          }
+        }
+      }
+    },
+    "Import from Files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从“文件”导入"
+          }
+        }
+      }
+    },
+    "Import from SideStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 SideStore 导入"
+          }
+        }
+      }
+    },
+    "Import your SideStore certificate": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入你的 SideStore 证书"
+          }
+        }
+      }
+    },
+    "Imported SideStore's pairing file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 SideStore 的配对文件。"
+          }
+        }
+      }
+    },
+    "Imported file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入的文件"
+          }
+        }
+      }
+    },
+    "Imported, but Apple has revoked it. This happens when another SideStore (or a sideloading tool) using the same Apple ID makes a new certificate. Import the current one from SideStore.%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但 Apple 已将其吊销。当使用同一 Apple ID 的另一个 SideStore（或侧载工具）生成新证书时就会这样。请从 SideStore 导入当前证书。%@"
+          }
+        }
+      }
+    },
+    "Imported, but Helix couldn't check it with Apple (%@). It may still work. Check your connection and tap Check again.%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但 Helix 无法向 Apple 验证它（%@）。它可能仍然可用。请检查网络连接并轻点“再次检查”。%@"
+          }
+        }
+      }
+    },
+    "Imported, but Helix couldn't load its signing component, so it can't use or check the certificate. Reinstall Helix from SideStore (keeping app extensions), then import the certificate again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但 Helix 无法加载其签名组件，因此无法使用或检查该证书。请从 SideStore 重新安装 Helix（保留应用扩展），然后再次导入证书。"
+          }
+        }
+      }
+    },
+    "Imported, but checking it took too long. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但检查耗时过长。请重试。"
+          }
+        }
+      }
+    },
+    "Imported, but it expired on %@. Refresh SideStore, then import it again.%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但它已于 %@ 过期。请刷新 SideStore，然后重新导入。%@"
+          }
+        }
+      }
+    },
+    "Imported, but it isn't the certificate Helix is signed with, so apps may not open. Import it from the %@ that installed Helix (the one that refreshes Helix).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但这不是 Helix 签名所用的证书，因此应用可能无法打开。请从安装 Helix 的 %@（负责刷新 Helix 的那个）导入。"
+          }
+        }
+      }
+    },
+    "Imported, but it's from a different Apple ID or %@ than the one that installed Helix, so apps may not open. Import it from the %@ that refreshes Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但它来自与安装 Helix 不同的 Apple ID 或 %@，因此应用可能无法打开。请从负责刷新 Helix 的 %@ 导入。"
+          }
+        }
+      }
+    },
+    "Imported, but its password doesn't open it, so Helix can't sign apps with it. Import it again from SideStore. If your SideStore can save its certificate as a file, import that file instead (Settings → More → Import Certificate).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，但其密码无法打开它，因此 Helix 无法用它签名应用。请从 SideStore 重新导入。如果你的 SideStore 可以将证书保存为文件，请改为导入该文件（设置 → 更多 → 导入证书）。"
+          }
+        }
+      }
+    },
+    "Imported. If games stop opening, refresh it here after SideStore refreshes, and check Setup and health.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入。如果游戏无法打开，请在 SideStore 刷新后在此处刷新，并检查“设置与健康”。"
+          }
+        }
+      }
+    },
+    "Imported. The data you had a moment ago was kept as a copy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入。你刚才的数据已保存为副本。"
+          }
+        }
+      }
+    },
+    "In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在游戏中，按住 Helix 标志可上下移动栏，按住帧率按钮可移动叠加层。“重新启用 JIT”仅在用内置 JIT 打开的游戏中显示。"
+          }
+        }
+      }
+    },
+    "In a game, tap the overlay to shrink it to one stat, and tap again to expand it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在游戏中，轻点叠加层可将其缩小为一项数据，再次轻点可展开。"
+          }
+        }
+      }
+    },
+    "In game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏中"
+          }
+        }
+      }
+    },
+    "In use": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中"
+          }
+        }
+      }
+    },
+    "Increased debugging memory limit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更高的调试内存上限"
+          }
+        }
+      }
+    },
+    "Increased memory limit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更高的内存上限"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装"
+          }
+        }
+      }
+    },
+    "Installed %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装 %@"
+          }
+        }
+      }
+    },
+    "Installed. Apps can open in multitask windows.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装。应用可以在多任务窗口中打开。"
+          }
+        }
+      }
+    },
+    "Installing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安装"
+          }
+        }
+      }
+    },
+    "It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它最近两次都没能打开。安全模式会关闭它自己的插件和 JIT 启动一次；之后你的设置会恢复。"
+          }
+        }
+      }
+    },
+    "It is based on LiveContainer by khanhduytran0 and contributors (github.com/LiveContainer/LiveContainer), also AGPL-3.0.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它基于 khanhduytran0 及贡献者的 LiveContainer（github.com/LiveContainer/LiveContainer），同样采用 AGPL-3.0。"
+          }
+        }
+      }
+    },
+    "It stopped unexpectedly (%@). If it happens again, open its card and choose Launch in safe mode: a tweak or setting is often the cause.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它意外停止（%@）。如果再次发生，请打开它的卡片并选择“以安全模式启动”：原因通常是某个插件或设置。"
+          }
+        }
+      }
+    },
+    "It was using more memory than iOS allows. Close other apps before playing, lower the game's resolution or settings, and use full screen rather than a multitask window.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它使用的内存超过了 iOS 允许的上限。游戏前请关闭其他应用，降低游戏的分辨率或画质设置，并使用全屏而非多任务窗口。"
+          }
+        }
+      }
+    },
+    "It's also in a notification, if you switched away.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你切换了应用，它也会出现在通知中。"
+          }
+        }
+      }
+    },
+    "Its current saves and settings will be overwritten by the backup.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它当前的存档和设置将被备份覆盖。"
+          }
+        }
+      }
+    },
+    "Its saved data stays, so you can reinstall it later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的存档数据会保留，因此你以后可以重新安装。"
+          }
+        }
+      }
+    },
+    "JIT couldn't start": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT 无法启动"
+          }
+        }
+      }
+    },
+    "JIT for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的 JIT"
+          }
+        }
+      }
+    },
+    "JIT script": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT 脚本"
+          }
+        }
+      }
+    },
+    "JIT scripts are provided by StikDebug (github.com/StikDebug), AGPL-3.0.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT 脚本由 StikDebug（github.com/StikDebug）提供，AGPL-3.0。"
+          }
+        }
+      }
+    },
+    "JIT via": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT 方式"
+          }
+        }
+      }
+    },
+    "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用 JIT。请确认 LocalDevVPN 已连接，然后重试。“设置 → JIT”中显示最近的 JIT 日志。"
+          }
+        }
+      }
+    },
+    "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and set up JIT in Settings → JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用 JIT。请在应用卡片上打开“使用 JIT 启动”，并在“设置 → JIT”中设置 JIT。"
+          }
+        }
+      }
+    },
+    "JIT-less check": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 JIT 检查"
+          }
+        }
+      }
+    },
+    "JIT-less mode isn't set up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 JIT 模式尚未设置"
+          }
+        }
+      }
+    },
+    "JitStreamer-EB (Relaunch)": {},
+    "Join the Helix Discord": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 Helix Discord"
+          }
+        }
+      }
+    },
+    "Keep Selected App when Quit": {},
+    "Keep data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留数据"
+          }
+        }
+      }
+    },
+    "Keep screen awake": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持屏幕常亮"
+          }
+        }
+      }
+    },
+    "Keeping saved data lets you reinstall later and carry on where you left off.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留存档数据可让你日后重新安装并从上次的位置继续。"
+          }
+        }
+      }
+    },
+    "Keeps this app's JIT, screen-awake and orientation settings so you can apply them to any app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存此应用的 JIT、屏幕常亮和方向设置，以便应用到任意应用。"
+          }
+        }
+      }
+    },
+    "Kept when a game was uninstalled; not used by any installed game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卸载游戏时保留；没有任何已安装的游戏在使用"
+          }
+        }
+      }
+    },
+    "Keyboard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘"
+          }
+        }
+      }
+    },
+    "Keyboard shortcut (⌘J)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘快捷键（⌘J）"
+          }
+        }
+      }
+    },
+    "Keychain read error: %d": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钥匙串读取错误：%d"
+          }
+        }
+      }
+    },
+    "L STICK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左摇杆"
+          }
+        }
+      }
+    },
+    "Landscape": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横屏"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
+          }
+        }
+      }
+    },
+    "Last JIT log": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的 JIT 日志"
+          }
+        }
+      }
+    },
+    "Last played": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次游玩"
+          }
+        }
+      }
+    },
+    "Launch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动"
+          }
+        }
+      }
+    },
+    "Launch arguments": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动参数"
+          }
+        }
+      }
+    },
+    "Launch in safe mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以安全模式启动"
+          }
+        }
+      }
+    },
+    "Launch log": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动记录"
+          }
+        }
+      }
+    },
+    "Launch log (last launch failed)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动记录（上次启动失败）"
+          }
+        }
+      }
+    },
+    "Launch normally": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常启动"
+          }
+        }
+      }
+    },
+    "Launch now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即启动"
+          }
+        }
+      }
+    },
+    "Launch options": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动选项"
+          }
+        }
+      }
+    },
+    "Launch options (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动选项（%@）"
+          }
+        }
+      }
+    },
+    "Launch options…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动选项…"
+          }
+        }
+      }
+    },
+    "Launch with JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 JIT 启动"
+          }
+        }
+      }
+    },
+    "Launches": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动次数"
+          }
+        }
+      }
+    },
+    "Leftovers from installs, backups and exports.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装、备份和导出留下的残留文件。"
+          }
+        }
+      }
+    },
+    "Legacy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧版"
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏库"
+          }
+        }
+      }
+    },
+    "Library repair": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏库修复"
+          }
+        }
+      }
+    },
+    "Licences": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可"
+          }
+        }
+      }
+    },
+    "LocalDevVPN": {},
+    "LocalDevVPN is connected right now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 当前已连接。"
+          }
+        }
+      }
+    },
+    "LocalDevVPN is off right now; turn it on before playing games that use JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 当前已关闭；在玩使用 JIT 的游戏前请打开它。"
+          }
+        }
+      }
+    },
+    "LocalDevVPN isn't connected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 未连接"
+          }
+        }
+      }
+    },
+    "Low Power Mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低电量模式"
+          }
+        }
+      }
+    },
+    "Lowest free memory: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低可用内存：%@"
+          }
+        }
+      }
+    },
+    "Magic Keyboard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "妙控键盘"
+          }
+        }
+      }
+    },
+    "Manage backups in Save history": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在存档历史中管理备份"
+          }
+        }
+      }
+    },
+    "Measuring…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在测量…"
+          }
+        }
+      }
+    },
+    "Media": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "媒体"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存"
+          }
+        }
+      }
+    },
+    "Memory (RAM)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存（RAM）"
+          }
+        }
+      }
+    },
+    "Memory available to Helix now: %@ · thermal: %@ · low power: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 当前可用内存：%@ · 温度：%@ · 低电量：%@"
+          }
+        }
+      }
+    },
+    "Memory headroom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存余量"
+          }
+        }
+      }
+    },
+    "Memory permissions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存权限"
+          }
+        }
+      }
+    },
+    "Midnight": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "午夜"
+          }
+        }
+      }
+    },
+    "Minimise sends it to the Helix dock; tap its icon to bring it back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“最小化”会将其送到 Helix 程序坞；轻点其图标即可调回。"
+          }
+        }
+      }
+    },
+    "Missing, so multitask windows won't open. SideStore removes extensions unless you choose to keep them: reinstall Helix and keep app extensions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺失，因此多任务窗口无法打开。除非你选择保留，否则 SideStore 会移除扩展：请重新安装 Helix 并保留应用扩展。"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "型号"
+          }
+        }
+      }
+    },
+    "Mono": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单色"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
+    "Motion effects": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态效果"
+          }
+        }
+      }
+    },
+    "Motion effects are the moving backgrounds, light sweeps and floating cartridges. They pause by themselves when Reduce Motion or Low Power Mode is on.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态效果包括动态背景、光效扫过和漂浮的卡带。开启“减弱动态效果”或低电量模式时会自动暂停。"
+          }
+        }
+      }
+    },
+    "Move": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动"
+          }
+        }
+      }
+    },
+    "Move back to the corner": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移回角落"
+          }
+        }
+      }
+    },
+    "Move it by its title bar, resize it from the corner.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动标题栏可移动，拖动角落可调整大小。"
+          }
+        }
+      }
+    },
+    "Move saves to or from another place": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将存档移入或移出其他位置"
+          }
+        }
+      }
+    },
+    "Moved your certificate to the shared location, so you don't need to import it again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将你的证书移到共享位置，因此无需再次导入。"
+          }
+        }
+      }
+    },
+    "Multitask": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多任务"
+          }
+        }
+      }
+    },
+    "Multitask helper": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多任务助手"
+          }
+        }
+      }
+    },
+    "Multitask helper missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少多任务助手"
+          }
+        }
+      }
+    },
+    "Multitask window": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多任务窗口"
+          }
+        }
+      }
+    },
+    "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多任务窗口需要 Helix 的助手扩展，而本次安装移除了它。请在 SideStore 中重新安装 Helix 并选择保留应用扩展。"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
+          }
+        }
+      }
+    },
+    "Need help?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要帮助？"
+          }
+        }
+      }
+    },
+    "Needs LocalDevVPN connected. The first test downloads Apple's developer disk image, about 18 MB.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要连接 LocalDevVPN。首次测试会下载 Apple 的开发者磁盘映像，约 18 MB。"
+          }
+        }
+      }
+    },
+    "Needs iOS or iPadOS 27 and LocalDevVPN (free on the App Store). On iPad, put Settings and Helix side by side so you can see the code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 iOS 或 iPadOS 27 以及 LocalDevVPN（App Store 免费）。在 iPad 上，请将“设置”和 Helix 并排放置以便看到代码。"
+          }
+        }
+      }
+    },
+    "Neon": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "霓虹"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从不"
+          }
+        }
+      }
+    },
+    "New collection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建合集"
+          }
+        }
+      }
+    },
+    "New collection…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建合集…"
+          }
+        }
+      }
+    },
+    "New save profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建存档配置"
+          }
+        }
+      }
+    },
+    "New save profile…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建存档配置…"
+          }
+        }
+      }
+    },
+    "No app was chosen to open.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有选择要打开的应用。"
+          }
+        }
+      }
+    },
+    "No apps yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有应用"
+          }
+        }
+      }
+    },
+    "No controller connected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接手柄"
+          }
+        }
+      }
+    },
+    "No matches": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无匹配结果"
+          }
+        }
+      }
+    },
+    "No script": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无脚本"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        }
+      }
+    },
+    "Not available. This Helix was installed without its entitlements, so the certificate and multitasking can't work. Install the official Helix IPA with SideStore.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可用。此 Helix 安装时缺少其权限，因此证书和多任务无法工作。请用 SideStore 安装官方 Helix IPA。"
+          }
+        }
+      }
+    },
+    "Not found. You only need it for apps that use JIT, such as emulators.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到。只有使用 JIT 的应用（如模拟器）才需要它。"
+          }
+        }
+      }
+    },
+    "Not granted": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未授予"
+          }
+        }
+      }
+    },
+    "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未导入。游戏需要它才能运行。轻点“从 SideStore 导入”：SideStore 会短暂打开，然后把你送回来。"
+          }
+        }
+      }
+    },
+    "Not played yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未游玩"
+          }
+        }
+      }
+    },
+    "Not set up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
+          }
+        }
+      }
+    },
+    "Not set up. You only need it for apps that use JIT, such as emulators. Import a pairing file or pair this device in Settings → JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置。只有使用 JIT 的应用（如模拟器）才需要它。请导入配对文件，或在“设置 → JIT”中配对此设备。"
+          }
+        }
+      }
+    },
+    "Nothing recorded yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无记录。"
+          }
+        }
+      }
+    },
+    "Nothing shown": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无显示内容"
+          }
+        }
+      }
+    },
+    "Nothing was added.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未添加任何内容。"
+          }
+        }
+      }
+    },
+    "Nothing yet. A copy is taken the next time you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无。下次游戏时会创建副本。"
+          }
+        }
+      }
+    },
+    "Nothing yet. Launches of this app will show up here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无。此应用的启动记录会显示在这里。"
+          }
+        }
+      }
+    },
+    "Nuke SideStore": {},
+    "OK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关"
+          }
+        }
+      }
+    },
+    "Off. Turn it on before you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭。请在游戏前打开。"
+          }
+        }
+      }
+    },
+    "Older backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧备份"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开"
+          }
+        }
+      }
+    },
+    "One NAME=value per line. Useful for ports built with SDL or similar.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行一个 NAME=value。适用于用 SDL 或类似工具构建的移植版。"
+          }
+        }
+      }
+    },
+    "One game at a time. Helix steps aside while you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次一个游戏。你游戏时 Helix 会让到一旁。"
+          }
+        }
+      }
+    },
+    "One moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请稍候。"
+          }
+        }
+      }
+    },
+    "Only for apps that need JIT, such as emulators. You need LocalDevVPN from the App Store. Skip this for now if you're not sure.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅适用于需要 JIT 的应用，如模拟器。你需要 App Store 上的 LocalDevVPN。如果不确定，可以先跳过。"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
+          }
+        }
+      }
+    },
+    "Open LocalDevVPN": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 LocalDevVPN"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
+          }
+        }
+      }
+    },
+    "Open Settings → Privacy & Security.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“设置 → 隐私与安全性”。"
+          }
+        }
+      }
+    },
+    "Open SideStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 SideStore"
+          }
+        }
+      }
+    },
+    "Open data folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开数据文件夹"
+          }
+        }
+      }
+    },
+    "Open in": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开方式"
+          }
+        }
+      }
+    },
+    "Open the app once first, so it has a data folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先打开一次该应用，让它拥有数据文件夹。"
+          }
+        }
+      }
+    },
+    "Open-source licences": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开源许可"
+          }
+        }
+      }
+    },
+    "OpenSSL can't open it either; %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenSSL 也无法打开它；%@"
+          }
+        }
+      }
+    },
+    "Opening StikDebug…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在打开 StikDebug…"
+          }
+        }
+      }
+    },
+    "Orientation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
+          }
+        }
+      }
+    },
+    "Out of date. %@ has made a newer certificate since you imported this one (Apple revokes the old one when that happens). Import it again to get the current one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已过期。自你导入以来，%@ 已生成了更新的证书（此时 Apple 会吊销旧证书）。请重新导入以获取当前证书。"
+          }
+        }
+      }
+    },
+    "Pair again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新配对"
+          }
+        }
+      }
+    },
+    "Pair one in iOS Settings → Bluetooth (PlayStation: hold PS and Create; Xbox: hold the pair button), or plug in a Backbone. It appears here straight away.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iOS“设置 → 蓝牙”中配对一个（PlayStation：按住 PS 键和 Create 键；Xbox：按住配对键），或插入 Backbone。它会立即出现在这里。"
+          }
+        }
+      }
+    },
+    "Pair this device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对此设备"
+          }
+        }
+      }
+    },
+    "Pair this device once to let Helix turn on JIT itself, without StikDebug.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对此设备一次，即可让 Helix 自行开启 JIT，无需 StikDebug。"
+          }
+        }
+      }
+    },
+    "Paired. Built-in JIT is set up.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对。内置 JIT 已设置完成。"
+          }
+        }
+      }
+    },
+    "Paired. Checking the connection…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对。正在检查连接…"
+          }
+        }
+      }
+    },
+    "Pairing file imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入配对文件。"
+          }
+        }
+      }
+    },
+    "Pairing only works on a real device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对仅在真机上可用。"
+          }
+        }
+      }
+    },
+    "Peak heat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高温度"
+          }
+        }
+      }
+    },
+    "Performance overlay": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能叠加层"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始"
+          }
+        }
+      }
+    },
+    "Play anyway": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍然开始"
+          }
+        }
+      }
+    },
+    "Played %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 游玩过"
+          }
+        }
+      }
+    },
+    "Plenty of room.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空间充足。"
+          }
+        }
+      }
+    },
+    "Portrait": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "竖屏"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
+          }
+        }
+      }
+    },
+    "Previous / next game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个 / 下一个游戏"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置"
+          }
+        }
+      }
+    },
+    "Profile %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置 %lld"
+          }
+        }
+      }
+    },
+    "R STICK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右摇杆"
+          }
+        }
+      }
+    },
+    "READY TO PLAY": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备就绪"
+          }
+        }
+      }
+    },
+    "RESET": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置"
+          }
+        }
+      }
+    },
+    "Re-enable JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启用 JIT"
+          }
+        }
+      }
+    },
+    "Re-signed %lld apps for your refreshed certificate, so they open straight away.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已为你更新后的证书重新签名 %lld 个应用，现在可以直接打开。"
+          }
+        }
+      }
+    },
+    "Re-signed 1 app for your refreshed certificate, so it opens straight away.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已为你更新后的证书重新签名 1 个应用，现在可以直接打开。"
+          }
+        }
+      }
+    },
+    "Ready. Games that need JIT will get it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就绪。需要 JIT 的游戏会获得它。"
+          }
+        }
+      }
+    },
+    "Recent launches": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的启动"
+          }
+        }
+      }
+    },
+    "Recommended. Works for most apps.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推荐。适用于大多数应用。"
+          }
+        }
+      }
+    },
+    "Reconnect automatically": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动重新连接"
+          }
+        }
+      }
+    },
+    "Record battery and heat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录电池和温度"
+          }
+        }
+      }
+    },
+    "Redo first-time setup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新进行首次设置"
+          }
+        }
+      }
+    },
+    "Refresh Helix in SideStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 SideStore 中刷新 Helix"
+          }
+        }
+      }
+    },
+    "Remind me before Helix expires": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 过期前提醒我"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        }
+      }
+    },
+    "Remove from favourites": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从收藏中移除"
+          }
+        }
+      }
+    },
+    "Remove imported script": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除导入的脚本"
+          }
+        }
+      }
+    },
+    "Remove pairing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除配对"
+          }
+        }
+      }
+    },
+    "Replace imported script…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换导入的脚本…"
+          }
+        }
+      }
+    },
+    "Replace it": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
+          }
+        }
+      }
+    },
+    "Replace the saves with this zip?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用此 zip 替换存档？"
+          }
+        }
+      }
+    },
+    "Replace this app's data?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换此应用的数据？"
+          }
+        }
+      }
+    },
+    "Reset Symbol Offsets": {},
+    "Reset dock position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置程序坞位置"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
+          }
+        }
+      }
+    },
+    "Restore this copy?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复此副本？"
+          }
+        }
+      }
+    },
+    "Restored. The saves you had a moment ago were kept as a copy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复。你刚才的存档已保存为副本。"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行中"
+          }
+        }
+      }
+    },
+    "SDL_HINT_EXAMPLE=1": {},
+    "Safari will download a small profile. Open Settings, then General, then VPN & Device Management, tap the profile and choose Install. The icon appears on your Home Screen and opens the app in Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 会下载一个小型描述文件。打开“设置”，然后“通用”，再“VPN 与设备管理”，轻点描述文件并选择“安装”。图标会出现在主屏幕上，并在 Helix 中打开该应用。"
+          }
+        }
+      }
+    },
+    "Safe for iOS to clear": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 可安全清除"
+          }
+        }
+      }
+    },
+    "Sakura": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樱花"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "Save current as profile…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将当前设置存为配置…"
+          }
+        }
+      }
+    },
+    "Save data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档数据"
+          }
+        }
+      }
+    },
+    "Save data %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档数据 %lld"
+          }
+        }
+      }
+    },
+    "Save history": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档历史"
+          }
+        }
+      }
+    },
+    "Save history…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档历史…"
+          }
+        }
+      }
+    },
+    "Save profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档配置"
+          }
+        }
+      }
+    },
+    "Save profile added and selected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加并选中存档配置。"
+          }
+        }
+      }
+    },
+    "Saved data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档数据"
+          }
+        }
+      }
+    },
+    "Saved data from removed games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除游戏的存档数据"
+          }
+        }
+      }
+    },
+    "Saves and data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档和数据"
+          }
+        }
+      }
+    },
+    "Saves, settings and other files for this app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用的存档、设置和其他文件。"
+          }
+        }
+      }
+    },
+    "Saves, settings and other files for this game are deleted too. This can't be undone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此游戏的存档、设置和其他文件也会被删除。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Saves, settings and other files from this removed game are deleted for good. Reinstalling it later starts fresh.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此已移除游戏的存档、设置和其他文件将被永久删除。以后重新安装将从头开始。"
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截屏"
+          }
+        }
+      }
+    },
+    "Script imported. %@ will use it for JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本已导入。%@ 将用它启用 JIT。"
+          }
+        }
+      }
+    },
+    "Scripts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本"
+          }
+        }
+      }
+    },
+    "Scroll to the bottom and tap Developer Mode.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动到底部并轻点“开发者模式”。"
+          }
+        }
+      }
+    },
+    "Search apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索应用"
+          }
+        }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择"
+          }
+        }
+      }
+    },
+    "Sends the JavaScript file you imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送你导入的 JavaScript 文件。"
+          }
+        }
+      }
+    },
+    "Separated by spaces. Use quotes for an argument with spaces in it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用空格分隔。含空格的参数请加引号。"
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次数"
+          }
+        }
+      }
+    },
+    "Set up JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置 JIT"
+          }
+        }
+      }
+    },
+    "Set up JIT (optional)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置 JIT（可选）"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "Settings found Helix. Getting the code…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“设置”已找到 Helix。正在获取代码…"
+          }
+        }
+      }
+    },
+    "Setup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "Setup and health": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置与健康"
+          }
+        }
+      }
+    },
+    "Setup guide": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置指南"
+          }
+        }
+      }
+    },
+    "Share report": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享报告"
+          }
+        }
+      }
+    },
+    "Shared app data and tweak libraries": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享的应用数据和插件库"
+          }
+        }
+      }
+    },
+    "Shared app group": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享 App Group"
+          }
+        }
+      }
+    },
+    "Shared app group isn't available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享 App Group 不可用"
+          }
+        }
+      }
+    },
+    "Shared data and tweaks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享数据和插件"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        }
+      }
+    },
+    "Show FLEX Overlay": {},
+    "Show hidden apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示隐藏的应用"
+          }
+        }
+      }
+    },
+    "Shrink dock": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起程序坞"
+          }
+        }
+      }
+    },
+    "SideStore certificate": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 证书"
+          }
+        }
+      }
+    },
+    "Signing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名"
+          }
+        }
+      }
+    },
+    "Signing details aren't available for this install.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此安装没有签名详情。"
+          }
+        }
+      }
+    },
+    "Signing the app failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用签名失败"
+          }
+        }
+      }
+    },
+    "Social": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "社交"
+          }
+        }
+      }
+    },
+    "Sony DualSense": {},
+    "Sony DualSense Edge": {},
+    "Sony DualShock 4": {},
+    "Sort by": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序方式"
+          }
+        }
+      }
+    },
+    "Sort into groups automatically": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动分组"
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音"
+          }
+        }
+      }
+    },
+    "Source: github.com/E5N97/helix": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源代码：github.com/E5N97/helix"
+          }
+        }
+      }
+    },
+    "Spoof SDK version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伪装 SDK 版本"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准"
+          }
+        }
+      }
+    },
+    "Start open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认展开"
+          }
+        }
+      }
+    },
+    "Start pairing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始配对"
+          }
+        }
+      }
+    },
+    "Start playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始游戏"
+          }
+        }
+      }
+    },
+    "Start the app in one of the languages it includes, whatever your iPhone is set to.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以应用自带的某种语言启动，不受 iPhone 语言设置影响。"
+          }
+        }
+      }
+    },
+    "Started": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启动"
+          }
+        }
+      }
+    },
+    "Starting %@…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启动 %@…"
+          }
+        }
+      }
+    },
+    "Startup to Library: %lld ms": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动到游戏库：%lld 毫秒"
+          }
+        }
+      }
+    },
+    "StikDebug (for JIT)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StikDebug（用于 JIT）"
+          }
+        }
+      }
+    },
+    "StikDebug isn't installed. Install it, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未安装 StikDebug。请安装后重试。"
+          }
+        }
+      }
+    },
+    "StikDebug will take it from here. Come back to Helix and %@ starts by itself.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来交给 StikDebug。回到 Helix，%@ 会自动启动。"
+          }
+        }
+      }
+    },
+    "StikDebug's file is in Files → On My iPad/iPhone → StikDebug. Keep pairing files private: they let apps talk to this device's developer services.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StikDebug 的文件在“文件 → 我的 iPad/iPhone → StikDebug”中。请妥善保管配对文件：它们能让应用访问此设备的开发者服务。"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间"
+          }
+        }
+      }
+    },
+    "Symlink inbox (file picker)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接收件箱（文件选择器）"
+          }
+        }
+      }
+    },
+    "Tabs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签页"
+          }
+        }
+      }
+    },
+    "Taken before a restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复前"
+          }
+        }
+      }
+    },
+    "Tap + to install an IPA.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点 + 安装 IPA。"
+          }
+        }
+      }
+    },
+    "Tap Pair with %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点“与 %@ 配对”。"
+          }
+        }
+      }
+    },
+    "Tap Pair with Helix…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点“与 Helix 配对…”。"
+          }
+        }
+      }
+    },
+    "Tap Start pairing below.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点下方的“开始配对”。"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度"
+          }
+        }
+      }
+    },
+    "Temporary files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时文件"
+          }
+        }
+      }
+    },
+    "Test buttons and sticks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试按键和摇杆"
+          }
+        }
+      }
+    },
+    "Test connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试连接"
+          }
+        }
+      }
+    },
+    "That backup couldn't be read completely, so nothing was restored. It may be damaged or still downloading.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法完整读取该备份，因此没有恢复任何内容。它可能已损坏或仍在下载。"
+          }
+        }
+      }
+    },
+    "That file doesn't contain app data.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不包含应用数据。"
+          }
+        }
+      }
+    },
+    "That file isn't a pairing file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不是配对文件。"
+          }
+        }
+      }
+    },
+    "That file tries to put data outside the app's folder, so Helix didn't restore it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件试图将数据放到应用文件夹之外，因此 Helix 没有恢复它。"
+          }
+        }
+      }
+    },
+    "That picture couldn't be used.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用该图片。"
+          }
+        }
+      }
+    },
+    "The app couldn't open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用无法打开"
+          }
+        }
+      }
+    },
+    "The app crashed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用已崩溃"
+          }
+        }
+      }
+    },
+    "The app is removed from Helix. You can keep or delete its saved data next.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从 Helix 移除该应用。接下来你可以保留或删除它的存档数据。"
+          }
+        }
+      }
+    },
+    "The app may have been removed or only half installed. If it's still in your Library, uninstall it and install the IPA again. Your data is kept unless you choose to delete it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该应用可能已被移除或只安装了一半。如果它仍在你的游戏库中，请卸载后重新安装 IPA。除非你选择删除，否则你的数据会被保留。"
+          }
+        }
+      }
+    },
+    "The certificate needs importing again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "证书需要重新导入。"
+          }
+        }
+      }
+    },
+    "The controller doesn't move around the Library.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手柄无法在游戏库中移动。"
+          }
+        }
+      }
+    },
+    "The current saves are copied first, so you can switch back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前存档会先被复制，因此你可以切换回来。"
+          }
+        }
+      }
+    },
+    "The game floats in a window over Helix. Run several at once.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏悬浮在 Helix 上方的窗口中。可同时运行多个。"
+          }
+        }
+      }
+    },
+    "The game opens as its own iPad window, arranged by iPadOS.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏以独立的 iPad 窗口打开，由 iPadOS 排列。"
+          }
+        }
+      }
+    },
+    "The game takes over the whole screen, like a normal app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏占据整个屏幕，就像普通应用。"
+          }
+        }
+      }
+    },
+    "The helper didn't answer. Close Helix completely and try again. If it keeps happening, copy diagnostics from Settings, Setup and health.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手没有响应。请完全关闭 Helix 后重试。如果反复出现，请在“设置”的“设置与健康”中拷贝诊断信息。"
+          }
+        }
+      }
+    },
+    "The multitask window couldn't start": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多任务窗口无法启动"
+          }
+        }
+      }
+    },
+    "The performance overlay shows in every game. The Helix bar shows in every game too; switch it off for a game on its card, under While playing. In a game, tap the bar's frame rate button to turn the overlay on or off, or hold it to move the overlay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能叠加层会在每个游戏中显示。Helix 栏也会在每个游戏中显示；可在游戏卡片的“游戏时”下为某个游戏关闭它。在游戏中，轻点栏上的帧率按钮可开关叠加层，按住可移动它。"
+          }
+        }
+      }
+    },
+    "The right button plays, the top button opens the card, the bottom button goes back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右键开始游戏，上键打开卡片，下键返回。"
+          }
+        }
+      }
+    },
+    "The script this app sent when it asked for JIT.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用请求 JIT 时发送的脚本。"
+          }
+        }
+      }
+    },
+    "Theme": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主题"
+          }
+        }
+      }
+    },
+    "This IPA is %@ (%@), not %@ (%@). Its saves and settings will be kept either way.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 IPA 是 %1$@（%2$@），不是 %3$@（%4$@）。无论如何，存档和设置都会保留。"
+          }
+        }
+      }
+    },
+    "This app already has the most save profiles it can have.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用的存档配置已达上限。"
+          }
+        }
+      }
+    },
+    "This app has no data folder yet. Open it once first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用还没有数据文件夹。请先打开一次。"
+          }
+        }
+      }
+    },
+    "This app needs JIT": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此应用需要 JIT"
+          }
+        }
+      }
+    },
+    "This device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备"
+          }
+        }
+      }
+    },
+    "This guide opens again next time until the certificate is imported. You can also find it in Settings → Setup guide.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在导入证书前，下次仍会打开此指南。你也可以在“设置 → 设置指南”中找到它。"
+          }
+        }
+      }
+    },
+    "This install of Helix expires in %lld days. Refresh it in SideStore before then.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Helix 安装将在 %lld 天后过期。请在此之前在 SideStore 中刷新。"
+          }
+        }
+      }
+    },
+    "This install of Helix expires in 1 day. Refresh it in SideStore before then.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Helix 安装将在 1 天后过期。请在此之前在 SideStore 中刷新。"
+          }
+        }
+      }
+    },
+    "This install of Helix has expired. Refresh it in SideStore.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Helix 安装已过期。请在 SideStore 中刷新。"
+          }
+        }
+      }
+    },
+    "This is the default for every game. Any game can choose differently on its card, under Launch → Open in.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是所有游戏的默认设置。任何游戏都可以在其卡片的“启动 → 打开方式”中另选。"
+          }
+        }
+      }
+    },
+    "This isn't an emulator save state: it doesn't resume mid-game. Use the emulator's own save states for that; they're protected here too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是模拟器即时存档：它不会从游戏中途继续。请使用模拟器自带的即时存档，它们在这里同样受保护。"
+          }
+        }
+      }
+    },
+    "This removes the items listed, including saves from apps that are no longer installed. It can't be undone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会移除列出的项目，包括已不再安装的应用的存档。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Three steps and you're playing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三步即可开始游戏。"
+          }
+        }
+      }
+    },
+    "To leave, go to the Home Screen and open Helix again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要离开，请回到主屏幕并再次打开 Helix。"
+          }
+        }
+      }
+    },
+    "To try for more: in SideStore, open the App IDs page, find Helix, add the Increased Memory Limit capability, then reinstall Helix. A free Apple ID may not be allowed to add it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想争取更多：在 SideStore 中打开 App ID 页面，找到 Helix，添加“Increased Memory Limit”功能，然后重新安装 Helix。免费 Apple ID 可能无法添加。"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具"
+          }
+        }
+      }
+    },
+    "Top left": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左上"
+          }
+        }
+      }
+    },
+    "Top middle": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中上"
+          }
+        }
+      }
+    },
+    "Top right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右上"
+          }
+        }
+      }
+    },
+    "Troubleshooting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故障排除"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "Tweaks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件"
+          }
+        }
+      }
+    },
+    "Tweaks, files, multitasking, signing, redoing first-time setup and other options.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件、文件、多任务、签名、重新进行首次设置及其他选项。"
+          }
+        }
+      }
+    },
+    "Two rows": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两行"
+          }
+        }
+      }
+    },
+    "Type the 6-digit code Helix shows.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 Helix 显示的 6 位代码。"
+          }
+        }
+      }
+    },
+    "Type the code Helix shows here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此输入 Helix 显示的代码。"
+          }
+        }
+      }
+    },
+    "Type this code in Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中输入此代码"
+          }
+        }
+      }
+    },
+    "Unable to generate a bookmark for the selected URL!": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法为所选 URL 生成书签！"
+          }
+        }
+      }
+    },
+    "Unfinished imports": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的导入"
+          }
+        }
+      }
+    },
+    "Uninstall": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卸载"
+          }
+        }
+      }
+    },
+    "Uninstall %@?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卸载 %@？"
+          }
+        }
+      }
+    },
+    "Uninstall and delete saved data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卸载并删除存档数据"
+          }
+        }
+      }
+    },
+    "Uninstall, keep saved data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卸载，保留存档数据"
+          }
+        }
+      }
+    },
+    "Universal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知"
+          }
+        }
+      }
+    },
+    "Unknown app": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知应用"
+          }
+        }
+      }
+    },
+    "Unknown game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知游戏"
+          }
+        }
+      }
+    },
+    "Unpacking": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解包"
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
+    "Update available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        }
+      }
+    },
+    "Update with a different app?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用另一个应用更新？"
+          }
+        }
+      }
+    },
+    "Update with a new IPA": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用新的 IPA 更新"
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新"
+          }
+        }
+      }
+    },
+    "Updating %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在更新 %@"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用情况"
+          }
+        }
+      }
+    },
+    "Use Helix bundle ID": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Helix 的 Bundle ID"
+          }
+        }
+      }
+    },
+    "Use a pairing file instead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用配对文件"
+          }
+        }
+      }
+    },
+    "Use the app's own icon": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用应用自带的图标"
+          }
+        }
+      }
+    },
+    "Valid until %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效期至 %@。"
+          }
+        }
+      }
+    },
+    "Valid until %@. Refresh it in SideStore and import it again before then.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效期至 %@。请在此之前于 SideStore 中刷新并重新导入。"
+          }
+        }
+      }
+    },
+    "Valid%@, but it's from a different Apple ID or SideStore than the one that installed Helix. If apps won't open, import the certificate from the SideStore that installed Helix.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效%@，但它来自与安装 Helix 不同的 Apple ID 或 SideStore。如果应用无法打开，请从安装 Helix 的 SideStore 导入证书。"
+          }
+        }
+      }
+    },
+    "Valid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效。"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@（%@）"
+          }
+        }
+      }
+    },
+    "Version %@ is available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@ 已推出"
+          }
+        }
+      }
+    },
+    "Very hot": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很烫"
+          }
+        }
+      }
+    },
+    "Very low. Close other apps before starting anything heavy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非常低。在启动任何大型应用前请关闭其他应用。"
+          }
+        }
+      }
+    },
+    "Wait For Debugger": {},
+    "Waiting for SideStore…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 SideStore…"
+          }
+        }
+      }
+    },
+    "Warm": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温热"
+          }
+        }
+      }
+    },
+    "While playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏时"
+          }
+        }
+      }
+    },
+    "Wireless": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线"
+          }
+        }
+      }
+    },
+    "Works on iPhone and iPad.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 iPhone 和 iPad。"
+          }
+        }
+      }
+    },
+    "Xbox Controller": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xbox 手柄"
+          }
+        }
+      }
+    },
+    "Xbox Elite Controller": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xbox 精英手柄"
+          }
+        }
+      }
+    },
+    "You have %@. Updating keeps your saves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已有 %@。更新会保留你的存档。"
+          }
+        }
+      }
+    },
+    "You're all set.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切就绪。"
+          }
+        }
+      }
+    },
+    "Your apps' current saves stay. Only the copies are removed, and they can't be brought back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的应用当前存档会保留。只有副本会被移除，且无法恢复。"
+          }
+        }
+      }
+    },
+    "Your library is healthy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的游戏库很健康"
+          }
+        }
+      }
+    },
+    "about %lld%% battery an hour": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每小时约耗电 %lld%%"
+          }
+        }
+      }
+    },
+    "failed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        }
+      }
+    },
+    "from SideStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 SideStore"
+          }
+        }
+      }
+    },
+    "from the install profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自安装描述文件"
+          }
+        }
+      }
+    },
+    "iOS closed %@ for memory": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 因内存不足关闭了 %@"
+          }
+        }
+      }
+    },
+    "iOS closed the app for memory": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 因内存不足关闭了该应用"
+          }
+        }
+      }
+    },
+    "iPad only. Helix's dock and window controls don't apply.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限 iPad。Helix 的程序坞和窗口控制不适用。"
+          }
+        }
+      }
+    },
+    "iPad window": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad 窗口"
+          }
+        }
+      }
+    },
+    "not counted above": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未计入上方"
+          }
+        }
+      }
+    },
+    "not played yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未玩过"
+          }
+        }
+      }
+    },
+    "played %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩过：%@"
+          }
+        }
+      }
+    },
+    "runs warm %lld%% of the time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% 的时间处于发热状态"
+          }
+        }
+      }
+    },
+    "used by %lld app%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被 %lld 个应用使用"
+          }
+        }
+      }
+    },
+    "used by %lld game%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被 %lld 个游戏使用"
+          }
+        }
+      }
+    },
+    "•": {}
+  },
+  "version": "1.0"
+}

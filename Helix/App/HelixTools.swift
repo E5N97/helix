@@ -104,7 +104,7 @@ enum HelixSafeLaunch {
 enum HelixFiles {
     enum Failure: LocalizedError {
         case noContainer
-        var errorDescription: String? { "This app has no data folder yet. Open it once first." }
+        var errorDescription: String? { String(localized: "This app has no data folder yet. Open it once first.") }
     }
 
     /// Copies files, folders and ZIP contents into the app's Documents folder. Returns how many items were added.
@@ -161,7 +161,7 @@ enum HelixSaves {
         for c in app.containers { free.remove(c.keychainGroupId) }
         guard let group = free.randomElement() else {
             try? fm.removeItem(at: dest)
-            throw NSError(domain: "Helix", code: 1, userInfo: [NSLocalizedDescriptionKey: "This app already has the most save profiles it can have."])
+            throw NSError(domain: "Helix", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "This app already has the most save profiles it can have.")])
         }
 
         model.appDataFolderNames.append(folder)
@@ -250,25 +250,25 @@ struct HelixWelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(allSet ? "You're all set." : "Three steps and you're playing.")
+                Text(allSet ? String(localized: "You're all set.") : String(localized: "Three steps and you're playing."))
                     .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
 
                 if !installProblems.isEmpty { installCard }
 
-                step(1, "Import your SideStore certificate", done: certOK,
-                     text: certFailed ? (check("cert")?.detail ?? "The certificate needs importing again.")
-                                      : note ?? "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here.",
-                     button: certOK ? nil : (requesting ? "Waiting for SideStore…" : (certFailed ? "Import again" : "Import from SideStore"))) {
+                step(1, String(localized: "Import your SideStore certificate"), done: certOK,
+                     text: certFailed ? (check("cert")?.detail ?? String(localized: "The certificate needs importing again."))
+                                      : note ?? String(localized: "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here."),
+                     button: certOK ? nil : (requesting ? String(localized: "Waiting for SideStore…") : (certFailed ? String(localized: "Import again") : String(localized: "Import from SideStore")))) {
                     Task { await importCertificate() }
                 }
-                step(2, "Set up JIT (optional)", done: HelixDebugger.isReady,
-                     text: "Only for apps that need JIT, such as emulators. You need LocalDevVPN from the App Store. Skip this for now if you're not sure.",
-                     button: HelixDebugger.isReady ? nil : "Set up JIT") {
+                step(2, String(localized: "Set up JIT (optional)"), done: HelixDebugger.isReady,
+                     text: String(localized: "Only for apps that need JIT, such as emulators. You need LocalDevVPN from the App Store. Skip this for now if you're not sure."),
+                     button: HelixDebugger.isReady ? nil : String(localized: "Set up JIT")) {
                     sharedModel.panel = .jit
                 }
-                step(3, "Add your first game", done: !sharedModel.apps.isEmpty,
+                step(3, String(localized: "Add your first game"), done: !sharedModel.apps.isEmpty,
                      text: "Pick a game's .ipa from Files. Helix installs it and it appears in your Library.",
-                     button: sharedModel.apps.isEmpty ? "Choose an IPA" : nil) {
+                     button: sharedModel.apps.isEmpty ? String(localized: "Choose an IPA") : nil) {
                     finish(); sharedModel.selectedTab = .library; sharedModel.requestAddApp = true
                 }
 
@@ -322,7 +322,7 @@ struct HelixWelcomeView: View {
         requesting = true
         if !(await HelixCertificateImport.requestFromStore()) {
             requesting = false
-            note = "Couldn't open \(LCUtils.getStoreName()). Make sure it's installed and opens, then try again."
+            note = String(localized: "Couldn't open \(LCUtils.getStoreName()). Make sure it's installed and opens, then try again.")
         } else {
             // If SideStore doesn't send anything back, let the button be pressed again.
             try? await Task.sleep(for: .seconds(20))
@@ -381,7 +381,7 @@ struct HelixWelcomeView: View {
                             .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
                     }
                     .buttonStyle(HelixPressStyle())
-                    .disabled(button == "Waiting for SideStore…")
+                    .disabled(button == String(localized: "Waiting for SideStore…"))
                 }
             }
             Spacer(minLength: 0)

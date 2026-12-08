@@ -122,17 +122,17 @@ enum HelixOpenIn: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .fullScreen: "Full screen"
-        case .helixWindow: "Helix window"
-        case .iPadWindow: "iPad window"
+        case .fullScreen: String(localized: "Full screen")
+        case .helixWindow: String(localized: "Helix window")
+        case .iPadWindow: String(localized: "iPad window")
         }
     }
     /// One line: what happens when a game opens this way.
     var summary: String {
         switch self {
-        case .fullScreen: "The game takes over the whole screen, like a normal app."
-        case .helixWindow: "The game floats in a window over Helix. Run several at once."
-        case .iPadWindow: "The game opens as its own iPad window, arranged by iPadOS."
+        case .fullScreen: String(localized: "The game takes over the whole screen, like a normal app.")
+        case .helixWindow: String(localized: "The game floats in a window over Helix. Run several at once.")
+        case .iPadWindow: String(localized: "The game opens as its own iPad window, arranged by iPadOS.")
         }
     }
 
@@ -140,20 +140,20 @@ enum HelixOpenIn: String, CaseIterable, Identifiable {
     var details: [String] {
         switch self {
         case .fullScreen: [
-            "One game at a time. Helix steps aside while you play.",
-            "Best performance and memory. Games using built-in JIT always open this way.",
-            "To leave, go to the Home Screen and open Helix again.",
+            String(localized: "One game at a time. Helix steps aside while you play."),
+            String(localized: "Best performance and memory. Games using built-in JIT always open this way."),
+            String(localized: "To leave, go to the Home Screen and open Helix again."),
         ]
         case .helixWindow: [
-            "Move it by its title bar, resize it from the corner.",
-            "Full screen button fills the screen; the small tab at the top brings the controls back.",
-            "Minimise sends it to the Helix dock; tap its icon to bring it back.",
-            "Works on iPhone and iPad.",
+            String(localized: "Move it by its title bar, resize it from the corner."),
+            String(localized: "Full screen button fills the screen; the small tab at the top brings the controls back."),
+            String(localized: "Minimise sends it to the Helix dock; tap its icon to bring it back."),
+            String(localized: "Works on iPhone and iPad."),
         ]
         case .iPadWindow: [
-            "Each game is a separate iPadOS window, like a second app.",
-            "Arrange it with Stage Manager or Split View, next to other apps.",
-            "iPad only. Helix's dock and window controls don't apply.",
+            String(localized: "Each game is a separate iPadOS window, like a second app."),
+            String(localized: "Arrange it with Stage Manager or Split View, next to other apps."),
+            String(localized: "iPad only. Helix's dock and window controls don't apply."),
         ]
         }
     }

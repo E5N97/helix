@@ -37,10 +37,10 @@ final class HelixPairing: ObservableObject {
 
     func start() {
 #if targetEnvironment(simulator)
-        phase = .failed("Pairing only works on a real device.")
+        phase = .failed(String(localized: "Pairing only works on a real device."))
 #else
         guard !isRunning else { return }
-        hostname = "Helix-" + String((0..<4).map { _ in "abcdefghjkmnpqrstuvwxyz23456789".randomElement()! })
+        hostname = String(localized: "Helix-") + String((0..<4).map { _ in "abcdefghjkmnpqrstuvwxyz23456789".randomElement()! })
         phase = .waiting
         active = true
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -78,8 +78,8 @@ final class HelixPairing: ObservableObject {
         guard active else { return }
         phase = .pin(pin)
         let content = UNMutableNotificationContent()
-        content.title = "Helix pairing code"
-        content.body = "Enter \(pin) in Settings to finish pairing."
+        content.title = String(localized: "Helix pairing code")
+        content.body = String(localized: "Enter \(pin) in Settings to finish pairing.")
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "helix.pairing.pin", content: content, trigger: nil))
     }
@@ -132,15 +132,15 @@ final class HelixPairing: ObservableObject {
         var irk = [UInt8](repeating: 0, count: 16)
         let prepareError = irk.withUnsafeMutableBufferPointer { buffer in
             name.withCString { n in
-                "Mac17,7".withCString { model in
+                String(localized: "Mac17,7").withCString { model in
                     pairable_host_prepare(n, model, false, &host, &serviceIDPointer, &txtPointer, &txtLength, buffer.baseAddress)
                 }
             }
         }
-        if let prepareError { return .failure(HelixDebuggerError(message(prepareError, "Couldn't start pairing"))) }
+        if let prepareError { return .failure(HelixDebuggerError(message(prepareError, String(localized: "Couldn't start pairing")))) }
         guard let host, let serviceIDPointer, let txtPointer else {
             pairable_host_free(host)
-            return .failure(HelixDebuggerError("Couldn't start pairing."))
+            return .failure(HelixDebuggerError(String(localized: "Couldn't start pairing.")))
         }
         defer {
             pairable_host_free(host)
@@ -150,7 +150,7 @@ final class HelixPairing: ObservableObject {
         let serviceID = String(cString: serviceIDPointer)
         let txtData = Data(bytes: txtPointer, count: Int(txtLength))
         guard let plist = (try? PropertyListSerialization.propertyList(from: txtData, format: nil)) as? [String: Any] else {
-            return .failure(HelixDebuggerError("Couldn't start pairing (bad service record)."))
+            return .failure(HelixDebuggerError(String(localized: "Couldn't start pairing (bad service record).")))
         }
         let txt = plist.reduce(into: [String: Data]()) { out, entry in
             if let v = entry.value as? String { out[entry.key] = Data(v.utf8) }
@@ -159,7 +159,7 @@ final class HelixPairing: ObservableObject {
         }
 
         let listener = Darwin.socket(AF_INET, SOCK_STREAM, 0)
-        guard listener >= 0 else { return .failure(HelixDebuggerError("Couldn't open a pairing socket.")) }
+        guard listener >= 0 else { return .failure(HelixDebuggerError(String(localized: "Couldn't open a pairing socket."))) }
         defer { Darwin.close(listener) }
         var reuse: Int32 = 1
         setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
@@ -170,37 +170,37 @@ final class HelixPairing: ObservableObject {
         let bound = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
-        guard bound == 0, Darwin.listen(listener, 1) == 0 else { return .failure(HelixDebuggerError("Couldn't open a pairing socket.")) }
-        guard listenerReady(listener, serviceID, txt) else { return .failure(HelixDebuggerError("Pairing was cancelled.")) }
+        guard bound == 0, Darwin.listen(listener, 1) == 0 else { return .failure(HelixDebuggerError(String(localized: "Couldn't open a pairing socket."))) }
+        guard listenerReady(listener, serviceID, txt) else { return .failure(HelixDebuggerError(String(localized: "Pairing was cancelled."))) }
 
         let connection = Darwin.accept(listener, nil, nil)
-        guard connection >= 0 else { return .failure(HelixDebuggerError("Pairing was cancelled.")) }
+        guard connection >= 0 else { return .failure(HelixDebuggerError(String(localized: "Pairing was cancelled."))) }
         defer { Darwin.close(connection) }
         guard isLocal(connection) else {
-            return .failure(HelixDebuggerError("Another device tried to pair. Pair from this device's own Settings."))
+            return .failure(HelixDebuggerError(String(localized: "Another device tried to pair. Pair from this device's own Settings.")))
         }
         connected()
 
         var peer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
         var pairingFile: OpaquePointer?
         if let e = pairable_host_accept_fd(host, connection, helixPairingPINCallback, UnsafeMutableRawPointer(bitPattern: context), &peer, &pairingFile) {
-            return .failure(HelixDebuggerError(message(e, "Pairing failed")))
+            return .failure(HelixDebuggerError(message(e, String(localized: "Pairing failed"))))
         }
         defer { rppairing_peer_device_free(peer) }
-        guard let pairingFile else { return .failure(HelixDebuggerError("Pairing finished without a pairing file.")) }
+        guard let pairingFile else { return .failure(HelixDebuggerError(String(localized: "Pairing finished without a pairing file."))) }
         defer { rp_pairing_file_free(pairingFile) }
 
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("helix-pairing-\(UUID().uuidString).plist")
         defer { try? FileManager.default.removeItem(at: temp) }
         if let e = temp.path.withCString({ rp_pairing_file_write(pairingFile, $0) }) {
-            return .failure(HelixDebuggerError(message(e, "Couldn't save the pairing file")))
+            return .failure(HelixDebuggerError(message(e, String(localized: "Couldn't save the pairing file"))))
         }
         do {
             let data = try Data(contentsOf: temp)
             try FileManager.default.createDirectory(at: HelixDebugger.directory, withIntermediateDirectories: true)
             try data.write(to: HelixDebugger.pairingFileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
-            return .failure(HelixDebuggerError("Couldn't save the pairing file: \(error.localizedDescription)"))
+            return .failure(HelixDebuggerError(String(localized: "Couldn't save the pairing file: \(error.localizedDescription)")))
         }
         return .success(())
     }

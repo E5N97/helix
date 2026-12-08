@@ -116,7 +116,7 @@ extension LCAppModel {
     var helixId: String { appInfo.relativeBundlePath ?? appInfo.bundleIdentifier() ?? appInfo.displayName() }
     var helixBundleId: String { appInfo.bundleIdentifier() ?? "" }
     var helixIcon: UIImage { HelixIcons.icon(for: appInfo) }
-    var helixName: String { appInfo.displayName() ?? "App" }
+    var helixName: String { appInfo.displayName() ?? String(localized: "App") }
 }
 
 /// Bundle IDs installed more than once, so copies can be told apart on tiles and cards.
@@ -140,7 +140,7 @@ final class HelixDuplicates: ObservableObject {
         if let d = app.installedOn {
             parts.append("added " + d.formatted(.dateTime.day().month(.abbreviated)))
         }
-        return parts.isEmpty ? "Copy" : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "Copy") : parts.joined(separator: " · ")
     }
 }
 
@@ -172,7 +172,7 @@ struct HelixSectionBar: View {
     @Namespace private var ns
 
     private static let items: [(LCTabIdentifier, String)] = [
-        (.library, "Library"), (.settings, "Settings")
+        (.library, String(localized: "Library")), (.settings, String(localized: "Settings"))
     ]
 
     var body: some View {
@@ -386,8 +386,8 @@ struct HelixHero: View {
         var parts: [String] = []
         if let v = app.version { parts.append("v\(v)") }
         if let size = stats.sizes[app.id], size.total > 0 { parts.append(HelixStats.bytes(size.total)) }
-        if let ago = HelixStats.ago(app.lastLaunched) { parts.append("played \(ago)") }
-        else { parts.append("not played yet") }
+        if let ago = HelixStats.ago(app.lastLaunched) { parts.append(String(localized: "played \(ago)")) }
+        else { parts.append(String(localized: "not played yet")) }
         return parts.joined(separator: " · ")
     }
 
@@ -421,7 +421,7 @@ struct HelixHero: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                    Text(app.isRunning ? "RUNNING" : "READY TO PLAY")
+                    Text(app.isRunning ? "RUNNING" : String(localized: "READY TO PLAY"))
                         .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
                 }
                 Text(app.name).font(.system(size: 30, weight: .bold)).foregroundStyle(.white).lineLimit(2)
@@ -645,11 +645,11 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     } else {
                     Text(current?.name ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
-                        hint(.select, "play.fill", "Play") { if let current { play(current) } }
-                        hint(.details, "ellipsis", "Details") { if let current { onDetails(current) } }
+                        hint(.select, "play.fill", String(localized: "Play")) { if let current { play(current) } }
+                        hint(.details, "ellipsis", String(localized: "Details")) { if let current { onDetails(current) } }
                         if HelixInput.shared.showsHints {
-                            hint(.left, "", "Browse") {}.allowsHitTesting(false)
-                            hint(.tabNext, "", "Settings") {}.allowsHitTesting(false)
+                            hint(.left, "", String(localized: "Browse")) {}.allowsHitTesting(false)
+                            hint(.tabNext, "", String(localized: "Settings")) {}.allowsHitTesting(false)
                         }
                     }
                     .padding(.top, 6)
@@ -678,7 +678,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                Text(app.isRunning ? "RUNNING" : "READY TO PLAY")
+                Text(app.isRunning ? "RUNNING" : String(localized: "READY TO PLAY"))
                     .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
             }
             Text(app.name).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
@@ -687,7 +687,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 Button { play(app) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill")
-                        Text(app.isRunning ? "Resume" : "Play")
+                        Text(app.isRunning ? String(localized: "Resume") : String(localized: "Play"))
                         if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.85), ink: Helix.cream) }
                     }
                     .font(.system(size: 17, weight: .semibold))
@@ -976,7 +976,7 @@ struct HelixSlideCard: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(app.name).font(.system(size: 28, weight: .bold)).foregroundStyle(.white).lineLimit(2)
-                        Text(app.version.map { "Version \($0)" } ?? "")
+                        Text(app.version.map { String(localized: "Version \($0)") } ?? "")
                             .font(.footnote).foregroundStyle(.white.opacity(0.6))
                     }
 
@@ -1018,22 +1018,22 @@ struct HelixSlideCard: View {
                 launchGroup
                 jitGroup
                 playingGroup
-                cardGroup("Saves and data") {
-                    actionRow("clock.arrow.circlepath", "Save history…") { showSnapshots = true }
+                cardGroup(String(localized: "Saves and data")) {
+                    actionRow("clock.arrow.circlepath", String(localized: "Save history…")) { showSnapshots = true }
                     rowDivider
-                    actionRow("square.on.square", "New save profile…") { saveName = ""; namingSave = true }
+                    actionRow("square.on.square", String(localized: "New save profile…")) { saveName = ""; namingSave = true }
                     rowDivider
-                    actionRow("doc.badge.plus", "Add files…") { addingFiles = true }
+                    actionRow("doc.badge.plus", String(localized: "Add files…")) { addingFiles = true }
                     rowDivider
-                    actionRow("folder", "Open data folder", action: onFolder)
+                    actionRow("folder", String(localized: "Open data folder"), action: onFolder)
                     if let cache = stats.sizes[app.id]?.cache, cache > 0 {
                         rowDivider
-                        actionRow("trash.slash", "Clear cache (\(HelixStats.bytes(cache)))") {
+                        actionRow("trash.slash", String(localized: "Clear cache (\(HelixStats.bytes(cache)))")) {
                             Task { await stats.clearCache(app) }
                         }
                     }
                 }
-                cardGroup("Library") {
+                cardGroup(String(localized: "Library")) {
                     actionRow(stats.favourites.contains(app.id) ? "star.fill" : "star",
                               stats.favourites.contains(app.id) ? "Remove from favourites" : "Add to favourites") {
                         stats.toggleFavourite(app.id)
@@ -1050,7 +1050,7 @@ struct HelixSlideCard: View {
                             }
                             Button("New collection…") { collectionName = ""; namingCollection = true }
                         } label: {
-                            Text(HelixCollections.name(for: app) ?? "Automatic").foregroundStyle(Helix.cream)
+                            Text(HelixCollections.name(for: app) ?? String(localized: "Automatic")).foregroundStyle(Helix.cream)
                         }
                     }
                     .foregroundStyle(.white)
@@ -1067,28 +1067,28 @@ struct HelixSlideCard: View {
                     }
                     if HelixCovers.has(app.coverKey) {
                         rowDivider
-                        actionRow("arrow.uturn.backward", "Use the app's own icon", tint: .white.opacity(0.7)) {
+                        actionRow("arrow.uturn.backward", String(localized: "Use the app's own icon"), tint: .white.opacity(0.7)) {
                             HelixCovers.remove(app.coverKey)
                             app.changed()
                         }
                     }
                     rowDivider
-                    actionRow("plus.app", "Add to Home Screen") { close(); onHomeScreen() }
+                    actionRow("plus.app", String(localized: "Add to Home Screen")) { close(); onHomeScreen() }
                     rowDivider
-                    actionRow("link", "Copy launch link", action: onCopyLink)
+                    actionRow("link", String(localized: "Copy launch link"), action: onCopyLink)
                 }
-                cardGroup("Troubleshooting") {
-                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { "Launch options (\($0))" } ?? "Launch options…") { showLaunchOptions = true }
+                cardGroup(String(localized: "Troubleshooting")) {
+                    actionRow("terminal", HelixLaunchOptionsView.summary(app).map { String(localized: "Launch options (\($0))") } ?? String(localized: "Launch options…")) { showLaunchOptions = true }
                     rowDivider
-                    actionRow("shield.lefthalf.filled", "Launch in safe mode") { HelixSafeLaunch.begin(app); close(); onPlay() }
+                    actionRow("shield.lefthalf.filled", String(localized: "Launch in safe mode")) { HelixSafeLaunch.begin(app); close(); onPlay() }
                     rowDivider
                     actionRow(lastFailed ? "exclamationmark.triangle.fill" : "list.bullet.rectangle",
-                              lastFailed ? "Launch log (last launch failed)" : "Launch log",
+                              lastFailed ? String(localized: "Launch log (last launch failed)") : String(localized: "Launch log"),
                               tint: lastFailed ? .orange : .white) { showLog = true }
                 }
                 if let onUninstall {
                     cardGroup(nil) {
-                        actionRow("trash", "Uninstall", tint: .red) { close(); onUninstall() }
+                        actionRow("trash", String(localized: "Uninstall"), tint: .red) { close(); onUninstall() }
                     }
                 }
 
@@ -1122,16 +1122,16 @@ struct HelixSlideCard: View {
                 if let data = try? await item.loadTransferable(type: Data.self), HelixCovers.save(data, for: app.coverKey) {
                     app.changed()
                     HelixStats.shared.objectWillChange.send()
-                } else { notice = "That picture couldn't be used." }
+                } else { notice = String(localized: "That picture couldn't be used.") }
                 coverItem = nil
             }
         }
         .fileImporter(isPresented: $addingFiles, allowedContentTypes: [.item, .folder, .zip], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            guard let container = app.selectedContainer else { notice = "Open the app once first, so it has a data folder."; return }
+            guard let container = app.selectedContainer else { notice = String(localized: "Open the app once first, so it has a data folder."); return }
             do {
                 let n = try HelixFiles.add(urls, to: container)
-                notice = n == 0 ? "Nothing was added." : "Added \(n) item\(n == 1 ? "" : "s") to the app's Documents folder."
+                notice = n == 0 ? String(localized: "Nothing was added.") : n == 1 ? String(localized: "Added 1 item to the app's Documents folder.") : String(localized: "Added \(n) items to the app's Documents folder.")
             } catch { notice = error.localizedDescription }
         }
         .alert("New save profile", isPresented: $namingSave) {
@@ -1176,14 +1176,14 @@ struct HelixSlideCard: View {
         let launches = stats.launches[app.id] ?? 0
         return VStack(spacing: 10) {
             HStack(spacing: 10) {
-                statTile(size.map { HelixStats.bytes($0.app) } ?? "…", "App")
-                statTile(size.map { HelixStats.bytes($0.data) } ?? "…", "Data")
-                statTile(size.map { HelixStats.bytes($0.cache) } ?? "…", "Cache")
+                statTile(size.map { HelixStats.bytes($0.app) } ?? "…", String(localized: "App"))
+                statTile(size.map { HelixStats.bytes($0.data) } ?? "…", String(localized: "Data"))
+                statTile(size.map { HelixStats.bytes($0.cache) } ?? "…", String(localized: "Cache"))
             }
             HStack(spacing: 10) {
-                statTile("\(launches)", launches == 1 ? "Launch" : "Launches")
-                statTile(HelixStats.ago(app.lastLaunched) ?? "Never", "Last played")
-                statTile(HelixStats.ago(app.installedOn) ?? "—", "Installed")
+                statTile("\(launches)", launches == 1 ? String(localized: "Launch") : String(localized: "Launches"))
+                statTile(HelixStats.ago(app.lastLaunched) ?? String(localized: "Never"), String(localized: "Last played"))
+                statTile(HelixStats.ago(app.installedOn) ?? "—", String(localized: "Installed"))
             }
         }
         .task { await stats.refresh(app) }
@@ -1211,7 +1211,7 @@ struct HelixSlideCard: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(selected?.name ?? "Custom")
+                    Text(selected?.name ?? String(localized: "Custom"))
                     Image(systemName: "chevron.up.chevron.down").font(.caption2)
                 }
                 .foregroundStyle(Helix.cream)
@@ -1241,10 +1241,10 @@ struct HelixSlideCard: View {
     private func importScript(_ url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "Couldn't read that file."; return }
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = String(localized: "Couldn't read that file."); return }
         app.customJITScript = data.base64EncodedString()
         app.jitScript = .custom
-        notice = "Script imported. \(app.name) will use it for JIT."
+        notice = String(localized: "Script imported. \(app.name) will use it for JIT.")
     }
 
     private var hasCustomScript: Bool { !(app.customJITScript ?? "").isEmpty }
@@ -1260,7 +1260,7 @@ struct HelixSlideCard: View {
     private func restore() {
         guard let url = pendingRestore, let container = dataContainer else { pendingRestore = nil; return }
         pendingRestore = nil
-        do { try HelixBackup.restore(zip: url, into: container); notice = "Data restored. The data you had a moment ago was kept as a copy in Save history." }
+        do { try HelixBackup.restore(zip: url, into: container); notice = String(localized: "Data restored. The data you had a moment ago was kept as a copy in Save history.") }
         catch { notice = error.localizedDescription }
     }
 
@@ -1300,13 +1300,13 @@ struct HelixSlideCard: View {
     private var openInFooter: String {
         var s = app.openIn.summary
         if app.openIn != .fullScreen && app.needsJIT && HelixDebugger.isReady && app.jitMethod == .builtIn {
-            s += " This game uses built-in JIT, so it opens full screen anyway."
+            s += String(localized: " This game uses built-in JIT, so it opens full screen anyway.")
         }
         return s
     }
 
     private var launchGroup: AnyView {
-        cardGroup("Launch", footer: openInFooter) {
+        cardGroup(String(localized: "Launch"), footer: openInFooter) {
             profileRow
             rowDivider
             HStack {
@@ -1355,8 +1355,8 @@ struct HelixSlideCard: View {
     }
 
     private var jitGroup: AnyView {
-        cardGroup("JIT", footer: app.needsJIT ? nil : "For emulators and other games that need JIT to run at full speed.") {
-            toggleRow("Launch with JIT", isOn: $app.needsJIT)
+        cardGroup("JIT", footer: app.needsJIT ? nil : String(localized: "For emulators and other games that need JIT to run at full speed.")) {
+            toggleRow(String(localized: "Launch with JIT"), isOn: $app.needsJIT)
                 .disabled(app.is32bit)
             if app.needsJIT {
                 if HelixDebugger.isReady {
@@ -1388,10 +1388,10 @@ struct HelixSlideCard: View {
                 .padding(.horizontal, 16).frame(minHeight: 52)
                 .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.hasOwnJITScript) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
                 rowDivider
-                actionRow("doc.badge.plus", hasCustomScript ? "Replace imported script…" : "Import a script…") { importKind = .script }
+                actionRow("doc.badge.plus", hasCustomScript ? String(localized: "Replace imported script…") : String(localized: "Import a script…")) { importKind = .script }
                 if hasCustomScript {
                     rowDivider
-                    actionRow("xmark.circle", "Remove imported script", tint: .white.opacity(0.7)) {
+                    actionRow("xmark.circle", String(localized: "Remove imported script"), tint: .white.opacity(0.7)) {
                         app.customJITScript = nil
                         if app.jitScript == .custom { app.jitScript = .universal }
                     }
@@ -1401,10 +1401,10 @@ struct HelixSlideCard: View {
     }
 
     private var playingGroup: AnyView {
-        cardGroup("While playing") {
-            toggleRow("Keep screen awake", isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
+        cardGroup(String(localized: "While playing")) {
+            toggleRow(String(localized: "Keep screen awake"), isOn: Binding(get: { app.keepAwake }, set: { app.keepAwake = $0 }))
             rowDivider
-            toggleRow("Helix bar", isOn: Binding(get: { app.gameBar }, set: { app.gameBar = $0 }))
+            toggleRow(String(localized: "Helix bar"), isOn: Binding(get: { app.gameBar }, set: { app.gameBar = $0 }))
         }
     }
 
@@ -1418,9 +1418,9 @@ struct HelixSlideCard: View {
     private func makeSave(copy: Bool) {
         let name = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try HelixSaves.add(to: app, name: name.isEmpty ? "Profile \(app.containers.count + 1)" : name,
+            try HelixSaves.add(to: app, name: name.isEmpty ? String(localized: "Profile \(app.containers.count + 1)") : name,
                                copyingFrom: copy ? app.selectedContainer : nil)
-            notice = "Save profile added and selected."
+            notice = String(localized: "Save profile added and selected.")
         } catch { notice = error.localizedDescription }
     }
 
@@ -1555,14 +1555,14 @@ struct HelixOverlayMenu: View {
     @AppStorage("helix.perfOverlay.position") private var position = 0  // 0 TL, 1 TR, 2 BL, 3 BR, 4 TM, 5 BM
     @AppStorage("helix.perfOverlay.glass") private var glass = 0        // 0 clear, 1 frosted
 
-    private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), ("Memory", 8), ("Heat", 16)]
+    private static let stats: [(String, Int)] = [("FPS", 1), ("GPU", 2), ("CPU", 4), (String(localized: "Memory"), 8), (String(localized: "Heat"), 16)]
     /// Menu order (top row, then bottom row) with the stored values.
-    private static let positions: [(String, Int)] = [("Top left", 0), ("Top middle", 4), ("Top right", 1),
-                                                     ("Bottom left", 2), ("Bottom middle", 5), ("Bottom right", 3)]
+    private static let positions: [(String, Int)] = [(String(localized: "Top left"), 0), (String(localized: "Top middle"), 4), (String(localized: "Top right"), 1),
+                                                     (String(localized: "Bottom left"), 2), (String(localized: "Bottom middle"), 5), (String(localized: "Bottom right"), 3)]
 
     private var summary: String {
         let shown = Self.stats.filter { hidden & $0.1 == 0 }.map(\.0)
-        return shown.isEmpty ? "Nothing shown" : shown.joined(separator: ", ")
+        return shown.isEmpty ? String(localized: "Nothing shown") : shown.joined(separator: ", ")
     }
 
     var body: some View {
@@ -1587,7 +1587,7 @@ struct HelixOverlayMenu: View {
                 Text("In a game, tap the overlay to shrink it to one stat, and tap again to expand it.")
             }
         } label: {
-            HelixSettingsMenuLabel(icon: "slider.horizontal.3", tint: .green, title: "Customise overlay", summary: summary)
+            HelixSettingsMenuLabel(icon: "slider.horizontal.3", tint: .green, title: String(localized: "Customise overlay"), summary: summary)
         }
         .menuActionDismissBehavior(.disabled)   // tick several stats without reopening
     }
@@ -1601,12 +1601,12 @@ struct HelixGameBarMenu: View {
     @AppStorage("helix.gameBar.autoFold") private var autoFold = true
     @AppStorage("helix.gameBar.tall") private var tall = false
 
-    private static let buttons: [(String, Int)] = [("Frame rate overlay", 1), ("Re-enable JIT", 2), ("Keep screen awake", 4),
-                                                   ("Sound", 8), ("Screenshot", 16), ("Back to Helix", 32)]
+    private static let buttons: [(String, Int)] = [(String(localized: "Frame rate overlay"), 1), (String(localized: "Re-enable JIT"), 2), (String(localized: "Keep screen awake"), 4),
+                                                   (String(localized: "Sound"), 8), (String(localized: "Screenshot"), 16), (String(localized: "Back to Helix"), 32)]
 
     private var summary: String {
         let count = Self.buttons.filter { hidden & $0.1 == 0 }.count
-        return count == 1 ? "1 button" : "\(count) buttons"
+        return count == 1 ? String(localized: "1 button") : String(localized: "\(count) buttons")
     }
 
     var body: some View {
@@ -1631,7 +1631,7 @@ struct HelixGameBarMenu: View {
                 Text("In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT.")
             }
         } label: {
-            HelixSettingsMenuLabel(icon: "dock.rectangle", tint: .orange, title: "Customise Helix bar", summary: summary)
+            HelixSettingsMenuLabel(icon: "dock.rectangle", tint: .orange, title: String(localized: "Customise Helix bar"), summary: summary)
         }
         .menuActionDismissBehavior(.disabled)
     }

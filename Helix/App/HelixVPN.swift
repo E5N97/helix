@@ -100,11 +100,11 @@ final class HelixVPNStatus {
 
     /// "Built-in · VPN on", for the JIT row in Settings.
     var settingsDetail: String {
-        guard HelixDebugger.isReady else { return "Not set up" }
+        guard HelixDebugger.isReady else { return String(localized: "Not set up") }
         switch connected {
-        case true?: return "Built-in · VPN on"
-        case false?: return "Built-in · VPN off"
-        case nil: return "Built-in"
+        case true?: return String(localized: "Built-in · VPN on")
+        case false?: return String(localized: "Built-in · VPN off")
+        case nil: return String(localized: "Built-in")
         }
     }
 }
@@ -128,9 +128,9 @@ struct HelixVPNRow: View {
                 .frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 2) {
                 Text("LocalDevVPN").foregroundStyle(.white)
-                Text(status.connected == true ? "Connected. JIT is ready to turn on."
-                     : status.connected == false ? "Off. Turn it on before you play."
-                     : "Checking…")
+                Text(status.connected == true ? String(localized: "Connected. JIT is ready to turn on.")
+                     : status.connected == false ? String(localized: "Off. Turn it on before you play.")
+                     : String(localized: "Checking…"))
                     .font(.caption).foregroundStyle(.white.opacity(0.55))
             }
             Spacer()

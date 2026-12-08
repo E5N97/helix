@@ -9,20 +9,20 @@ public enum HelixPanel: String, Identifiable {
     public var id: String { rawValue }
     var title: String {
         switch self {
-        case .storage: "Storage"
-        case .data: "Data"
-        case .legal: "Licences"
-        case .diagnose: "JIT-less check"
-        case .multitask: "Multitask"
-        case .tweaks: "Tweaks"
-        case .health: "Setup and health"
-        case .device: "Device and memory"
-        case .backups: "Save history"
-        case .welcome: "Get started"
-        case .repair: "Library repair"
-        case .usage: "Usage"
+        case .storage: String(localized: "Storage")
+        case .data: String(localized: "Data")
+        case .legal: String(localized: "Licences")
+        case .diagnose: String(localized: "JIT-less check")
+        case .multitask: String(localized: "Multitask")
+        case .tweaks: String(localized: "Tweaks")
+        case .health: String(localized: "Setup and health")
+        case .device: String(localized: "Device and memory")
+        case .backups: String(localized: "Save history")
+        case .welcome: String(localized: "Get started")
+        case .repair: String(localized: "Library repair")
+        case .usage: String(localized: "Usage")
         case .jit: "JIT"
-        case .controllers: "Controllers"
+        case .controllers: String(localized: "Controllers")
         }
     }
 }

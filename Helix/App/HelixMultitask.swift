@@ -53,19 +53,19 @@ import notify
     /// Opens the game picked for launch ("selected" / "selectedContainer") in a Helix window.
     func open(app: LCAppModel, completion: ((NSNumber?, Error?) -> Void)?) {
         guard LCUtils.liveProcessBundleIdentifier() != nil else {
-            completion?(nil, NSError(domain: "Helix", code: 2, userInfo: [NSLocalizedDescriptionKey: "Helix's helper extension is missing. Reinstall Helix in SideStore and keep app extensions."]))
+            completion?(nil, NSError(domain: "Helix", code: 2, userInfo: [NSLocalizedDescriptionKey: String(localized: "Helix's helper extension is missing. Reinstall Helix in SideStore and keep app extensions.")]))
             return
         }
         let defaults = UserDefaults.standard
         guard let bundleId = defaults.string(forKey: "selected"), let dataUUID = defaults.string(forKey: "selectedContainer") else {
-            completion?(nil, NSError(domain: "Helix", code: 3, userInfo: [NSLocalizedDescriptionKey: "No app was chosen to open."]))
+            completion?(nil, NSError(domain: "Helix", code: 3, userInfo: [NSLocalizedDescriptionKey: String(localized: "No app was chosen to open.")]))
             return
         }
         defaults.removeObject(forKey: "selected")
         defaults.removeObject(forKey: "selectedContainer")
         DispatchQueue.main.async {
             guard let host = self.ensureHost() else {
-                completion?(nil, NSError(domain: "Helix", code: 4, userInfo: [NSLocalizedDescriptionKey: "Helix couldn't create a window."]))
+                completion?(nil, NSError(domain: "Helix", code: 4, userInfo: [NSLocalizedDescriptionKey: String(localized: "Helix couldn't create a window.")]))
                 return
             }
             let window = HelixAppWindow(title: app.helixName, icon: app.helixIcon, bundleId: bundleId, dataUUID: dataUUID)
@@ -563,7 +563,7 @@ final class HelixAppWindow: UIViewController, HelixSceneHostDelegate {
             // The app ended before it finished starting: the launch is still waiting to hear back.
             if let pending = self.pidHandler {
                 self.pidHandler = nil
-                pending(nil, NSError(domain: "Helix", code: 5, userInfo: [NSLocalizedDescriptionKey: "\(self.windowTitle) closed before it finished opening."]))
+                pending(nil, NSError(domain: "Helix", code: 5, userInfo: [NSLocalizedDescriptionKey: String(localized: "\(self.windowTitle) closed before it finished opening.")]))
             }
             guard self.parent != nil else { return }   // already closed
             if !self.closingByUser { HelixHaptics.unclick() }

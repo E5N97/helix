@@ -65,7 +65,7 @@ final class HelixRepair: ObservableObject {
                     && fm.fileExists(atPath: url.appendingPathComponent(exe!).path)
                 if !healthy || LCAppInfo(bundlePath: url.path) == nil {
                     out.append(HelixFinding(kind: .brokenApp(url), title: name,
-                                            detail: "Damaged or half-installed. Helix can't read it, so it can't be opened.",
+                                            detail: String(localized: "Damaged or half-installed. Helix can't read it, so it can't be opened."),
                                             size: HelixDisk.size(of: url)))
                 }
             }
@@ -76,8 +76,8 @@ final class HelixRepair: ObservableObject {
                 var isDir: ObjCBool = false
                 guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { continue }
                 let owner = LCContainer(folderName: folder, name: folder, isShared: false).appIdentifier
-                out.append(HelixFinding(kind: .orphanData(folder), title: owner ?? "Unknown app",
-                                        detail: "Data from an app that isn't installed any more.",
+                out.append(HelixFinding(kind: .orphanData(folder), title: owner ?? String(localized: "Unknown app"),
+                                        detail: String(localized: "Data from an app that isn't installed any more."),
                                         size: HelixDisk.size(of: url)))
             }
 
@@ -85,8 +85,8 @@ final class HelixRepair: ObservableObject {
             let tmp = fm.temporaryDirectory
             let tmpSize = HelixDisk.size(of: tmp)
             if tmpSize > 1_000_000 {
-                out.append(HelixFinding(kind: .tempFiles, title: "Temporary files",
-                                        detail: "Leftovers from installs, backups and exports.", size: tmpSize))
+                out.append(HelixFinding(kind: .tempFiles, title: String(localized: "Temporary files"),
+                                        detail: String(localized: "Leftovers from installs, backups and exports."), size: tmpSize))
             }
             return out.sorted { $0.size > $1.size }
         }.value
@@ -112,7 +112,7 @@ final class HelixRepair: ObservableObject {
             }
             freed += f.size
         }
-        lastFixed = "Freed \(HelixStats.bytes(freed))."
+        lastFixed = String(localized: "Freed \(HelixStats.bytes(freed)).")
         findings.removeAll { f in items.contains { $0.id == f.id } }
     }
 }
@@ -127,9 +127,9 @@ struct HelixRepairView: View {
                 HStack(spacing: 10) {
                     Image(systemName: repair.scanning ? "hourglass" : (repair.findings.isEmpty ? "checkmark.circle.fill" : "wrench.and.screwdriver.fill"))
                         .font(.system(size: 22)).foregroundStyle(repair.findings.isEmpty && !repair.scanning ? Helix.ready : .orange)
-                    Text(repair.scanning ? "Checking…"
-                         : repair.findings.isEmpty ? "Your library is healthy"
-                         : "\(repair.findings.count) thing\(repair.findings.count == 1 ? "" : "s") to clean up, \(HelixStats.bytes(repair.totalSize))")
+                    Text(repair.scanning ? String(localized: "Checking…")
+                         : repair.findings.isEmpty ? String(localized: "Your library is healthy")
+                         : repair.findings.count == 1 ? String(localized: "1 thing to clean up, \(HelixStats.bytes(repair.totalSize))") : String(localized: "\(repair.findings.count) things to clean up, \(HelixStats.bytes(repair.totalSize))"))
                         .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                     Spacer()
                     if repair.scanning { ProgressView().tint(Helix.cream) }
@@ -202,13 +202,13 @@ enum HelixInspector {
     static func blocker(forAppAt url: URL) -> String? {
         let r = inspect(url)
         if r.encrypted {
-            return "\(r.name) is an encrypted App Store IPA. Apple's encryption ties it to an account and a device, so it can't run in Helix. Use a decrypted IPA that you made from an app you own."
+            return String(localized: "\(r.name) is an encrypted App Store IPA. Apple's encryption ties it to an account and a device, so it can't run in Helix. Use a decrypted IPA that you made from an app you own.")
         }
         if !r.arm64 {
-            return "\(r.name) isn't built for this kind of iPhone or iPad (no arm64 code), so it can't run in Helix."
+            return String(localized: "\(r.name) isn't built for this kind of iPhone or iPad (no arm64 code), so it can't run in Helix.")
         }
         if let min = r.minimumOS, min.compare(UIDevice.current.systemVersion, options: .numeric) == .orderedDescending {
-            return "\(r.name) needs iOS \(min) or newer, and this device has iOS \(UIDevice.current.systemVersion)."
+            return String(localized: "\(r.name) needs iOS \(min) or newer, and this device has iOS \(UIDevice.current.systemVersion).")
         }
         return nil
     }

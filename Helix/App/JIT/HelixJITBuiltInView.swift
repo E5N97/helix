@@ -27,12 +27,12 @@ final class HelixBuiltInJIT: ObservableObject {
     func prepare(appName: String) async -> Bool {
         self.appName = appName
         phase = .preparing
-        status = "Connecting…"
+        status = String(localized: "Connecting…")
         do {
             try await Task.detached(priority: .userInitiated) {
                 try HelixJITEngine.shared.prepare { line in Task { @MainActor in HelixBuiltInJIT.shared.status = line } }
             }.value
-            status = "Starting \(appName)…"
+            status = String(localized: "Starting \(appName)…")
             // Helix restarts into the game; if that doesn't happen, don't leave the card up.
             Task { try? await Task.sleep(for: .seconds(6)); close() }
             return true
@@ -122,9 +122,9 @@ struct HelixJITSettingsView: View {
             } footer: {
                 Text(hasPairing
                      ? (enabled
-                        ? "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Turn Keyboard shortcut off if a game's own keyboard controls stop working. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead."
-                        : "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead.")
-                     : "Pair this device once to let Helix turn on JIT itself, without StikDebug.")
+                        ? String(localized: "Helix turns on JIT itself; games open full screen. If a game loses JIT, hold L3 + R3 for 5 seconds on a controller, or press ⌘J (or ⌃J) on a keyboard, to reconnect it without relaunching. Turn Keyboard shortcut off if a game's own keyboard controls stop working. Reconnect automatically does this for you if the helper stops. Turn Built-in JIT off to use StikDebug instead.")
+                        : String(localized: "Helix turns on JIT itself; games open full screen. Turn this off to use StikDebug instead."))
+                     : String(localized: "Pair this device once to let Helix turn on JIT itself, without StikDebug."))
             }
             .listRowBackground(Helix.panel)
 
@@ -132,7 +132,7 @@ struct HelixJITSettingsView: View {
             Section {
                 pairingRows
             } header: {
-                Text(hasPairing && pairing.phase == .idle ? "This device" : "Pair this device")
+                Text(hasPairing && pairing.phase == .idle ? String(localized: "This device") : String(localized: "Pair this device"))
             } footer: {
                 if !hasPairing || pairing.isRunning {
                     Text("Needs iOS or iPadOS 27 and LocalDevVPN (free on the App Store). On iPad, put Settings and Helix side by side so you can see the code.")
@@ -184,9 +184,9 @@ struct HelixJITSettingsView: View {
                             if try HelixDebugger.importFromSideStore() {
                                 hasPairing = true
                                 enabled = HelixDebugger.isEnabled
-                                result = "Imported SideStore's pairing file."
+                                result = String(localized: "Imported SideStore's pairing file.")
                             } else {
-                                result = "Couldn't find SideStore's pairing file. Import it from Files instead."
+                                result = String(localized: "Couldn't find SideStore's pairing file. Import it from Files instead.")
                             }
                         } catch {
                             result = error.localizedDescription
@@ -232,7 +232,7 @@ struct HelixJITSettingsView: View {
                     try HelixDebugger.importPairingFile(from: url)
                     hasPairing = true
                     enabled = HelixDebugger.isEnabled
-                    result = "Pairing file imported."
+                    result = String(localized: "Pairing file imported.")
                 } catch {
                     result = error.localizedDescription
                 }
@@ -250,11 +250,11 @@ struct HelixJITSettingsView: View {
                 Button("Pair again") { pairing.start() }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    step(1, "Tap Start pairing below.")
-                    step(2, "Open Settings → Privacy & Security.")
-                    step(3, "Scroll to the bottom and tap Developer Mode.")
-                    step(4, "Tap Pair with Helix…")
-                    step(5, "Type the 6-digit code Helix shows.")
+                    step(1, String(localized: "Tap Start pairing below."))
+                    step(2, String(localized: "Open Settings → Privacy & Security."))
+                    step(3, String(localized: "Scroll to the bottom and tap Developer Mode."))
+                    step(4, String(localized: "Tap Pair with Helix…"))
+                    step(5, String(localized: "Type the 6-digit code Helix shows."))
                 }
                 .padding(.vertical, 4)
                 Button { pairing.start() } label: { Label("Start pairing", systemImage: "link") }
@@ -264,13 +264,13 @@ struct HelixJITSettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text(pairing.phase == .connected ? "Settings found Helix. Getting the code…" : "Helix is ready to pair.")
+                    Text(pairing.phase == .connected ? String(localized: "Settings found Helix. Getting the code…") : String(localized: "Helix is ready to pair."))
                         .foregroundStyle(.secondary)
                 }
-                step(1, "Open Settings → Privacy & Security.")
-                step(2, "Scroll to the bottom and tap Developer Mode.")
-                step(3, "Tap Pair with \(pairing.hostname).")
-                step(4, "Type the code Helix shows here.")
+                step(1, String(localized: "Open Settings → Privacy & Security."))
+                step(2, String(localized: "Scroll to the bottom and tap Developer Mode."))
+                step(3, String(localized: "Tap Pair with \(pairing.hostname)."))
+                step(4, String(localized: "Type the code Helix shows here."))
             }
             .padding(.vertical, 4)
             Button { HelixJITSettingsView.openPrivacySettings() } label: { Label("Open Settings", systemImage: "gear") }
@@ -316,13 +316,13 @@ struct HelixJITSettingsView: View {
 
     private func test() {
         testing = true
-        result = "Connecting…"
+        result = String(localized: "Connecting…")
         Task.detached {
             do {
                 try HelixJITEngine.shared.prepare { line in
                     Task { @MainActor in result = line }
                 }
-                await MainActor.run { result = "Ready. Games that need JIT will get it."; testing = false; lastLog = String(HelixDebugger.lastLog.suffix(6000)) }
+                await MainActor.run { result = String(localized: "Ready. Games that need JIT will get it."); testing = false; lastLog = String(HelixDebugger.lastLog.suffix(6000)) }
             } catch {
                 let message = error.localizedDescription
                 await MainActor.run { result = message; testing = false; lastLog = String(HelixDebugger.lastLog.suffix(6000)) }

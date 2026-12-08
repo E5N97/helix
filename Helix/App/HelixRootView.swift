@@ -64,7 +64,7 @@ struct HelixRootView: View {
                     .helixFocusScope("panel", hints: false, onBack: { withAnimation(.easeOut(duration: 0.2)) { sharedModel.panel = nil } })
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else if let panel = sharedModel.panel {
-                HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? "Library" : "Settings", showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
+                HelixPanelCard(title: panel.title, back: sharedModel.selectedTab == .library ? String(localized: "Library") : String(localized: "Settings"), showsNavBar: panel == .tweaks, onClose: { sharedModel.panel = nil }) {
                     switch panel {
                     case .storage: HelixStorageView()
                     case .data: LCDataManagementView()
@@ -263,7 +263,7 @@ struct HelixRootView: View {
         UserDefaults.standard.removeObject(forKey: "error")
         HelixLaunchLog.shared.recordLateError(errorStr)
         let issue = HelixExplain.issue(for: errorStr)
-        if issue.title != "The app couldn't open" {
+        if issue.title != String(localized: "The app couldn't open") {
             // A problem Helix understands: explain it and offer the fix instead of the raw crash text.
             sharedModel.pendingIssue = issue
             return
@@ -299,7 +299,7 @@ struct HelixRootView: View {
         
         let task = SecTaskCreateFromSelf(nil)
         guard let value = SecTaskCopyValueForEntitlement(task, "application-identifier" as CFString, nil), let appIdentifier = value.takeRetainedValue() as? String else {
-            errorInfo = "Unable to determine application-identifier"
+            errorInfo = String(localized: "Unable to determine application-identifier")
             errorShow = true
             return
         }
@@ -339,7 +339,7 @@ struct HelixRootView: View {
         }
         
         guard let bookmark = LCUtils.bookmark(for: LCPath.docPath) else {
-            errorInfo = "Failed to create bookmark for Documents folder?"
+            errorInfo = String(localized: "Failed to create bookmark for Documents folder?")
             errorShow = true
             return
         }

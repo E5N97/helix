@@ -28,7 +28,7 @@ enum HelixCertificateMatch {
     static func certificates(inP12 data: Data, password: String) -> (certs: [Data], problem: String?) {
         if let certs = openSSLCertificates(inP12: data, password: password), !certs.isEmpty { return (certs, nil) }
         let apple = appleCertificates(inP12: data, password: password)
-        if let problem = apple.problem, openSSLAvailable { return ([], "OpenSSL can't open it either; \(problem)") }
+        if let problem = apple.problem, openSSLAvailable { return ([], String(localized: "OpenSSL can't open it either; \(problem)")) }
         return apple
     }
 
@@ -51,8 +51,8 @@ enum HelixCertificateMatch {
         var items: CFArray?
         let options = [kSecImportExportPassphrase as String: password] as CFDictionary
         let status = SecPKCS12Import(data as CFData, options, &items)
-        guard status == errSecSuccess else { return ([], "Apple's reader can't open it (\(status))") }
-        guard let entries = items as? [[String: Any]], !entries.isEmpty else { return ([], "Apple's reader found nothing in it") }
+        guard status == errSecSuccess else { return ([], String(localized: "Apple's reader can't open it (\(status))")) }
+        guard let entries = items as? [[String: Any]], !entries.isEmpty else { return ([], String(localized: "Apple's reader found nothing in it")) }
         var found: [Data] = []
         for entry in entries {
             if let ref = entry[kSecImportItemIdentity as String] {
@@ -78,7 +78,7 @@ enum HelixCertificateMatch {
     static func check(p12 data: Data, password: String) -> (matches: Bool?, unknownBecause: String?) {
         let signing = signingCertificates
         if signing.isEmpty {
-            return (nil, HelixSigning.profile == nil ? "Helix has no provisioning profile" : "Helix's profile lists no certificates")
+            return (nil, HelixSigning.profile == nil ? String(localized: "Helix has no provisioning profile") : String(localized: "Helix's profile lists no certificates"))
         }
         let (certs, problem) = certificates(inP12: data, password: password)
         if let problem { return (nil, problem) }
@@ -121,9 +121,9 @@ enum HelixCertificateMatch {
         let store = LCUtils.store() == .AltStore ? "AltStore" : "SideStore"
         switch result {
         case .keptCurrent:
-            return "\(store) sent a certificate that isn't the one Helix is signed with, so Helix kept the one it already has. If you have more than one \(store) or Apple ID, open the one that installed Helix."
+            return String(localized: "\(store) sent a certificate that isn't the one Helix is signed with, so Helix kept the one it already has. If you have more than one \(store) or Apple ID, open the one that installed Helix.")
         case .stored(matches: false):
-            return "Imported, but it isn't the certificate Helix is signed with, so apps may not open. Import it from the \(store) that installed Helix (the one that refreshes Helix)."
+            return String(localized: "Imported, but it isn't the certificate Helix is signed with, so apps may not open. Import it from the \(store) that installed Helix (the one that refreshes Helix).")
         case .stored:
             return nil
         }

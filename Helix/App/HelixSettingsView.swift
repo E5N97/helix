@@ -81,13 +81,13 @@ struct HelixSettingsView: View {
 
                 Section {
                     HelixSettingsRow(icon: health.checks.isEmpty || health.overall.color == .green ? "checkmark.seal.fill" : "stethoscope",
-                                     tint: .pink, title: "Setup and health", detail: health.summary) { sharedModel.panel = .health }
+                                     tint: .pink, title: String(localized: "Setup and health"), detail: health.summary) { sharedModel.panel = .health }
                     HelixSettingsRow(icon: "bolt.fill", tint: .yellow, title: "JIT",
                                      detail: HelixVPNStatus.shared.settingsDetail) { sharedModel.panel = .jit }
-                    HelixSettingsRow(icon: "memorychip.fill", tint: .blue, title: "Device and memory") { sharedModel.panel = .device }
-                    HelixSettingsRow(icon: "battery.75percent", tint: .green, title: "Usage") { sharedModel.panel = .usage }
+                    HelixSettingsRow(icon: "memorychip.fill", tint: .blue, title: String(localized: "Device and memory")) { sharedModel.panel = .device }
+                    HelixSettingsRow(icon: "battery.75percent", tint: .green, title: String(localized: "Usage")) { sharedModel.panel = .usage }
                 } header: {
-                    HelixSettingsHeaderText("Games")
+                    HelixSettingsHeaderText(String(localized: "Games"))
                 }
                 .listRowBackground(Helix.panel)
 
@@ -102,7 +102,7 @@ struct HelixSettingsView: View {
                         }
                     }
                     if !certificateDataFound {
-                        HelixSettingsRow(icon: "doc.badge.plus", tint: .green, title: "Import a certificate file", chevron: false) {
+                        HelixSettingsRow(icon: "doc.badge.plus", tint: .green, title: String(localized: "Import a certificate file"), chevron: false) {
                             Task { await importCertificate() }
                         }
                     } else {
@@ -112,40 +112,40 @@ struct HelixSettingsView: View {
                     }
                     HelixSettingsRow(icon: "stethoscope", tint: .gray, title: "lc.settings.jitlessDiagnose".loc) { sharedModel.panel = .diagnose }
                 } header: {
-                    HelixSettingsHeaderText("SideStore certificate")
+                    HelixSettingsHeaderText(String(localized: "SideStore certificate"))
                 } footer: {
                     Text(certificateDataFound
-                         ? "Imported. If games stop opening, refresh it here after SideStore refreshes, and check Setup and health."
-                         : "Games need this to run. Import it once from \(storeName); it only takes a moment.")
+                         ? String(localized: "Imported. If games stop opening, refresh it here after SideStore refreshes, and check Setup and health.")
+                         : String(localized: "Games need this to run. Import it once from \(storeName); it only takes a moment."))
                 }
                 .listRowBackground(Helix.panel)
 
                 Section {
-                    HelixSettingsToggle(icon: "square.grid.2x2.fill", tint: .purple, title: "Sort into groups automatically", isOn: $autoGroups)
+                    HelixSettingsToggle(icon: "square.grid.2x2.fill", tint: .purple, title: String(localized: "Sort into groups automatically"), isOn: $autoGroups)
                         .onChange(of: autoGroups) { _, on in
                             HelixCategories.enabled = on
                             HelixCategories.invalidate()
                             HelixStats.shared.objectWillChange.send()
                         }
-                    HelixSettingsPicker(icon: "gamecontroller.fill", tint: .indigo, title: "Controller layout", selection: $controllerLayout,
+                    HelixSettingsPicker(icon: "gamecontroller.fill", tint: .indigo, title: String(localized: "Controller layout"), selection: $controllerLayout,
                                         options: HelixControllerLayout.allCases.map { ($0.rawValue, $0.title) })
-                    HelixSettingsRow(icon: "dpad.fill", tint: .indigo, title: "Controllers", detail: HelixInput.shared.controller.map(HelixInput.name(of:)) ?? (HelixInput.shared.keyboard ? HelixInput.shared.keyboardName : "Test buttons and sticks")) { sharedModel.panel = .controllers }
-                    HelixSettingsRow(icon: "clock.arrow.circlepath", tint: .orange, title: "Save history") { sharedModel.panel = .backups }
-                    HelixSettingsToggle(icon: "externaldrive.fill.badge.timemachine", tint: .teal, title: "Back up before updating", isOn: $autoBackup)
-                    HelixSettingsRow(icon: "wrench.and.screwdriver.fill", tint: .gray, title: "Library repair") { sharedModel.panel = .repair }
+                    HelixSettingsRow(icon: "dpad.fill", tint: .indigo, title: String(localized: "Controllers"), detail: HelixInput.shared.controller.map(HelixInput.name(of:)) ?? (HelixInput.shared.keyboard ? HelixInput.shared.keyboardName : String(localized: "Test buttons and sticks"))) { sharedModel.panel = .controllers }
+                    HelixSettingsRow(icon: "clock.arrow.circlepath", tint: .orange, title: String(localized: "Save history")) { sharedModel.panel = .backups }
+                    HelixSettingsToggle(icon: "externaldrive.fill.badge.timemachine", tint: .teal, title: String(localized: "Back up before updating"), isOn: $autoBackup)
+                    HelixSettingsRow(icon: "wrench.and.screwdriver.fill", tint: .gray, title: String(localized: "Library repair")) { sharedModel.panel = .repair }
                 } header: {
-                    HelixSettingsHeaderText("Library")
+                    HelixSettingsHeaderText(String(localized: "Library"))
                 } footer: {
-                    Text((HelixControllerLayout(rawValue: controllerLayout) ?? .standard).detail + " Before an update, a game's data is zipped; the newest three are kept.")
+                    Text((HelixControllerLayout(rawValue: controllerLayout) ?? .standard).detail + " " + String(localized: "Before an update, a game's data is zipped; the newest three are kept."))
                 }
                 .listRowBackground(Helix.panel)
 
                 Section {
-                    HelixSettingsToggle(icon: "gauge.with.dots.needle.67percent", tint: .green, title: "Performance overlay", isOn: $perfOverlay)
+                    HelixSettingsToggle(icon: "gauge.with.dots.needle.67percent", tint: .green, title: String(localized: "Performance overlay"), isOn: $perfOverlay)
                     if perfOverlay { HelixOverlayMenu() }
                     HelixGameBarMenu()
                 } header: {
-                    HelixSettingsHeaderText("In game")
+                    HelixSettingsHeaderText(String(localized: "In game"))
                 } footer: {
                     Text("The performance overlay shows in every game. The Helix bar shows in every game too; switch it off for a game on its card, under While playing. In a game, tap the bar's frame rate button to turn the overlay on or off, or hold it to move the overlay.")
                 }
@@ -153,23 +153,23 @@ struct HelixSettingsView: View {
                 .onAppear { HelixSharedPrefs.migratePerfOverlay() }
 
                 Section {
-                    HelixSettingsToggle(icon: "thermometer.medium", tint: .mint, title: "Record battery and heat", isOn: $recordUsage)
+                    HelixSettingsToggle(icon: "thermometer.medium", tint: .mint, title: String(localized: "Record battery and heat"), isOn: $recordUsage)
                         .onChange(of: recordUsage) { _, on in HelixUsageStore.enabled = on }
-                    HelixSettingsToggle(icon: "bell.badge.fill", tint: .red, title: "Remind me before Helix expires", isOn: $expiryReminders)
+                    HelixSettingsToggle(icon: "bell.badge.fill", tint: .red, title: String(localized: "Remind me before Helix expires"), isOn: $expiryReminders)
                         .onChange(of: expiryReminders) { _, on in
                             Task { if await !HelixSigning.setReminders(on) { expiryReminders = false } }
                         }
                     if let days = HelixSigning.daysLeft, days <= 2 {
-                        HelixSettingsRow(icon: "arrow.triangle.2.circlepath", tint: .orange, title: "Refresh Helix in SideStore", chevron: false) {
+                        HelixSettingsRow(icon: "arrow.triangle.2.circlepath", tint: .orange, title: String(localized: "Refresh Helix in SideStore"), chevron: false) {
                             HelixFix.openSideStore.perform()
                         }
                     }
-                    HelixSettingsRow(icon: "list.number", tint: .cyan, title: "Setup guide") { sharedModel.panel = .welcome }
+                    HelixSettingsRow(icon: "list.number", tint: .cyan, title: String(localized: "Setup guide")) { sharedModel.panel = .welcome }
                 } header: {
                     HelixSettingsHeaderText("Helix")
                 } footer: {
                     if let days = HelixSigning.daysLeft {
-                        Text(days > 0 ? "This install of Helix expires in \(days) day\(days == 1 ? "" : "s"). Refresh it in SideStore before then." : "This install of Helix has expired. Refresh it in SideStore.")
+                        Text(days == 1 ? String(localized: "This install of Helix expires in 1 day. Refresh it in SideStore before then.") : days > 0 ? String(localized: "This install of Helix expires in \(days) days. Refresh it in SideStore before then.") : String(localized: "This install of Helix has expired. Refresh it in SideStore."))
                     } else {
                         Text("Signing details aren't available for this install.")
                     }
@@ -196,14 +196,14 @@ struct HelixSettingsView: View {
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showAdvanced.toggle() }
                     })
                     if showAdvanced {
-                        HelixSettingsRow(icon: "puzzlepiece.extension.fill", tint: .brown, title: "Tweaks") { sharedModel.panel = .tweaks }
-                        HelixSettingsRow(icon: "folder.fill", tint: .blue, title: "Data and files") { sharedModel.panel = .data }
+                        HelixSettingsRow(icon: "puzzlepiece.extension.fill", tint: .brown, title: String(localized: "Tweaks")) { sharedModel.panel = .tweaks }
+                        HelixSettingsRow(icon: "folder.fill", tint: .blue, title: String(localized: "Data and files")) { sharedModel.panel = .data }
                         HelixSettingsRow(icon: "rectangle.split.2x1.fill", tint: .indigo, title: "lc.appBanner.multitask".loc) { sharedModel.panel = .multitask }
                         HelixSettingsToggle(icon: "arrow.left.arrow.right", tint: .gray, title: "lc.settings.silentSwitchApp".loc, isOn: $silentSwitchApp)
                         HelixSettingsToggle(icon: "safari.fill", tint: .gray, title: "lc.settings.silentOpenWebPage".loc, isOn: $silentOpenWebPage)
                         HelixSettingsToggle(icon: "eye.slash.fill", tint: .gray, title: "lc.settings.strictHiding".loc, isOn: $strictHiding)
                         HelixSettingsToggle(icon: "signature", tint: .gray, title: "lc.settings.dontSign".loc, isOn: $dontSignApp)
-                        HelixSettingsRow(icon: "arrow.counterclockwise", tint: .cyan, title: "Redo first-time setup", chevron: false) {
+                        HelixSettingsRow(icon: "arrow.counterclockwise", tint: .cyan, title: String(localized: "Redo first-time setup"), chevron: false) {
                             // Only the guide and the one-time setup prompts start over: games, data and the
                             // certificate stay.
                             UserDefaults.standard.set(false, forKey: HelixWelcomeView.shownKey)
@@ -212,7 +212,7 @@ struct HelixSettingsView: View {
                         }
                     }
                 } header: {
-                    HelixSettingsHeaderText("More")
+                    HelixSettingsHeaderText(String(localized: "More"))
                 } footer: {
                     if !showAdvanced { Text("Tweaks, files, multitasking, signing, redoing first-time setup and other options.") }
                 }
@@ -255,14 +255,21 @@ struct HelixSettingsView: View {
                         .frame(minHeight: 36)
                     }
                     .helixFocusable("discord", .button { UIApplication.shared.open(HelixLinks.discord) })
-                    HelixSettingsRow(icon: "doc.text.fill", tint: .gray, title: "Open-source licences") { sharedModel.panel = .legal }
+                    HelixSettingsRow(icon: "doc.text.fill", tint: .gray, title: String(localized: "Open-source licences")) { sharedModel.panel = .legal }
                 } header: {
-                    HelixSettingsHeaderText("About")
+                    HelixSettingsHeaderText(String(localized: "About"))
                 } footer: {
-                    Text(LCUtils.getVersionInfo())
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .onTapGesture(count: 5) { sharedModel.developerMode = true }
+                    VStack(spacing: 6) {
+                        // Shown when Helix appears in another language.
+                        if !(Bundle.main.preferredLocalizations.first ?? "en").hasPrefix("en") {
+                            Text("Helix is written in English first, so some translations may not be quite right.")
+                                .multilineTextAlignment(.center)
+                        }
+                        Text(LCUtils.getVersionInfo())
+                            .onTapGesture(count: 5) { sharedModel.developerMode = true }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
                 }
                 .listRowBackground(Helix.panel)
 
@@ -294,7 +301,7 @@ struct HelixSettingsView: View {
                         Button { presentFLEXOverlay() } label: { Text("Show FLEX Overlay") }
                             .disabled(NSClassFromString("FLEXManager") == nil)
                     } header: {
-                        HelixSettingsHeaderText("Developer")
+                        HelixSettingsHeaderText(String(localized: "Developer"))
                     } footer: {
                         Text("lc.settings.injectLCItselfDesc".loc)
                     }
@@ -305,7 +312,7 @@ struct HelixSettingsView: View {
             .navigationBarTitle("lc.tabView.settings".loc)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .background { HelixBackdrop(seed: "Settings") }
+            .background { HelixBackdrop(seed: String(localized: "Settings")) }
             .alert("lc.common.error".loc, isPresented: $errorShow){
             } message: {
                 Text(errorInfo)
@@ -538,14 +545,14 @@ struct HelixSettingsView: View {
                         errorInfo = "lc.settings.importCertFromBuiltinSideStore.certNotFounndErr".loc
                         errorShow = true
                     } else {
-                        errorInfo = "Keychain read error: \(status)"
+                        errorInfo = String(localized: "Keychain read error: \(status)")
                         errorShow = true
                     }
                     return
                 }
                 
                 guard let data = item as? Data else {
-                    errorInfo = "Failed to decode certificate data"
+                    errorInfo = String(localized: "Failed to decode certificate data")
                     errorShow = true
                     return
                 }
@@ -575,7 +582,7 @@ struct HelixSettingsView: View {
         }
         
         if !(await HelixCertificateImport.requestFromStore()) {
-            errorInfo = "Couldn't open \(storeName). Make sure it's installed, then try again."
+            errorInfo = String(localized: "Couldn't open \(storeName). Make sure it's installed, then try again.")
             errorShow = true
         }
     }

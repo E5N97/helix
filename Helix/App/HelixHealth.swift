@@ -39,11 +39,11 @@ enum HelixFix {
 
     var title: String {
         switch self {
-        case .importCertificate: "Import from SideStore"
-        case .setUpJIT: "Set up JIT"
-        case .getStikDebug: "Get StikDebug"
-        case .openSideStore: "Open SideStore"
-        case .openLocalDevVPN: "Open LocalDevVPN"
+        case .importCertificate: String(localized: "Import from SideStore")
+        case .setUpJIT: String(localized: "Set up JIT")
+        case .getStikDebug: String(localized: "Get StikDebug")
+        case .openSideStore: String(localized: "Open SideStore")
+        case .openLocalDevVPN: String(localized: "Open LocalDevVPN")
         }
     }
 
@@ -100,46 +100,46 @@ enum HelixExplain {
     private static func build(_ raw: String) -> HelixIssue {
         let m = raw.lowercased()
         if m.contains("jitless mode is required") || m.contains("certnotimported") || (m.contains("certificate") && m.contains("not")) {
-            return HelixIssue(title: "JIT-less mode isn't set up",
-                              advice: "Helix needs your SideStore certificate to run apps. Open Settings, then Import Certificate from SideStore.",
+            return HelixIssue(title: String(localized: "JIT-less mode isn't set up"),
+                              advice: String(localized: "Helix needs your SideStore certificate to run apps. Open Settings, then Import Certificate from SideStore."),
                               fix: .importCertificate)
         }
         if m.contains("jit was not enabled") {
-            return HelixIssue(title: "This app needs JIT",
+            return HelixIssue(title: String(localized: "This app needs JIT"),
                               advice: HelixDebugger.isReady
-                                ? "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log."
-                                : "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and set up JIT in Settings → JIT.",
+                                ? String(localized: "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log.")
+                                : String(localized: "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and set up JIT in Settings → JIT."),
                               fix: .setUpJIT)
         }
         if m.contains("liveprocess extension not found") || m.contains("keep extensions") {
-            return HelixIssue(title: "Multitask helper missing",
-                              advice: "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions.")
+            return HelixIssue(title: String(localized: "Multitask helper missing"),
+                              advice: String(localized: "Multitask windows need Helix's helper extension, and the install removed it. Reinstall Helix in SideStore and choose to keep app extensions."))
         }
         if m.contains("ran out of memory") {
-            return HelixIssue(title: "iOS closed the app for memory",
-                              advice: "It was using more memory than iOS allows. Close other apps before playing, lower the game's resolution or settings, and use full screen rather than a multitask window.")
+            return HelixIssue(title: String(localized: "iOS closed the app for memory"),
+                              advice: String(localized: "It was using more memory than iOS allows. Close other apps before playing, lower the game's resolution or settings, and use full screen rather than a multitask window."))
         }
         if m.hasPrefix("crashed (") {
-            return HelixIssue(title: "The app crashed",
-                              advice: "It stopped unexpectedly (\(raw.dropFirst(9).prefix { $0 != ")" })). If it happens again, open its card and choose Launch in safe mode: a tweak or setting is often the cause.")
+            return HelixIssue(title: String(localized: "The app crashed"),
+                              advice: String(localized: "It stopped unexpectedly (\(String(raw.dropFirst(9).prefix { $0 != ")" }))). If it happens again, open its card and choose Launch in safe mode: a tweak or setting is often the cause."))
         }
         if m.contains("app bundle not found") || m.contains("lcappinfo.plist") {
-            return HelixIssue(title: "Helix can't find that app's files",
-                              advice: "The app may have been removed or only half installed. If it's still in your Library, uninstall it and install the IPA again. Your data is kept unless you choose to delete it.")
+            return HelixIssue(title: String(localized: "Helix can't find that app's files"),
+                              advice: String(localized: "The app may have been removed or only half installed. If it's still in your Library, uninstall it and install the IPA again. Your data is kept unless you choose to delete it."))
         }
         if m.contains("failed to obtain pid") {
-            return HelixIssue(title: "The multitask window couldn't start",
-                              advice: "The helper didn't answer. Close Helix completely and try again. If it keeps happening, copy diagnostics from Settings, Setup and health.")
+            return HelixIssue(title: String(localized: "The multitask window couldn't start"),
+                              advice: String(localized: "The helper didn't answer. Close Helix completely and try again. If it keeps happening, copy diagnostics from Settings, Setup and health."))
         }
         if m.contains("app group") || m.contains("lcshareddefaults") {
-            return HelixIssue(title: "Shared app group isn't available",
-                              advice: "Helix needs its entitlements to share data with its helper. Install the official Helix IPA with SideStore, not one built without signing.")
+            return HelixIssue(title: String(localized: "Shared app group isn't available"),
+                              advice: String(localized: "Helix needs its entitlements to share data with its helper. Install the official Helix IPA with SideStore, not one built without signing."))
         }
         if m.contains("sign") && (m.contains("fail") || m.contains("error")) {
-            return HelixIssue(title: "Signing the app failed",
-                              advice: "Check your certificate in Settings, Setup and health. You can also try the app's Advanced settings, then Force re-sign.")
+            return HelixIssue(title: String(localized: "Signing the app failed"),
+                              advice: String(localized: "Check your certificate in Settings, Setup and health. You can also try the app's Advanced settings, then Force re-sign."))
         }
-        return HelixIssue(title: "The app couldn't open", advice: raw)
+        return HelixIssue(title: String(localized: "The app couldn't open"), advice: raw)
     }
 }
 
@@ -272,8 +272,8 @@ enum HelixSigning {
 
     /// Where the date came from, for the health detail.
     static var expirySource: String {
-        if let store = storeRecord?.expiry, store >= (bundledExpiry ?? .distantPast) { return "from SideStore" }
-        return "from the install profile"
+        if let store = storeRecord?.expiry, store >= (bundledExpiry ?? .distantPast) { return String(localized: "from SideStore") }
+        return String(localized: "from the install profile")
     }
 
     static var daysLeft: Int? {
@@ -303,8 +303,8 @@ enum HelixSigning {
         center.removePendingNotificationRequests(withIdentifiers: ids)
         guard remindersOn, let expiry else { return }
         let plan: [(String, TimeInterval, String)] = [
-            (ids[0], 86_400, "Helix expires tomorrow. Open SideStore and refresh it so your apps keep opening."),
-            (ids[1], 3 * 3_600, "Helix expires in a few hours. Refresh it in SideStore now."),
+            (ids[0], 86_400, String(localized: "Helix expires tomorrow. Open SideStore and refresh it so your apps keep opening.")),
+            (ids[1], 3 * 3_600, String(localized: "Helix expires in a few hours. Refresh it in SideStore now.")),
         ]
         for (id, lead, text) in plan {
             let fire = expiry.addingTimeInterval(-lead)
@@ -347,11 +347,11 @@ enum HelixDevice {
 
     static var thermal: String {
         switch ProcessInfo.processInfo.thermalState {
-        case .nominal: "Normal"
-        case .fair: "Warm"
-        case .serious: "Hot"
-        case .critical: "Very hot"
-        @unknown default: "Unknown"
+        case .nominal: String(localized: "Normal")
+        case .fair: String(localized: "Warm")
+        case .serious: String(localized: "Hot")
+        case .critical: String(localized: "Very hot")
+        @unknown default: String(localized: "Unknown")
         }
     }
 
@@ -368,8 +368,8 @@ enum HelixDevice {
         let level = UIDevice.current.batteryLevel
         let pct = level < 0 ? "unknown" : "\(Int(level * 100))%"
         switch UIDevice.current.batteryState {
-        case .charging: return "\(pct), charging"
-        case .full: return "\(pct), full"
+        case .charging: return String(localized: "\(pct), charging")
+        case .full: return String(localized: "\(pct), full")
         default: return pct
         }
     }
@@ -392,9 +392,9 @@ enum HelixDevice {
     }
 
     static let memoryEntitlements: [(String, String)] = [
-        ("com.apple.developer.kernel.increased-memory-limit", "Increased memory limit"),
-        ("com.apple.developer.kernel.extended-virtual-addressing", "Extended virtual addressing"),
-        ("com.apple.developer.kernel.increased-debugging-memory-limit", "Increased debugging memory limit"),
+        ("com.apple.developer.kernel.increased-memory-limit", String(localized: "Increased memory limit")),
+        ("com.apple.developer.kernel.extended-virtual-addressing", String(localized: "Extended virtual addressing")),
+        ("com.apple.developer.kernel.increased-debugging-memory-limit", String(localized: "Increased debugging memory limit")),
     ]
 
     static func bytes(_ n: Int64) -> String {
@@ -424,10 +424,10 @@ final class HelixHealth: ObservableObject {
     var summary: String {
         let fails = checks.filter { $0.status == .fail }.count
         let warns = checks.filter { $0.status == .warn }.count
-        if checks.isEmpty { return "Checking…" }
-        if fails > 0 { return fails == 1 ? "1 thing needs fixing" : "\(fails) things need fixing" }
-        if warns > 0 { return warns == 1 ? "1 thing to look at" : "\(warns) things to look at" }
-        return "All good"
+        if checks.isEmpty { return String(localized: "Checking…") }
+        if fails > 0 { return fails == 1 ? String(localized: "1 thing needs fixing") : String(localized: "\(fails) things need fixing") }
+        if warns > 0 { return warns == 1 ? String(localized: "1 thing to look at") : String(localized: "\(warns) things to look at") }
+        return String(localized: "All good")
     }
 
     /// If the certificate went into a private store (the shared group wasn't available when it was imported),
@@ -443,7 +443,7 @@ final class HelixHealth: ObservableObject {
                 group.set(data, forKey: "LCCertificateData")
                 group.set(password, forKey: "LCCertificatePassword")
                 group.set(src.object(forKey: "LCCertificateUpdateDate") ?? Date(), forKey: "LCCertificateUpdateDate")
-                migrationNote = "Moved your certificate to the shared location, so you don't need to import it again."
+                migrationNote = String(localized: "Moved your certificate to the shared location, so you don't need to import it again.")
                 return true
             }
         }
@@ -472,10 +472,10 @@ final class HelixHealth: ObservableObject {
 
         // 1. Shared app group
         let groupOK = LCSharedUtils.appGroupPath() != nil
-        list.append(HelixCheck(id: "group", title: "Shared app group",
+        list.append(HelixCheck(id: "group", title: String(localized: "Shared app group"),
                                status: groupOK ? .ok : .fail,
-                               detail: groupOK ? "Helix and its multitask helper can share data."
-                                               : "Not available. This Helix was installed without its entitlements, so the certificate and multitasking can't work. Install the official Helix IPA with SideStore.",
+                               detail: groupOK ? String(localized: "Helix and its multitask helper can share data.")
+                                               : String(localized: "Not available. This Helix was installed without its entitlements, so the certificate and multitasking can't work. Install the official Helix IPA with SideStore."),
                                fix: nil))
 
         // 2. Certificate
@@ -484,61 +484,61 @@ final class HelixHealth: ObservableObject {
         let certificate = certificateFacts()
         certificateNote = certificate.note
         if !hasData || !hasPassword {
-            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
-                                   detail: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back.",
+            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
+                                   detail: String(localized: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back."),
                                    fix: .importCertificate))
         } else if !certificate.signerLoaded {
-            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
-                                   detail: "Imported, but Helix couldn't load its signing component, so it can't use or check the certificate. Reinstall Helix from SideStore (keeping app extensions), then import the certificate again.",
+            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
+                                   detail: String(localized: "Imported, but Helix couldn't load its signing component, so it can't use or check the certificate. Reinstall Helix from SideStore (keeping app extensions), then import the certificate again."),
                                    fix: nil))
         } else if !certificate.opens {
-            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
-                                   detail: "Imported, but its password doesn't open it, so Helix can't sign apps with it. Import it again from SideStore. If your SideStore can save its certificate as a file, import that file instead (Settings → More → Import Certificate).",
+            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
+                                   detail: String(localized: "Imported, but its password doesn't open it, so Helix can't sign apps with it. Import it again from SideStore. If your SideStore can save its certificate as a file, import that file instead (Settings → More → Import Certificate)."),
                                    fix: .importCertificate))
         } else if certificate.matchesSigning == false {
             let store = LCUtils.store() == .AltStore ? "AltStore" : "SideStore"
-            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
                                    detail: certificate.sameTeamAsHelix == false
-                                       ? "Imported, but it's from a different Apple ID or \(store) than the one that installed Helix, so apps may not open. Import it from the \(store) that refreshes Helix."
-                                       : "Out of date. \(store) has made a newer certificate since you imported this one (Apple revokes the old one when that happens). Import it again to get the current one.",
+                                       ? String(localized: "Imported, but it's from a different Apple ID or \(store) than the one that installed Helix, so apps may not open. Import it from the \(store) that refreshes Helix.")
+                                       : String(localized: "Out of date. \(store) has made a newer certificate since you imported this one (Apple revokes the old one when that happens). Import it again to get the current one."),
                                    fix: .importCertificate))
         } else if let state = await certificateState() {
             let until = state.expiry.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
             let otherSideStore = certificate.sameTeamAsHelix == false
-                ? " It also isn't from the SideStore that installed Helix: import it from that SideStore instead." : ""
+                ? String(localized: " It also isn't from the SideStore that installed Helix: import it from that SideStore instead.") : ""
             if state.status == 1 || (state.expiry.map { $0 < Date() } ?? false) {
-                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .fail,
+                list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
                                        detail: (state.expiry.map { $0 < Date() } ?? false)
-                                           ? "Imported, but it expired on \(until ?? "an earlier date"). Refresh SideStore, then import it again.\(otherSideStore)"
-                                           : "Imported, but Apple has revoked it. This happens when another SideStore (or a sideloading tool) using the same Apple ID makes a new certificate. Import the current one from SideStore.\(otherSideStore)",
+                                           ? String(localized: "Imported, but it expired on \(until ?? "an earlier date"). Refresh SideStore, then import it again.\(otherSideStore)")
+                                           : String(localized: "Imported, but Apple has revoked it. This happens when another SideStore (or a sideloading tool) using the same Apple ID makes a new certificate. Import the current one from SideStore.\(otherSideStore)"),
                                        fix: .importCertificate))
             } else if state.status != 0 {
-                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
-                                       detail: "Imported, but Helix couldn't check it with Apple (\(state.error ?? "no answer")). It may still work. Check your connection and tap Check again.\(otherSideStore)",
+                list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .warn,
+                                       detail: String(localized: "Imported, but Helix couldn't check it with Apple (\(state.error ?? "no answer")). It may still work. Check your connection and tap Check again.\(otherSideStore)"),
                                        fix: nil))
             } else if certificate.sameTeamAsHelix == false {
-                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
-                                       detail: "Valid\(until.map { " until \($0)" } ?? ""), but it's from a different Apple ID or SideStore than the one that installed Helix. If apps won't open, import the certificate from the SideStore that installed Helix.",
+                list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .warn,
+                                       detail: String(localized: "Valid\(until.map { " until \($0)" } ?? ""), but it's from a different Apple ID or SideStore than the one that installed Helix. If apps won't open, import the certificate from the SideStore that installed Helix."),
                                        fix: .importCertificate))
             } else if let expiry = state.expiry, expiry.timeIntervalSinceNow < 14 * 86_400 {
-                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
-                                       detail: "Valid until \(until ?? "soon"). Refresh it in SideStore and import it again before then.",
+                list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .warn,
+                                       detail: String(localized: "Valid until \(until ?? "soon"). Refresh it in SideStore and import it again before then."),
                                        fix: .importCertificate))
             } else {
-                list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .ok,
-                                       detail: until.map { "Valid until \($0)." } ?? "Valid.", fix: nil))
+                list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .ok,
+                                       detail: until.map { String(localized: "Valid until \($0).") } ?? String(localized: "Valid."), fix: nil))
             }
         } else {
-            list.append(HelixCheck(id: "cert", title: "SideStore certificate", status: .warn,
-                                   detail: "Imported, but checking it took too long. Try again.", fix: nil))
+            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .warn,
+                                   detail: String(localized: "Imported, but checking it took too long. Try again."), fix: nil))
         }
 
         // 3. Multitask helper
         let helper: String? = LCUtils.liveProcessBundleIdentifier()
-        list.append(HelixCheck(id: "helper", title: "Multitask helper",
+        list.append(HelixCheck(id: "helper", title: String(localized: "Multitask helper"),
                                status: helper != nil ? .ok : .warn,
-                               detail: helper != nil ? "Installed. Apps can open in multitask windows."
-                                                     : "Missing, so multitask windows won't open. SideStore removes extensions unless you choose to keep them: reinstall Helix and keep app extensions.",
+                               detail: helper != nil ? String(localized: "Installed. Apps can open in multitask windows.")
+                                                     : String(localized: "Missing, so multitask windows won't open. SideStore removes extensions unless you choose to keep them: reinstall Helix and keep app extensions."),
                                fix: nil))
 
         // 4. JIT provider
@@ -546,18 +546,18 @@ final class HelixHealth: ObservableObject {
         if HelixDebugger.isReady {
             let vpn = (await HelixVPN.isReachable()).helixRecordVPN()
             list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
-                                   detail: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. "
-                                       + (vpn ? "LocalDevVPN is connected right now." : "LocalDevVPN is off right now; turn it on before playing games that use JIT."),
+                                   detail: String(localized: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. ")
+                                       + (vpn ? String(localized: "LocalDevVPN is connected right now.") : String(localized: "LocalDevVPN is off right now; turn it on before playing games that use JIT.")),
                                    fix: vpn ? nil : .openLocalDevVPN))
         } else if !stik {
             list.append(HelixCheck(id: "jit", title: "JIT", status: .warn,
-                                   detail: "Not set up. You only need it for apps that use JIT, such as emulators. Import a pairing file or pair this device in Settings → JIT.",
+                                   detail: String(localized: "Not set up. You only need it for apps that use JIT, such as emulators. Import a pairing file or pair this device in Settings → JIT."),
                                    fix: .setUpJIT))
         } else {
-        list.append(HelixCheck(id: "jit", title: "StikDebug (for JIT)",
+        list.append(HelixCheck(id: "jit", title: String(localized: "StikDebug (for JIT)"),
                                status: stik ? .ok : .warn,
-                               detail: stik ? "Found. Apps with Launch with JIT use it. Set up built-in JIT in Settings → JIT to do without it."
-                                            : "Not found. You only need it for apps that use JIT, such as emulators.",
+                               detail: stik ? String(localized: "Found. Apps with Launch with JIT use it. Set up built-in JIT in Settings → JIT to do without it.")
+                                            : String(localized: "Not found. You only need it for apps that use JIT, such as emulators."),
                                fix: stik ? nil : .getStikDebug))
         }
 
@@ -565,14 +565,14 @@ final class HelixHealth: ObservableObject {
         if let days = HelixSigning.daysLeft, let expiry = HelixSigning.expiry {
             let date = DateFormatter.localizedString(from: expiry, dateStyle: .medium, timeStyle: .short)
             if days <= 0 {
-                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .fail,
-                                       detail: "Expired on \(date). Open SideStore (with its VPN on) and refresh Helix.", fix: .openSideStore))
+                list.append(HelixCheck(id: "sign", title: String(localized: "Helix signing"), status: .fail,
+                                       detail: String(localized: "Expired on \(date). Open SideStore (with its VPN on) and refresh Helix."), fix: .openSideStore))
             } else if days <= 2 {
-                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .warn,
-                                       detail: "Expires \(days == 1 ? "within a day" : "in \(days) days") (\(date)). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.", fix: .openSideStore))
+                list.append(HelixCheck(id: "sign", title: String(localized: "Helix signing"), status: .warn,
+                                       detail: days == 1 ? String(localized: "Expires within a day (\(date)). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer.") : String(localized: "Expires in \(days) days (\(date)). Refreshing needs SideStore to be reachable: turn on its VPN or use the same Wi-Fi as your computer."), fix: .openSideStore))
             } else {
-                list.append(HelixCheck(id: "sign", title: "Helix signing", status: .ok,
-                                       detail: "Expires in \(days) days (\(date)), \(HelixSigning.expirySource).", fix: nil))
+                list.append(HelixCheck(id: "sign", title: String(localized: "Helix signing"), status: .ok,
+                                       detail: String(localized: "Expires in \(days) days (\(date)), \(HelixSigning.expirySource)."), fix: nil))
             }
             Task { await HelixSigning.rescheduleIfMoved() }
         }
@@ -597,7 +597,7 @@ final class HelixHealth: ObservableObject {
         let same: Bool? = (certTeam == nil || ownTeam == nil) ? nil : (certTeam == ownTeam)
         let (matches, unknownBecause) = HelixCertificateMatch.check(p12: data, password: password)
         let note = [
-            "\(data.count) bytes",
+            String(localized: "\(data.count) bytes"),
             password.isEmpty ? "empty password" : "password set",
             !signerLoaded ? "signing code did NOT load" : certTeam == nil ? "password does NOT open it" : "opens with its password",
             same == nil ? "team match unknown" : (same! ? "same team as Helix" : "DIFFERENT team from Helix"),
@@ -644,7 +644,7 @@ final class HelixHealth: ObservableObject {
     /// Diagnostics plus the full launch log, as a file to attach to a GitHub issue.
     func reportFile() async -> URL? {
         var text = await diagnostics()
-        text += "\n\nLaunch log (last 30)\n"
+        text += String(localized: "\n\nLaunch log (last 30)\n")
         for e in HelixLaunchLog.shared.entries.prefix(30) {
             let when = DateFormatter.localizedString(from: e.date, dateStyle: .short, timeStyle: .medium)
             text += "\(when) · \(e.appName) · \(e.mode)\(e.jit ? " · JIT" : "") · \(e.ok ? "started" : "FAILED")\(e.message.map { "\n    " + $0 } ?? "")\n"
@@ -663,26 +663,26 @@ final class HelixHealth: ObservableObject {
         let build = info["CFBundleVersion"] as? String ?? "?"
         let source = info["LCVersionInfo"] as? String ?? ""
         var lines: [String] = []
-        lines.append("Helix \(version) (\(build)) \(source)")
+        lines.append(String(localized: "Helix \(version) (\(build)) \(source)"))
         lines.append("iOS \(UIDevice.current.systemVersion) · \(HelixDevice.model) · \(HelixDevice.bytes(HelixDevice.ramBytes)) RAM")
-        if let ms = HelixStartup.lastMs { lines.append("Startup to Library: \(ms) ms") }
-        lines.append("Memory available to Helix now: \(HelixDevice.bytes(HelixDevice.availableBytes)) · thermal: \(HelixDevice.thermal) · low power: \(HelixDevice.lowPower ? "on" : "off")")
+        if let ms = HelixStartup.lastMs { lines.append(String(localized: "Startup to Library: \(ms) ms")) }
+        lines.append(String(localized: "Memory available to Helix now: \(HelixDevice.bytes(HelixDevice.availableBytes)) · thermal: \(HelixDevice.thermal) · low power: \(HelixDevice.lowPower ? "on" : "off")"))
         lines.append("")
-        lines.append("Setup")
+        lines.append(String(localized: "Setup"))
         for c in checks {
             let mark = c.status == .ok ? "OK  " : (c.status == .warn ? "WARN" : "FAIL")
             lines.append("  [\(mark)] \(c.title): \(c.detail)")
         }
         lines.append("")
-        lines.append("Certificate: \(certificateNote.isEmpty ? "not checked" : certificateNote)")
+        lines.append(String(localized: "Certificate: \(certificateNote.isEmpty ? "not checked" : certificateNote)"))
         lines.append("")
-        lines.append("Entitlements")
+        lines.append(String(localized: "Entitlements"))
         let keys = ["com.apple.security.application-groups", "get-task-allow"] + HelixDevice.memoryEntitlements.map(\.0)
         for key in keys {
             lines.append("  \(key.replacingOccurrences(of: "com.apple.developer.", with: "").replacingOccurrences(of: "com.apple.security.", with: "")): \(HelixDevice.hasEntitlement(key) ? "present" : "not present")")
         }
         lines.append("")
-        lines.append("Recent launches")
+        lines.append(String(localized: "Recent launches"))
         for e in HelixLaunchLog.shared.entries.prefix(8) {
             let when = DateFormatter.localizedString(from: e.date, dateStyle: .short, timeStyle: .short)
             lines.append("  \(when) · \(e.appName) · \(e.mode)\(e.jit ? " · JIT" : "") · \(e.ok ? "started" : "FAILED")\(e.message.map { ": " + $0 } ?? "")")

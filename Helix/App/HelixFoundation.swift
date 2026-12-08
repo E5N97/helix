@@ -49,8 +49,8 @@ enum HelixResign {
         }
         if failed.isEmpty { UserDefaults.standard.set(fp, forKey: fingerprintKey) }
         if resigned > 0 || !failed.isEmpty {
-            var note = resigned > 0 ? "Re-signed \(resigned) app\(resigned == 1 ? "" : "s") for your refreshed certificate, so they open straight away." : ""
-            if !failed.isEmpty { note += (note.isEmpty ? "" : " ") + "Couldn't re-sign \(failed.joined(separator: ", ")). Helix will try again next time." }
+            var note = resigned > 0 ? (resigned == 1 ? String(localized: "Re-signed 1 app for your refreshed certificate, so it opens straight away.") : String(localized: "Re-signed \(resigned) apps for your refreshed certificate, so they open straight away.")) : ""
+            if !failed.isEmpty { note += (note.isEmpty ? "" : " ") + String(localized: "Couldn't re-sign \(failed.joined(separator: ", ")). Helix will try again next time.") }
             HelixHealth.shared.migrationNote = note
         }
     }
@@ -93,7 +93,7 @@ enum HelixSnapshots {
     enum Failure: LocalizedError {
         case safetyCopy
         var errorDescription: String? {
-            "Couldn't make a safety copy of the current data first, so nothing was restored. Free up some space and try again."
+            String(localized: "Couldn't make a safety copy of the current data first, so nothing was restored. Free up some space and try again.")
         }
     }
 
@@ -229,10 +229,10 @@ struct HelixSaveHistoryView: View {
                     .padding(14).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
 
-                Helix.caption("Move saves to or from another place").padding(.top, 10)
+                Helix.caption(String(localized: "Move saves to or from another place")).padding(.top, 10)
                 HStack(spacing: 10) {
-                    pill("square.and.arrow.up", "Export a copy") { export() }
-                    pill("square.and.arrow.down", "Import from Files") { importing = true }
+                    pill("square.and.arrow.up", String(localized: "Export a copy")) { export() }
+                    pill("square.and.arrow.down", String(localized: "Import from Files")) { importing = true }
                 }
                 Text("Export makes a zip you can keep in Files or send to another device. Import replaces the current saves with one of those zips.")
                     .font(.caption2).foregroundStyle(.white.opacity(0.45))
@@ -272,9 +272,9 @@ struct HelixSaveHistoryView: View {
             for s in HelixSnapshots.list(c) {
                 let label: String
                 switch s.kind {
-                case .play: label = "Before playing"
-                case .update: label = "Before an update"
-                case .restore: label = "Taken before a restore"
+                case .play: label = String(localized: "Before playing")
+                case .update: label = String(localized: "Before an update")
+                case .restore: label = String(localized: "Taken before a restore")
                 }
                 list.append(HelixHistoryEntry(id: s.url, date: s.date, label: label, snapshot: s))
             }
@@ -283,7 +283,7 @@ struct HelixSaveHistoryView: View {
         let legacy = HelixBackup.backupsFolder(for: app.name)
         for f in (try? FileManager.default.contentsOfDirectory(at: legacy, includingPropertiesForKeys: [.creationDateKey])) ?? [] where f.pathExtension == "zip" {
             let date = (try? f.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            list.append(HelixHistoryEntry(id: f, date: date, label: "Older backup", snapshot: nil))
+            list.append(HelixHistoryEntry(id: f, date: date, label: String(localized: "Older backup"), snapshot: nil))
         }
         entries = list.sorted { $0.date > $1.date }
     }
@@ -293,7 +293,7 @@ struct HelixSaveHistoryView: View {
         do {
             if let s = e.snapshot { try HelixSnapshots.restore(s, into: c) }
             else { try HelixBackup.restore(zip: e.id, into: c) }
-            notice = "Restored. The saves you had a moment ago were kept as a copy."
+            notice = String(localized: "Restored. The saves you had a moment ago were kept as a copy.")
         } catch { notice = error.localizedDescription }
         reload()
     }
@@ -301,7 +301,7 @@ struct HelixSaveHistoryView: View {
     private func importZip(_ url: URL) {
         pendingImport = nil
         guard let c = app.selectedContainer else { notice = HelixBackup.Failure.noContainer.errorDescription; return }
-        do { try HelixBackup.restore(zip: url, into: c); notice = "Imported. The data you had a moment ago was kept as a copy." } catch { notice = error.localizedDescription }
+        do { try HelixBackup.restore(zip: url, into: c); notice = String(localized: "Imported. The data you had a moment ago was kept as a copy.") } catch { notice = error.localizedDescription }
         reload()
     }
 
@@ -356,7 +356,7 @@ struct HelixSaveHistorySettingsView: View {
                     .font(.caption).foregroundStyle(.white.opacity(0.5))
 
                 if !rows.isEmpty {
-                    Helix.caption("Apps").padding(.top, 8)
+                    Helix.caption(String(localized: "Apps")).padding(.top, 8)
                     VStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.0.id) { i, row in
                             if i > 0 { Divider().overlay(.white.opacity(0.08)) }
