@@ -1,3 +1,28 @@
+## Helix 2.0.20
+
+Helix in your language.
+
+### Added
+
+- **Helix speaks 10 more languages:** Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French,
+  German, Italian, Portuguese (Brazil) and Russian. Helix follows your iPhone or iPad's language. To use a different
+  one just for Helix, go to iOS **Settings → Apps → Helix → Language**.
+- Helix is designed in English first, so some translations may be slightly off. A note at the bottom of Helix's
+  Settings says so. Tell us on Discord if something reads wrong.
+
+### Not translated yet
+
+- The Home Screen widget and the in-game Helix bar are still in English.
+- Diagnostic reports stay in English, so they can be read when you share them for help.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
+
 ## Helix 2.0.19
 
 The Helix bar: quick controls inside every game.
