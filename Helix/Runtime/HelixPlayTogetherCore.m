@@ -25,6 +25,8 @@
 #import "../../LiveContainer/LCSharedUtils.h"
 #include <fcntl.h>
 #include <unistd.h>
+#include <errno.h>
+#include <signal.h>
 #import <Network/Network.h>
 #import <UIKit/UIKit.h>
 #include <ifaddrs.h>
@@ -116,7 +118,9 @@ static void HPTNoteGamePort(uint16_t port) {
 static uint16_t HPTGamePort(void) {
     NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:HPTGamePortPath()];
     pid_t pid = [d[@"pid"] intValue];
-    if (pid <= 0 || pid == getpid() || kill(pid, 0) != 0) return 0;
+    // kill(pid, 0) only says whether it's running: EPERM (the sandbox won't let Helix signal the game's
+    // helper process) still means it is; ESRCH means it's gone.
+    if (pid <= 0 || pid == getpid() || (kill(pid, 0) != 0 && errno == ESRCH)) return 0;
     return (uint16_t)[d[@"port"] intValue];
 }
 
@@ -582,7 +586,10 @@ static nw_parameters_t HPTUDPParameters(void) {
             self->_listenerRetries = 0;
             HelixPlayTogetherLog(@"Listening on port %u", self->_tcpPort);
             // A game beside Helix (the usual port was taken): let Helix send Tailscale friends here.
-            if (self->_game.length && self->_tcpPort != HelixPlayPort) HPTNoteGamePort(self->_tcpPort);
+            if (self->_game.length && self->_tcpPort != HelixPlayPort) {
+                HPTNoteGamePort(self->_tcpPort);
+                HelixPlayTogetherLog(@"Helix will send Tailscale friends to this game (port %u)", self->_tcpPort);
+            }
             if (!self->_udpListener) [self startUDPListener:YES];
             [self publish];
         } else if (state == nw_listener_state_failed) {
@@ -1096,8 +1103,8 @@ static BOOL HPTLooksTailscale(NSString *address) {
     link.version = HPTString(m[@"v"]) ?: @"?";
     NSString *want = HPTString(m[@"want"]);
     // Helix in its menus, with a game open beside it on another port: send them to the game.
-    BOOL helixFree = _role == HPTRoleNone || (_role == HPTRoleHost && _memberList.count <= 1);
-    uint16_t gamePort = (_tcpPort == HelixPlayPort && !_game.length && helixFree) ? HPTGamePort() : 0;
+    // (Even if Helix is hosting too: the game open beside it is what they want to join.)
+    uint16_t gamePort = (_tcpPort == HelixPlayPort && !_game.length) ? HPTGamePort() : 0;
     if (gamePort) {
         if (![want isEqualToString:@"presence"]) HelixPlayTogetherLog(@"%@ asked to join: sending them to the game (port %u)", link.name, gamePort);
         [self send:link message:@{@"t": @"moved", @"port": @(gamePort)} then:^{ [self close:link]; }];
