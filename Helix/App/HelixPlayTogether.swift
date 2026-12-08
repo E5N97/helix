@@ -49,11 +49,26 @@ final class HelixPlay {
     private(set) var controlPing: Int?
     private(set) var dataPing: Int?
     private(set) var sessionGame: String?
+    /// A join that can't work because the two Helix builds differ: shown as a pop-up.
+    var versionMismatch: [String: String]?
 
     private init() {
         NotificationCenter.default.addObserver(forName: .HelixPlayTogetherChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { HelixPlay.shared.sync() }
         }
+        NotificationCenter.default.addObserver(forName: .HelixPlayTogetherVersionMismatch, object: nil, queue: .main) { note in
+            let info = note.object as? [String: String]
+            MainActor.assumeIsolated { HelixPlay.shared.versionMismatch = info }
+        }
+    }
+
+    /// Join, or explain why not when the host is on a different Helix build.
+    func joinOrExplain(_ peer: HelixPlayPeer, join: (HelixPlayPeer) -> Void) {
+        if peer.compatible { join(peer); return }
+        versionMismatch = ["name": peer.name, "theirs": peer.helixVersion, "mine": HelixPlayTogether.helixVersion, "role": "guest"]
+        // Still knock, so the host sees who couldn't join and why. Only hosts that check builds too (they show
+        // "(build …)"): older ones only compared the protocol and would let this through.
+        if peer.helixVersion.contains("(build") { core.join(peer) }
     }
 
     static var enabled: Bool { HelixPlayTogether.enabled }
@@ -154,7 +169,7 @@ final class HelixPlay {
 
     /// One line about a peer, for lists.
     static func line(for peer: HelixPlayPeer) -> String {
-        if !peer.compatible { return "Has Helix \(peer.helixVersion): you both need the same version" }
+        if !peer.compatible { return "On Helix \(peer.helixVersion) · you're on \(HelixPlayTogether.helixVersion)" }
         if peer.hosting {
             return "Hosting \(peer.game ?? "a session") · \(peer.joined) of \(max(2, peer.players))"
         }
@@ -405,8 +420,8 @@ struct HelixPlayPeerRow: View {
                 Text(HelixPlay.line(for: peer)).font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
             }
             Spacer()
-            if peer.hosting && peer.compatible {
-                Button("Join") { if let onJoin { onJoin(peer) } else { play.core.join(peer) } }
+            if peer.hosting {
+                Button("Join") { play.joinOrExplain(peer) { if let onJoin { onJoin($0) } else { play.core.join($0) } } }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Helix.cream).buttonStyle(.borderless)
             }
         }
@@ -442,8 +457,8 @@ struct HelixPlayShelf: View {
                     } else {
                         ForEach(play.everyone.prefix(4), id: \.peerID) { peer in
                             row(icon: peer.viaTailscale ? "network" : "wifi", title: peer.game.map { "\(peer.name) is playing \($0)" } ?? "\(peer.name) is in Helix",
-                                detail: peer.compatible ? (peer.hosting ? "Hosting · \(peer.joined) of \(max(2, peer.players))" : nil) : "Has Helix \(peer.helixVersion)",
-                                button: peer.hosting && peer.compatible ? "Join" : nil) { onJoin(peer) }
+                                detail: peer.compatible ? (peer.hosting ? "Hosting · \(peer.joined) of \(max(2, peer.players))" : nil) : HelixPlay.line(for: peer),
+                                button: peer.hosting ? "Join" : nil) { play.joinOrExplain(peer, join: onJoin) }
                         }
                     }
                 }
@@ -494,6 +509,24 @@ struct HelixPlayRequestAlert: ViewModifier {
     }
 }
 
+/// A join that can't work because the two Helix builds differ (either side).
+struct HelixPlayVersionAlert: ViewModifier {
+    @State private var play = HelixPlay.shared
+
+    func body(content: Content) -> some View {
+        let info = play.versionMismatch
+        let name = info?["name"] ?? "The other player"
+        content.alert(info?["role"] == "host" ? "\(name) couldn't join" : "Different Helix versions", isPresented: Binding(
+            get: { info != nil },
+            set: { if !$0 { play.versionMismatch = nil } }
+        )) {
+            Button("OK", role: .cancel) { play.versionMismatch = nil }
+        } message: {
+            Text(HelixPlayVersionMessage(name, info?["theirs"] ?? "", info?["mine"] ?? HelixPlayTogether.helixVersion))
+        }
+    }
+}
+
 /// The Play Together log as a text file, written when it's shared.
 struct HelixPlayLogFile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
@@ -530,8 +563,8 @@ struct HelixPlayPill: View {
                             .font(.caption).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                     }
                 }
-                if !play.inSession, let peer = peers.first, peer.hosting, peer.compatible {
-                    Button("Join") { onJoin(peer) }
+                if !play.inSession, let peer = peers.first, peer.hosting {
+                    Button("Join") { play.joinOrExplain(peer, join: onJoin) }
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Helix.ink)
                         .padding(.horizontal, 14).frame(height: 30).background(Helix.cream, in: Capsule())
                         .buttonStyle(HelixPressStyle())

@@ -114,6 +114,7 @@ struct HelixRootView: View {
             }
         }
         .modifier(HelixPlayRequestAlert())
+        .modifier(HelixPlayVersionAlert())
         .task { HelixPlay.shared.activate() }
         .overlay { HelixJITCard() }
         .overlay { HelixBuiltInJITCard() }

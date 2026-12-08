@@ -23,6 +23,11 @@ extern NSNotificationName const HelixPlayTogetherMessage;
 extern NSNotificationName const HelixPlayTogetherFollow;
 /// Host: a player left or dropped (object: {name, why, player}). Posted on the main queue.
 extern NSNotificationName const HelixPlayTogetherPlayerLeft;
+/// Host or guest: a join failed because the two Helix builds differ (object: {name, theirs, mine, role: host|guest}).
+/// Posted on the main queue; show HelixPlayVersionMessage() in a pop-up.
+extern NSNotificationName const HelixPlayTogetherVersionMismatch;
+/// "Sam is on Helix 2.0.19 (build 1117) and you're on Helix 2.0.20 (build 1101). …"
+extern NSString *HelixPlayVersionMessage(NSString *name, NSString *theirs, NSString *mine);
 
 extern NSString *const HelixPlayEnabledKey;     // helix.playTogether.enabled
 extern NSString *const HelixPlayNameKey;        // helix.playTogether.name
@@ -75,7 +80,7 @@ typedef NS_ENUM(NSInteger, HelixPlayState) {
 
 /// Switched on in Settings.
 @property (class, readonly) BOOL enabled;
-/// This Helix's version and the name others see.
+/// This Helix's version and build ("2.0.20 (build 1101)"): both must match to play together. And the name others see.
 @property (class, readonly) NSString *helixVersion;
 @property (class, readonly) NSString *displayName;
 

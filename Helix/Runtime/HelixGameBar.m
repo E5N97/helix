@@ -30,6 +30,7 @@ extern bool isLiveProcess;
 
 /// In its own iPadOS window (not a Helix window): set as the game starts, from what Helix launched it as.
 static BOOL helixBarInIPadWindow;
+static void helixBarShowVersionMismatch(NSDictionary *info);
 
 static id HelixBarPref(NSString *key) {
     return [lcUserDefaults objectForKey:key] ?: [lcSharedDefaults objectForKey:key];
@@ -768,7 +769,7 @@ static HelixBarJoinField *helixBarJoinDelegate;
 static NSString *helixBarJoinText;
 
 static NSString *helixPeerLine(HelixPlayPeer *peer) {
-    if (!peer.compatible) return [NSString stringWithFormat:@"Has Helix %@: update to play together", peer.helixVersion];
+    if (!peer.compatible) return [NSString stringWithFormat:@"On Helix %@ · you're on %@", peer.helixVersion, HelixPlayTogether.helixVersion];
     if (peer.hosting) return [NSString stringWithFormat:@"Hosting %@ · %ld of %ld", peer.game ?: @"a session", (long)peer.joined, (long)MAX(2, peer.players)];
     return peer.game ? [NSString stringWithFormat:@"Playing %@", peer.game] : @"In Helix";
 }
@@ -853,9 +854,17 @@ static void helixBarShowPlaySheet(BOOL animated) {
             NSMutableArray *rows = [NSMutableArray arrayWithObject:helixSheetHeading(heading)];
             for (HelixPlayPeer *peer in [peers subarrayWithRange:NSMakeRange(0, MIN(peers.count, 5))]) {
                 UIView *join = nil;
-                BOOL canJoin = peer.hosting && peer.compatible;
+                // A host on a different build still gets a Join button: it explains why they can't, rather than hiding it.
+                BOOL canJoin = peer.hosting;
                 [rows addObject:helixSheetRow(peer.name, helixPeerLine(peer), canJoin ? @"Join" : nil, canJoin ? &join : NULL)];
-                if (join) tap(join, ^{ [HelixPlayTogether.shared joinPeer:peer]; });
+                if (join) tap(join, ^{
+                    if (peer.compatible) [HelixPlayTogether.shared joinPeer:peer];
+                    else {
+                        helixBarShowVersionMismatch(@{@"name": peer.name, @"theirs": peer.helixVersion, @"mine": HelixPlayTogether.helixVersion, @"role": @"guest"});
+                        // Still knock, so the host sees it too (only hosts that check builds; older ones would let it through).
+                        if ([peer.helixVersion containsString:@"(build"]) [HelixPlayTogether.shared joinPeer:peer];
+                    }
+                });
             }
             if (peers.count == 0) [rows addObject:helixSheetLabel(@"No one yet. Others need Play Together on in Helix.", 12, UIFontWeightRegular, 0.5)];
             return rows;
@@ -928,6 +937,27 @@ static void helixBarShowPlayerLeft(NSDictionary *left) {
     [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeWarning];
 }
 
+/// Host or guest: the two Helix builds differ, so joining can't work. Shown over whatever's up.
+static void helixBarShowVersionMismatch(NSDictionary *info) {
+    if (!helixBarRoot.window) return;
+    if (helixSheet) {
+        [helixSheet removeFromSuperview];
+        helixSheet = nil;
+        helixSheetIsPlay = NO;
+        [helixSheetTargets removeAllObjects];
+    }
+    BOOL host = [info[@"role"] isEqualToString:@"host"];
+    NSString *name = info[@"name"] ?: @"The other player";
+    UILabel *title = helixSheetLabel(host ? [NSString stringWithFormat:@"%@ couldn't join", name] : @"Different Helix versions", 18, UIFontWeightBold, 1);
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel *detail = helixSheetLabel(HelixPlayVersionMessage(name, info[@"theirs"], info[@"mine"] ?: HelixPlayTogether.helixVersion), 13, UIFontWeightRegular, 0.7);
+    detail.textAlignment = NSTextAlignmentCenter;
+    UIView *ok = helixSheetButton(@"OK", YES);
+    helixBarPresentCard(@[title, detail, ok], YES);
+    helixBarAddTarget(helixSheetTargets, ok, ^{ helixBarCloseSheet(); });
+    [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeError];
+}
+
 /// Host: someone wants to join. Shown over whatever's up.
 static void helixBarShowRequest(HelixPlayRequest *request) {
     if (!helixBarRoot.window) return;
@@ -961,6 +991,10 @@ static void helixBarWatchPlayTogether(void) {
     [center addObserverForName:HelixPlayTogetherPlayerLeft object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixBarExpanded) helixBarSetExpanded(YES);
         helixBarShowPlayerLeft(n.object);
+    }];
+    [center addObserverForName:HelixPlayTogetherVersionMismatch object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        if (!helixBarExpanded) helixBarSetExpanded(YES);
+        helixBarShowVersionMismatch(n.object);
     }];
     [center addObserverForName:HelixPlayTogetherMessage object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixSheetIsPlay) helixBarToastShow(n.object);

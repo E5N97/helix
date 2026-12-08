@@ -42,6 +42,11 @@ NSNotificationName const HelixPlayTogetherRequest = @"HelixPlayTogetherRequest";
 NSNotificationName const HelixPlayTogetherMessage = @"HelixPlayTogetherMessage";
 NSNotificationName const HelixPlayTogetherFollow = @"HelixPlayTogetherFollow";
 NSNotificationName const HelixPlayTogetherPlayerLeft = @"HelixPlayTogetherPlayerLeft";
+NSNotificationName const HelixPlayTogetherVersionMismatch = @"HelixPlayTogetherVersionMismatch";
+
+NSString *HelixPlayVersionMessage(NSString *name, NSString *theirs, NSString *mine) {
+    return [NSString stringWithFormat:@"%@ is on Helix %@ and you're on Helix %@. Please make sure you're both on the same version and build to play together.", name.length ? name : @"The other player", theirs.length ? theirs : @"an older version", mine];
+}
 static NSString *const HPTLastHostKey = @"helix.ptLastHost";   // device ID of the last host joined (not mirrored)
 NSString *const HelixPlayEnabledKey = @"helix.playTogether.enabled";
 NSString *const HelixPlayNameKey = @"helix.playTogether.name";
@@ -244,7 +249,7 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
     peer.viaTailscale = tailscale;
     return peer;
 }
-- (BOOL)compatible { return self.protocolVersion == HelixPlayProtocol; }
+- (BOOL)compatible { return self.protocolVersion == HelixPlayProtocol && [self.helixVersion isEqualToString:HelixPlayTogether.helixVersion]; }
 @end
 
 @interface HelixPlayMember ()
@@ -387,8 +392,11 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
         NSURL *url = [NSBundle bundleForClass:HelixPlayTogether.class].bundleURL;
         while (url.path.length > 1 && ![url.pathExtension isEqualToString:@"app"]) url = url.URLByDeletingLastPathComponent;
         NSBundle *helix = [url.pathExtension isEqualToString:@"app"] ? [NSBundle bundleWithURL:url] : nil;
-        version = [helix objectForInfoDictionaryKey:@"CFBundleShortVersionString"]
-               ?: [(NSUserDefaults.lcMainBundle ?: NSBundle.mainBundle) objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?";
+        NSBundle *info = helix ?: NSUserDefaults.lcMainBundle ?: NSBundle.mainBundle;
+        NSString *shortVersion = [info objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?";
+        NSString *build = [info objectForInfoDictionaryKey:@"CFBundleVersion"];
+        // Version and build: two test builds of the same version can still differ.
+        version = build.length ? [NSString stringWithFormat:@"%@ (build %@)", shortVersion, build] : shortVersion;
     });
     return version;
 }
@@ -1077,8 +1085,14 @@ static BOOL HPTLooksTailscale(NSString *address) {
     else if ([t isEqualToString:@"reject"]) {
         NSString *why = HPTString(m[@"why"]);
         NSString *host = link.label ?: @"The host";
-        if ([why isEqualToString:@"version"])
-            link.endedBecause = [NSString stringWithFormat:@"%@ has Helix %@ and you have Helix %@. You both need the same version of Helix to play together.", host, HPTString(m[@"v"]) ?: @"?", HelixPlayTogether.helixVersion];
+        if ([why isEqualToString:@"version"]) {
+            NSString *theirs = HPTString(m[@"v"]) ?: @"";
+            link.endedBecause = HelixPlayVersionMessage(host, theirs, HelixPlayTogether.helixVersion);
+            NSDictionary *info = @{@"name": host, @"theirs": theirs, @"mine": HelixPlayTogether.helixVersion, @"role": @"guest"};
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherVersionMismatch object:info];
+            });
+        }
         else if ([why isEqualToString:@"declined"]) link.endedBecause = [NSString stringWithFormat:@"%@ declined", host];
         else if ([why isEqualToString:@"full"]) link.endedBecause = [NSString stringWithFormat:@"%@'s session is full", host];
         else if ([why isEqualToString:@"game"]) link.endedBecause = [NSString stringWithFormat:@"%@ is playing %@. Open the same game to join.", host, HPTString(m[@"g"]) ?: @"a different game"];
@@ -1133,14 +1147,19 @@ static BOOL HPTLooksTailscale(NSString *address) {
     }
     NSDictionary *reject = nil;
     if (_role != HPTRoleHost) reject = @{@"t": @"reject", @"why": @"not-hosting"};
-    else if (HPTString(m[@"p"]).integerValue != HelixPlayProtocol) reject = @{@"t": @"reject", @"why": @"version", @"v": HelixPlayTogether.helixVersion};
+    else if (HPTString(m[@"p"]).integerValue != HelixPlayProtocol || ![link.version isEqualToString:HelixPlayTogether.helixVersion]) reject = @{@"t": @"reject", @"why": @"version", @"v": HelixPlayTogether.helixVersion};
     else if (([_hostMode isEqualToString:@"lockstep"] || [_hostMode isEqualToString:@"game"]) && _hostBundle.length && ![HPTString(m[@"b"]) isEqualToString:_hostBundle])
         reject = @{@"t": @"reject", @"why": @"game", @"g": _hostGame ?: @""};
     else if ((NSInteger)_memberList.count >= MAX(2, _hostPlayers)) reject = @{@"t": @"reject", @"why": @"full"};
     if (reject) {
         [self send:link message:reject then:^{ [self close:link]; }];
-        if ([reject[@"why"] isEqualToString:@"version"])
-            [self tell:[NSString stringWithFormat:@"%@ tried to join with Helix %@. You need the same version to play together.", link.name, link.version]];
+        if ([reject[@"why"] isEqualToString:@"version"]) {
+            HelixPlayTogetherLog(@"%@ tried to join with Helix %@ (this is %@): turned away", link.name, link.version, HelixPlayTogether.helixVersion);
+            NSDictionary *info = @{@"name": link.name ?: @"Someone", @"theirs": link.version ?: @"", @"mine": HelixPlayTogether.helixVersion, @"role": @"host"};
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherVersionMismatch object:info];
+            });
+        }
         return;
     }
     link.requestID = NSUUID.UUID.UUIDString;
