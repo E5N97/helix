@@ -64,6 +64,19 @@ static NSUserDefaults *HPTMine(void) { return lcUserDefaults ?: NSUserDefaults.s
 /// Helix's own setting, or the copy in the app group (a game in a Helix window runs in the helper process).
 static id HPTPref(NSString *key) { return [HPTMine() objectForKey:key] ?: [lcSharedDefaults objectForKey:key]; }
 
+/// Tailscale addresses joined before, from Helix and from games: each keeps its own settings, so a name typed in
+/// a game's Helix bar would otherwise never be looked for from Helix's Library (and the other way round).
+static NSArray<NSString *> *HPTRecentHosts(void) {
+    NSMutableArray<NSString *> *all = [NSMutableArray array];
+    for (id list in @[[HPTMine() objectForKey:@"helix.playTogether.tailscaleHosts"] ?: @[],
+                      [lcSharedDefaults objectForKey:@"helix.playTogether.tailscaleHosts"] ?: @[]]) {
+        if (![list isKindOfClass:NSArray.class]) continue;
+        for (id a in list) if ([a isKindOfClass:NSString.class] && ![all containsObject:a]) [all addObject:a];
+    }
+    while (all.count > 8) [all removeLastObject];
+    return all;
+}
+
 static void HPTSetPref(NSString *key, id value) {
     [HPTMine() setObject:value forKey:key];
     [lcSharedDefaults setObject:value forKey:key];
@@ -810,14 +823,14 @@ static NSString *HPTTailscaleAddress(void) {
     }
     // Every 15 seconds: which Tailscale addresses joined before are running Helix now.
     if (_tsAddress && _ticks % 3 == 0) {
-        NSArray *recent = HPTPref(HelixPlayRecentKey);
+        NSArray *recent = HPTRecentHosts();
         if ([recent isKindOfClass:NSArray.class]) for (NSString *a in recent) if ([a isKindOfClass:NSString.class]) [self probe:a];
     }
 }
 
 - (void)forgetTailscaleAddress:(NSString *)address {
     dispatch_async(_q, ^{
-        NSMutableArray *recent = [HPTPref(HelixPlayRecentKey) isKindOfClass:NSArray.class] ? [HPTPref(HelixPlayRecentKey) mutableCopy] : [NSMutableArray array];
+        NSMutableArray *recent = [HPTRecentHosts() mutableCopy];
         [recent removeObject:address];
         HPTSetPref(HelixPlayRecentKey, recent);
         [self->_tsPeers removeObjectForKey:address];
@@ -826,7 +839,7 @@ static NSString *HPTTailscaleAddress(void) {
 }
 
 - (void)remember:(NSString *)address {
-    NSMutableArray *recent = [HPTPref(HelixPlayRecentKey) isKindOfClass:NSArray.class] ? [HPTPref(HelixPlayRecentKey) mutableCopy] : [NSMutableArray array];
+    NSMutableArray *recent = [HPTRecentHosts() mutableCopy];
     [recent removeObject:address];
     [recent insertObject:address atIndex:0];
     while (recent.count > 8) [recent removeLastObject];
