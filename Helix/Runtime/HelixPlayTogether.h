@@ -25,7 +25,8 @@
 //      void (*reg)(const HelixPlayCallbacks *, void *) = dlsym(RTLD_DEFAULT, "HelixPlayRegister");
 //      if (reg) reg(&callbacks, context);
 //
-//  Callbacks arrive on Helix's network queue, not the main thread. Players are numbered from 0 (the host).
+//  Callbacks arrive one at a time, in order, on a high-priority queue of Helix's own (not the main thread). Sending
+//  never waits: data goes out from your thread. Players are numbered from 0 (the host).
 //
 
 #ifndef HELIX_PLAY_TOGETHER_H

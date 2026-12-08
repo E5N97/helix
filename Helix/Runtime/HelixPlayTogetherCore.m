@@ -28,6 +28,8 @@
 #include <errno.h>
 #include <signal.h>
 #import <Network/Network.h>
+#import <os/lock.h>
+#include <stdatomic.h>
 #import <UIKit/UIKit.h>
 #include <ifaddrs.h>
 #include <arpa/inet.h>
@@ -290,12 +292,36 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 - (instancetype)init { if ((self = [super init])) { _buffer = [NSMutableData data]; _player = -1; } return self; }
 @end
 
+/// Where a game datagram goes, copied out of the links so a game can send from its own thread without waiting
+/// for Helix's network queue (a keyframe's hundreds of packets used to hold up the sound behind them).
+@interface HPTRoute : NSObject
+@property (nonatomic, strong) nw_connection_t udp;
+@property (nonatomic) NSInteger player;
+@property (nonatomic) uint32_t token;
+@end
+@implementation HPTRoute
+@end
+
 // MARK: - Game callbacks
 
 static HelixPlayCallbacks HPTCallbacks;
 static void *const HPTQueueKey = (void *)&HPTQueueKey;
 static void *HPTCallbackContext;
 static BOOL HPTRegistered;
+
+/// The game's callbacks all run here, one at a time and in order, so a slow one never holds up the network.
+static dispatch_queue_t HPTGameQueue(void) {
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        q = dispatch_queue_create("com.E5N97.helix.playTogether.game",
+                                  dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+    });
+    return q;
+}
+/// Calls the game on its queue: `cb` and `ctx` are the callbacks and context as they are now.
+#define HPTCallGame(...) do { if (HPTRegistered) { HelixPlayCallbacks cb = HPTCallbacks; void *ctx = HPTCallbackContext; \
+    dispatch_async(HPTGameQueue(), ^{ __VA_ARGS__; }); } } while (0)
 
 // MARK: - Core
 
@@ -346,7 +372,11 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
     nw_path_monitor_t _pathMonitor;
     NSString *_pathSummary;
     nw_browser_state_t _browserState;
-    NSUInteger _sentData, _sentDataBytes, _gotData, _gotDataBytes, _sentControl, _gotControl;
+    _Atomic(NSUInteger) _sentData, _sentDataBytes;   // games send from their own threads
+    NSUInteger _gotData, _gotDataBytes, _sentControl, _gotControl;
+    os_unfair_lock _routeLock;
+    NSArray<HPTRoute *> *_routes;   // under _routeLock: where game datagrams go
+    NSInteger _routeMe;             // under _routeLock: this player's number, -1 when not in a session
     NSMutableDictionary<NSString *, HelixPlayPeer *> *_tsPeers;       // by address
     NSMutableSet<NSString *> *_probing;
     NSString *_tsAddress, *_tsName;
@@ -370,6 +400,8 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
         _tsPeers = [NSMutableDictionary dictionary];
         _probing = [NSMutableSet set];
         _me = -1;
+        _routeMe = -1;
+        _routeLock = OS_UNFAIR_LOCK_INIT;
         _memberList = @[];
         _nearby = @[]; _tailscalePeers = @[]; _members = @[]; _requests = @[];
         _state = HelixPlayStateOff;
@@ -409,7 +441,51 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
 
 // MARK: Publishing to the main queue
 
+/// Copies where game datagrams go, for games sending from their own threads. On the queue, whenever links change.
+- (void)refreshRoutes {
+    NSMutableArray<HPTRoute *> *routes = [NSMutableArray array];
+    NSArray<HPTLink *> *links = _role == HPTRoleGuest ? (_hostLink ? @[_hostLink] : @[]) : _role == HPTRoleHost ? _links : @[];
+    for (HPTLink *l in links) {
+        if (!l.udp || l.closed || (_role == HPTRoleHost && l.player <= 0)) continue;
+        HPTRoute *r = [HPTRoute new];
+        r.udp = l.udp; r.token = l.token; r.player = _role == HPTRoleGuest ? 0 : l.player;
+        [routes addObject:r];
+    }
+    os_unfair_lock_lock(&_routeLock);
+    _routes = routes;
+    _routeMe = _me;
+    os_unfair_lock_unlock(&_routeLock);
+}
+
+/// A game datagram, sent from the caller's thread (nw_connection_send is safe from any thread). A guest sends
+/// everything to the host, which passes on what's for others.
+- (int)sendGameNow:(const void *)bytes length:(size_t)length to:(int)player {
+    os_unfair_lock_lock(&_routeLock);
+    NSArray<HPTRoute *> *routes = _routes;
+    NSInteger me = _routeMe;
+    os_unfair_lock_unlock(&_routeLock);
+    if (me < 0) return -1;
+    BOOL guest = me != 0;
+    int sent = 0;
+    for (HPTRoute *r in routes) {
+        if (!guest && player >= 0 && r.player != player) continue;
+        size_t size = 5 + 2 + length;
+        uint8_t *packet = malloc(size);
+        if (!packet) return -1;
+        packet[0] = HPTDatagramGame;
+        packet[1] = (uint8_t)(r.token >> 24); packet[2] = (uint8_t)(r.token >> 16); packet[3] = (uint8_t)(r.token >> 8); packet[4] = (uint8_t)r.token;
+        packet[5] = (uint8_t)me; packet[6] = player < 0 ? HPTEveryone : (uint8_t)player;
+        memcpy(packet + 7, bytes, length);
+        dispatch_data_t data = dispatch_data_create(packet, size, NULL, DISPATCH_DATA_DESTRUCTOR_FREE);
+        nw_connection_send(r.udp, data, NW_CONNECTION_DEFAULT_MESSAGE_CONTEXT, true, ^(nw_error_t error) {});
+        _sentData++; _sentDataBytes += 2 + length;
+        sent++;
+    }
+    return sent ? 0 : -1;
+}
+
 - (void)publish {
+    [self refreshRoutes];
     HelixPlayState state = !_started ? HelixPlayStateOff
         : _role == HPTRoleHost ? HelixPlayStateHosting
         : _role == HPTRoleGuest ? (_me >= 0 ? HelixPlayStateJoined : HelixPlayStateJoining)
@@ -586,6 +662,8 @@ static nw_parameters_t HPTTCPParameters(void) {
 static nw_parameters_t HPTUDPParameters(void) {
     nw_parameters_t p = nw_parameters_create_secure_udp(NW_PARAMETERS_DISABLE_PROTOCOL, NW_PARAMETERS_DEFAULT_CONFIGURATION);
     nw_parameters_set_include_peer_to_peer(p, true);
+    // Games stream picture and sound over UDP: ask Wi-Fi (WMM) to treat it like a video call, ahead of downloads.
+    nw_parameters_set_service_class(p, nw_service_class_interactive_video);
     return p;
 }
 
@@ -1019,7 +1097,8 @@ static BOOL HPTLooksTailscale(NSString *address) {
                 [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherPlayerLeft object:left];
             });
             [self updateMembers];
-            if (HPTRegistered && HPTCallbacks.playerLeft) HPTCallbacks.playerLeft((int)link.player, HPTCallbackContext);
+            int leftPlayer = (int)link.player;
+            HPTCallGame(if (cb.playerLeft) cb.playerLeft(leftPlayer, ctx));
         }
         [self publish];
         return;
@@ -1034,10 +1113,9 @@ static BOOL HPTLooksTailscale(NSString *address) {
         _hostGame = nil; _hostBundle = nil; _hostMode = nil;
         [self tell:link.endedBecause ?: (wasIn ? [NSString stringWithFormat:@"Lost the connection to %@", link.label ?: @"the host"]
                                               : [NSString stringWithFormat:@"Couldn't reach %@", link.label ?: @"them"])];
-        if (HPTRegistered && HPTCallbacks.ended)
-            HPTCallbacks.ended(!wasIn ? HelixPlayEndedNotJoined
-                               : [link.endedBecause hasSuffix:@"ended the session"] ? HelixPlayEndedHostLeft : HelixPlayEndedLostConnection,
-                               HPTCallbackContext);
+        HelixPlayEndReason reason = !wasIn ? HelixPlayEndedNotJoined
+            : [link.endedBecause hasSuffix:@"ended the session"] ? HelixPlayEndedHostLeft : HelixPlayEndedLostConnection;
+        HPTCallGame(if (cb.ended) cb.ended(reason, ctx));
         [self advertise];
         [self publish];
     }
@@ -1192,7 +1270,9 @@ static BOOL HPTLooksTailscale(NSString *address) {
         }];
         [self updateMembers];
         [self tell:[NSString stringWithFormat:@"%@ joined", link.name]];
-        if (HPTRegistered && HPTCallbacks.playerJoined) HPTCallbacks.playerJoined((int)player, link.name.UTF8String, HPTCallbackContext);
+        int joinedPlayer = (int)player;
+        NSString *joinedName = [link.name copy] ?: @"Player";
+        HPTCallGame(if (cb.playerJoined) cb.playerJoined(joinedPlayer, joinedName.UTF8String, ctx));
         [self advertise];
         [self publish];
     });
@@ -1245,7 +1325,8 @@ static BOOL HPTLooksTailscale(NSString *address) {
     if (link.joinAddress && HPTLooksTailscale(link.joinAddress)) [self remember:link.joinAddress];
     [self tell:[NSString stringWithFormat:@"Joined %@", _hostName ?: @"the session"]];
     [self openGuestDatagrams:link port:[m[@"udp"] unsignedShortValue]];
-    if (HPTRegistered && HPTCallbacks.started) HPTCallbacks.started(HelixPlayRoleGuest, (int)_me, HPTCallbackContext);
+    int mePlayer = (int)_me;
+    HPTCallGame(if (cb.started) cb.started(HelixPlayRoleGuest, mePlayer, ctx));
     [self advertise];
     [self publish];
 }
@@ -1257,10 +1338,16 @@ static BOOL HPTLooksTailscale(NSString *address) {
     NSMutableSet *after = [NSMutableSet set];
     for (NSDictionary *d in list) if ([d isKindOfClass:NSDictionary.class]) {
         [after addObject:d[@"p"]];
-        if (![before containsObject:d[@"p"]] && [d[@"p"] integerValue] != _me && HPTRegistered && HPTCallbacks.playerJoined)
-            HPTCallbacks.playerJoined([d[@"p"] intValue], [HPTString(d[@"n"]) ?: @"Player" UTF8String], HPTCallbackContext);
+        if (![before containsObject:d[@"p"]] && [d[@"p"] integerValue] != _me) {
+            int joinedPlayer = [d[@"p"] intValue];
+            NSString *joinedName = HPTString(d[@"n"]) ?: @"Player";
+            HPTCallGame(if (cb.playerJoined) cb.playerJoined(joinedPlayer, joinedName.UTF8String, ctx));
+        }
     }
-    for (NSNumber *p in before) if (![after containsObject:p] && HPTRegistered && HPTCallbacks.playerLeft) HPTCallbacks.playerLeft(p.intValue, HPTCallbackContext);
+    for (NSNumber *p in before) if (![after containsObject:p]) {
+        int leftPlayer = p.intValue;
+        HPTCallGame(if (cb.playerLeft) cb.playerLeft(leftPlayer, ctx));
+    }
     _memberList = list;
     [self publish];
 }
@@ -1289,6 +1376,7 @@ static BOOL HPTLooksTailscale(NSString *address) {
     link.udp = nw_connection_create(endpoint, HPTUDPParameters());
     nw_connection_set_queue(link.udp, _q);
     nw_connection_start(link.udp);
+    [self refreshRoutes];
     [self receiveGuestDatagrams:link];
     [self udpHello:link tries:0];
 }
@@ -1314,7 +1402,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         if (link.closed) return;
         uint8_t kind; uint32_t token; NSData *payload;
         if (content && HPTDatagram((NSData *)content, &kind, &token, &payload) && token == link.token) {
-            if (kind == HPTDatagramHelloAck) { if (!link.udpReady) { link.udpReady = YES; [self measureRoundTrips]; } }
+            if (kind == HPTDatagramHelloAck) { if (!link.udpReady) { link.udpReady = YES; [self refreshRoutes]; [self measureRoundTrips]; } }
             else [self datagram:kind payload:payload link:link];
         }
         if (!error) [self receiveGuestDatagrams:link];
@@ -1333,6 +1421,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
                     if (link.udp && link.udp != connection) nw_connection_cancel(link.udp);
                     link.udp = connection;
                     link.udpReady = YES;
+                    [self refreshRoutes];
                     [self sendDatagram:link kind:HPTDatagramHelloAck payload:nil];
                 }
             } else if (link && token == link.token && !link.closed) {
@@ -1456,7 +1545,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         self->_me = 0;
         [self updateMembers];
         [self tell:[NSString stringWithFormat:@"Hosting %@", game ?: @"a Play Together session"]];
-        if (HPTRegistered && HPTCallbacks.started) HPTCallbacks.started(HelixPlayRoleHost, 0, HPTCallbackContext);
+        HPTCallGame(if (cb.started) cb.started(HelixPlayRoleHost, 0, ctx));
         [self publish];
     });
 }
@@ -1491,7 +1580,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         NSString *label = _pendingLabel;
         _pendingDevice = nil;
         [self tell:[NSString stringWithFormat:@"%@ didn't start hosting", label ?: @"The host"]];
-        if (HPTRegistered && HPTCallbacks.ended) HPTCallbacks.ended(HelixPlayEndedNotJoined, HPTCallbackContext);
+        HPTCallGame(if (cb.ended) cb.ended(HelixPlayEndedNotJoined, ctx));
         [self publish];
         return;
     }
@@ -1577,7 +1666,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
     _memberList = @[];
     _hostGame = nil; _hostBundle = nil; _hostMode = nil; _hostName = nil;
     _controlRTT = nil; _dataRTT = nil;
-    if (wasIn && tellGame && HPTRegistered && HPTCallbacks.ended) HPTCallbacks.ended(HelixPlayEndedLeft, HPTCallbackContext);
+    if (wasIn && tellGame) HPTCallGame(if (cb.ended) cb.ended(HelixPlayEndedLeft, ctx));
     if (tellGame) [self tell:@"Left Play Together"];
     [self advertise];
     [self publish];
@@ -1600,9 +1689,11 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         }
         if (!(to == HPTEveryone || to == 0)) return;
     } else if (!(to == HPTEveryone || to == _me)) return;
-    if (!HPTRegistered) return;
-    void (*callback)(int, const void *, size_t, void *) = datagram ? HPTCallbacks.receivedData : HPTCallbacks.receivedControl;
-    if (callback) callback(from, b + 2, payload.length - 2, HPTCallbackContext);
+    int fromPlayer = from;
+    HPTCallGame({
+        void (*callback)(int, const void *, size_t, void *) = datagram ? cb.receivedData : cb.receivedControl;
+        if (callback) callback(fromPlayer, (const uint8_t *)payload.bytes + 2, payload.length - 2, ctx);
+    });
 }
 
 - (int)sendGame:(NSData *)bytes to:(int)player datagram:(BOOL)datagram {
@@ -1688,9 +1779,11 @@ void HelixPlayRegister(const HelixPlayCallbacks *callbacks, void *context) {
         if (callbacks) HPTCallbacks = *callbacks; else memset(&HPTCallbacks, 0, sizeof HPTCallbacks);
         HPTCallbackContext = context;
         HPTRegistered = callbacks != NULL;
-        if (HPTRegistered && [play inSession] && HPTCallbacks.started)
-            HPTCallbacks.started([play isHost] ? HelixPlayRoleHost : HelixPlayRoleGuest,
-                                 (int)[play currentPlayer], HPTCallbackContext);
+        if ([play inSession]) {
+            HelixPlayRole role = [play isHost] ? HelixPlayRoleHost : HelixPlayRoleGuest;
+            int mePlayer = (int)[play currentPlayer];
+            HPTCallGame(if (cb.started) cb.started(role, mePlayer, ctx));
+        }
     });
 }
 
@@ -1722,6 +1815,7 @@ int HelixPlayCurrentPlayer(void) {
 static int HPTSend(int toPlayer, const void *bytes, size_t length, BOOL datagram) {
     if (!bytes || length > (datagram ? 65000 : (1u << 20))) return -1;
     HelixPlayTogether *play = HelixPlayTogether.shared;
+    if (datagram) return [play sendGameNow:bytes length:length to:toPlayer];
     NSData *data = [NSData dataWithBytes:bytes length:length];
     __block int result = -1;
     HPTOnQueue(^{ result = [play sendGame:data to:toPlayer datagram:datagram]; });
