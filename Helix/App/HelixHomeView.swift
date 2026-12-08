@@ -936,6 +936,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     let box = HelixContainerBox(container)
                     await Task.detached(priority: .userInitiated) { HelixSnapshots.takeIfDue(box.container) }.value
                 }
+                if let folder = app.selectedContainer?.folderName, !MultitaskManager.isUsing(container: folder),
+                   HelixWindows.forgetStaleIPadWindows(dataUUID: folder) {
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
                 let began = Date()
                 try await app.run()
                 HelixAppStats.started(app.key, seconds: -began.timeIntervalSinceNow)
