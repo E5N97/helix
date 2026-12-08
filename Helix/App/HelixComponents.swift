@@ -771,6 +771,8 @@ struct HelixControllerHints: View {
                             Text(item.1)
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.9))
+                                // Longer languages (German, Russian) shrink a little rather than wrap.
+                                .lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                 }
