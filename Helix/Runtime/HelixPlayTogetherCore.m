@@ -95,6 +95,44 @@ static NSString *HPTLogPath(void) {
     return path;
 }
 
+// MARK: - A game hosting beside Helix
+
+/// A game in an iPad or Helix window runs in its own process next to Helix, which already has port 47823, so the
+/// game listens on another port. Tailscale friends only know 47823 (there's no Bonjour to tell them the port), so
+/// the game notes its port here and Helix's listener sends them on to it.
+static NSString *HPTGamePortPath(void) {
+    return [[HPTLogPath() stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"Helix Play Together game.plist"];
+}
+
+static void HPTNoteGamePort(uint16_t port) {
+    if (port) [@{@"port": @(port), @"pid": @(getpid())} writeToFile:HPTGamePortPath() atomically:YES];
+    else {
+        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:HPTGamePortPath()];
+        if ([d[@"pid"] intValue] == getpid()) [NSFileManager.defaultManager removeItemAtPath:HPTGamePortPath() error:nil];
+    }
+}
+
+/// The port of a game on this device listening beside Helix, or 0.
+static uint16_t HPTGamePort(void) {
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:HPTGamePortPath()];
+    pid_t pid = [d[@"pid"] intValue];
+    if (pid <= 0 || pid == getpid() || kill(pid, 0) != 0) return 0;
+    return (uint16_t)[d[@"port"] intValue];
+}
+
+/// "host", "host:1", "[fd7a::1]:1", "fd7a::1" → the same host on `port`.
+static NSString *HPTAddressWithPort(NSString *address, uint16_t port) {
+    NSString *host = [address stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if ([host hasPrefix:@"["]) {
+        NSRange close = [host rangeOfString:@"]"];
+        if (close.location != NSNotFound) host = [host substringWithRange:NSMakeRange(1, close.location - 1)];
+        return [NSString stringWithFormat:@"[%@]:%u", host, port];
+    }
+    NSArray *parts = [host componentsSeparatedByString:@":"];
+    if (parts.count > 2) return [NSString stringWithFormat:@"[%@]:%u", host, port];
+    return [NSString stringWithFormat:@"%@:%u", parts[0], port];
+}
+
 void HelixPlayTogetherLog(NSString *format, ...) {
     va_list args;
     va_start(args, format);
@@ -216,6 +254,7 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 @property (nonatomic, strong) NSMutableData *buffer;
 @property (nonatomic, copy) NSString *deviceID, *name, *version, *requestID, *label;
 @property (nonatomic, copy) NSString *probeAddress;     // a Tailscale presence probe
+@property (nonatomic, copy) NSString *reachAddress;     // where a moved probe actually connected (host:port)
 @property (nonatomic, copy) NSString *joinAddress;      // typed or Tailscale address joined (to remember it)
 @property (nonatomic, copy) NSString *endedBecause;     // set when the other side said why it's closing
 @property (nonatomic) NSInteger player;                 // -1 until accepted
@@ -500,6 +539,7 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
     if (_timer) dispatch_source_cancel(_timer);
     if (_pathMonitor) nw_path_monitor_cancel(_pathMonitor);
     if (_started) HelixPlayTogetherLog(@"Stopped");
+    HPTNoteGamePort(0);
     _listener = nil; _udpListener = nil; _browser = nil; _timer = nil; _pathMonitor = nil; _pathSummary = nil;
     [_seen removeAllObjects];
     _tcpPort = 0; _udpPort = 0;
@@ -541,6 +581,8 @@ static nw_parameters_t HPTUDPParameters(void) {
             self->_tcpPort = nw_listener_get_port(listener);
             self->_listenerRetries = 0;
             HelixPlayTogetherLog(@"Listening on port %u", self->_tcpPort);
+            // A game beside Helix (the usual port was taken): let Helix send Tailscale friends here.
+            if (self->_game.length && self->_tcpPort != HelixPlayPort) HPTNoteGamePort(self->_tcpPort);
             if (!self->_udpListener) [self startUDPListener:YES];
             [self publish];
         } else if (state == nw_listener_state_failed) {
@@ -808,13 +850,17 @@ static BOOL HPTLooksTailscale(NSString *address) {
     return [address hasPrefix:@"100."] || [address containsString:@".ts.net"] || [address hasPrefix:@"fd7a:"] || [address hasPrefix:@"[fd7a:"];
 }
 
-- (void)probe:(NSString *)address {
+- (void)probe:(NSString *)address { [self probe:address via:nil]; }
+
+/// `via`: where to connect instead, when Helix there said its game is on another port.
+- (void)probe:(NSString *)address via:(NSString *)via {
     if ([_probing containsObject:address]) return;
-    nw_endpoint_t endpoint = HPTEndpoint(address, NULL);
+    nw_endpoint_t endpoint = HPTEndpoint(via ?: address, NULL);
     if (!endpoint) return;
     [_probing addObject:address];
     HPTLink *link = [HPTLink new];
     link.probeAddress = address;
+    link.reachAddress = via;
     link.tcp = nw_connection_create(endpoint, HPTTCPParameters());
     [self open:link hello:@"presence"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), _q, ^{
@@ -980,9 +1026,25 @@ static BOOL HPTLooksTailscale(NSString *address) {
     NSString *t = HPTString(m[@"t"]);
 
     if ([t isEqualToString:@"hello"]) [self hostGotHello:m link:link];
+    else if ([t isEqualToString:@"moved"]) {
+        uint16_t port = [m[@"port"] unsignedShortValue];
+        if (!port) return;
+        if (link.probeAddress && !link.reachAddress) {
+            NSString *address = link.probeAddress;
+            [self close:link];
+            [self probe:address via:HPTAddressWithPort(address, port)];
+        } else if (link == _hostLink && link.joinAddress && _me < 0) {
+            NSString *address = link.joinAddress, *label = link.label;
+            HelixPlayTogetherLog(@"%@ is playing in a game window: joining it there (port %u)", label ?: address, port);
+            link.endedBecause = @"moved";
+            _hostLink = nil; _role = HPTRoleNone;
+            [self close:link];
+            [self join:HPTAddressWithPort(address, port) label:label bonjour:NO remember:address];
+        }
+    }
     else if ([t isEqualToString:@"presence"]) {
         if (!link.probeAddress) return;
-        HelixPlayPeer *peer = [HelixPlayPeer peerWithPresence:m address:link.probeAddress tailscale:YES];
+        HelixPlayPeer *peer = [HelixPlayPeer peerWithPresence:m address:link.reachAddress ?: link.probeAddress tailscale:YES];
         if (peer && ![peer.deviceID isEqualToString:HPTDeviceID()]) _tsPeers[link.probeAddress] = peer;
         [self close:link];
         [self publish];
@@ -1033,6 +1095,14 @@ static BOOL HPTLooksTailscale(NSString *address) {
     link.name = HPTString(m[@"n"]).length ? HPTString(m[@"n"]) : @"Someone";
     link.version = HPTString(m[@"v"]) ?: @"?";
     NSString *want = HPTString(m[@"want"]);
+    // Helix in its menus, with a game open beside it on another port: send them to the game.
+    BOOL helixFree = _role == HPTRoleNone || (_role == HPTRoleHost && _memberList.count <= 1);
+    uint16_t gamePort = (_tcpPort == HelixPlayPort && !_game.length && helixFree) ? HPTGamePort() : 0;
+    if (gamePort) {
+        if (![want isEqualToString:@"presence"]) HelixPlayTogetherLog(@"%@ asked to join: sending them to the game (port %u)", link.name, gamePort);
+        [self send:link message:@{@"t": @"moved", @"port": @(gamePort)} then:^{ [self close:link]; }];
+        return;
+    }
     if (![want isEqualToString:@"presence"])
         HelixPlayTogetherLog(@"%@ asks to join (Helix %@, protocol %@, game %@)", link.name, link.version, HPTString(m[@"p"]) ?: @"?", HPTString(m[@"b"]).length ? HPTString(m[@"b"]) : @"none");
     if ([want isEqualToString:@"presence"]) {
@@ -1398,6 +1468,19 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
 }
 
 - (void)joinPeer:(HelixPlayPeer *)peer {
+    // From Helix's menus, joining someone already hosting a game that both sides must run: open that game here,
+    // and it joins them from there (as when the host's Helix takes the session into a game).
+    BOOL sameGame = [peer.mode isEqualToString:@"game"] || [peer.mode isEqualToString:@"lockstep"];
+    __block BOOL inHelix = NO;
+    dispatch_sync(_q, ^{ inHelix = !self->_game.length; });
+    if (inHelix && peer.hosting && peer.gameBundle.length && sameGame) {
+        HelixPlayTogetherLog(@"%@ is hosting %@: opening it to join", peer.name, peer.game ?: peer.gameBundle);
+        NSDictionary *follow = @{@"b": peer.gameBundle, @"g": peer.game ?: @"the game", @"id": peer.deviceID ?: @"", @"name": peer.name ?: @"the host"};
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherFollow object:follow];
+        });
+        return;
+    }
     if (peer.viaTailscale) { [self join:peer.address label:peer.name bonjour:NO]; return; }
     [self join:peer.address label:peer.name bonjour:YES];
 }
@@ -1405,6 +1488,11 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
 - (void)joinAddress:(NSString *)address { [self join:address label:nil bonjour:NO]; }
 
 - (void)join:(NSString *)address label:(NSString *)label bonjour:(BOOL)bonjour {
+    [self join:address label:label bonjour:bonjour remember:nil];
+}
+
+/// `remember`: the address to keep for next time, when `address` is where Helix there sent this device.
+- (void)join:(NSString *)address label:(NSString *)label bonjour:(BOOL)bonjour remember:(NSString *)remember {
     dispatch_async(_q, ^{
         if (!self->_started) { [self tell:@"Turn on Play Together in Helix's Settings first"]; [self publish]; return; }
         NSString *host = label;
@@ -1413,7 +1501,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
         if (self->_role != HPTRoleNone) [self leaveNow:NO];
         HPTLink *link = [HPTLink new];
         link.label = host ?: address;
-        if (!bonjour) link.joinAddress = address;
+        if (!bonjour) link.joinAddress = remember ?: address;
         link.tcp = nw_connection_create(endpoint, HPTTCPParameters());
         self->_hostLink = link;
         self->_role = HPTRoleGuest;
