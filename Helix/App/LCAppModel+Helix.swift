@@ -84,6 +84,8 @@ extension LCAppModel {
     /// for separate iPad windows (LiveContainer's native windows).
     func helixLaunchMultitask(completion: @escaping (NSNumber?, Error?) -> Void) {
         HelixSharedPrefs.mirror()
+        // Tells the game's Helix bar how it's shown (read once as the game starts).
+        LCUtils.appGroupUserDefault.set(helixOpenIn == .iPadWindow, forKey: "helix.launch.iPadWindow")
         if helixOpenIn == .iPadWindow {
             LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pid, error in completion(pid, error) }
             return

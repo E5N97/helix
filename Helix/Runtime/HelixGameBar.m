@@ -28,6 +28,9 @@ extern NSUserDefaults *lcUserDefaults;
 extern NSUserDefaults *lcSharedDefaults;
 extern bool isLiveProcess;
 
+/// In its own iPadOS window (not a Helix window): set as the game starts, from what Helix launched it as.
+static BOOL helixBarInIPadWindow;
+
 static id HelixBarPref(NSString *key) {
     return [lcUserDefaults objectForKey:key] ?: [lcSharedDefaults objectForKey:key];
 }
@@ -491,7 +494,10 @@ static void helixBarShowReturnSheet(void) {
     message.numberOfLines = 0;
     UIView *leave = helixSheetButton(window ? @"Minimise" : @"Return to Helix", YES);
     UIView *quit = nil;
-    if (window) {
+    // In its own iPadOS window, closing is left to iPadOS (the window's red button, or swiping it away), which
+    // lets the game open again cleanly; closing it from inside didn't. Minimise still brings Helix forward.
+    if (helixBarInIPadWindow) message.text = @"Minimise keeps it running and brings Helix forward. To quit it, close its window.";
+    if (window && !helixBarInIPadWindow) {
         quit = helixSheetButton(@"Close", NO);
         for (UIView *v in quit.subviews) if ([v isKindOfClass:UILabel.class]) ((UILabel *)v).textColor = UIColor.systemRedColor;
     }
@@ -519,7 +525,7 @@ static void helixBarShowReturnSheet(void) {
     helixBarAddTarget(helixSheetTargets, card, ^{});
     helixBarAddTarget(helixSheetTargets, stay, ^{ helixBarCloseSheet(); });
     if (window) {
-        helixBarAddTarget(helixSheetTargets, quit, ^{
+        if (quit) helixBarAddTarget(helixSheetTargets, quit, ^{
             helixBarCloseSheet();
             // Leave any Play Together session first, so the others hear at once; then Helix stops the game and
             // closes its window (a Helix window or its own iPadOS one). Quit anyway if that hasn't happened in 3 s.
@@ -1255,6 +1261,7 @@ static void helixBarWatchTouches(void) {
 // MARK: - Start
 
 void HelixStartGameBar(NSString *app) {
+    helixBarInIPadWindow = isLiveProcess && [[lcSharedDefaults objectForKey:@"helix.launch.iPadWindow"] boolValue];
     if (!HelixGameBarEnabledFor(app) && !HelixPlayTogetherLaunchedForSession()) return;
     helixBarActive = YES;
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
