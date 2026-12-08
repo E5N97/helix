@@ -5,8 +5,7 @@ Helix in your language.
 ### Added
 
 - **Helix speaks 10 more languages:** Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French,
-  German, Italian, Portuguese (Brazil) and Russian. Helix follows your iPhone or iPad's language. To use a different
-  one just for Helix, go to iOS **Settings → Apps → Helix → Language**.
+  German, Italian, Portuguese (Brazil) and Russian. Helix follows your iPhone or iPad's language: change it in iOS **Settings → General → Language & Region**.
 - Helix is designed in English first, so some translations may be slightly off. A note at the bottom of Helix's
   Settings says so. Tell us on Discord if something reads wrong.
 
