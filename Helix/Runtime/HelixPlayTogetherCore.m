@@ -44,6 +44,7 @@ NSNotificationName const HelixPlayTogetherRequest = @"HelixPlayTogetherRequest";
 NSNotificationName const HelixPlayTogetherMessage = @"HelixPlayTogetherMessage";
 NSNotificationName const HelixPlayTogetherFollow = @"HelixPlayTogetherFollow";
 NSNotificationName const HelixPlayTogetherPlayerLeft = @"HelixPlayTogetherPlayerLeft";
+NSNotificationName const HelixPlayTogetherHostGone = @"HelixPlayTogetherHostGone";
 NSNotificationName const HelixPlayTogetherVersionMismatch = @"HelixPlayTogetherVersionMismatch";
 
 NSString *HelixPlayVersionMessage(NSString *name, NSString *theirs, NSString *mine) {
@@ -1116,6 +1117,16 @@ static BOOL HPTLooksTailscale(NSString *address) {
         HelixPlayEndReason reason = !wasIn ? HelixPlayEndedNotJoined
             : [link.endedBecause hasSuffix:@"ended the session"] ? HelixPlayEndedHostLeft : HelixPlayEndedLostConnection;
         HPTCallGame(if (cb.ended) cb.ended(reason, ctx));
+        // Playing and the host went away (not following the host into another game): the game bar says so.
+        if (wasIn && ![link.endedBecause hasSuffix:@"…"]) {
+            NSString *name = link.label ?: @"The host";
+            NSString *title = reason == HelixPlayEndedHostLeft ? [NSString stringWithFormat:@"%@ ended the session", name]
+                                                               : [NSString stringWithFormat:@"%@ has disconnected", name];
+            NSDictionary *gone = @{@"name": name, @"title": title};
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [NSNotificationCenter.defaultCenter postNotificationName:HelixPlayTogetherHostGone object:gone];
+            });
+        }
         [self advertise];
         [self publish];
     }

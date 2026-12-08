@@ -937,6 +937,35 @@ static void helixBarShowPlayerLeft(NSDictionary *left) {
     [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeWarning];
 }
 
+/// Guest: the host ended the session or dropped. The game can't go on without it, so the only way on is back
+/// to Helix. Replaces whatever's up, and tapping outside doesn't dismiss it.
+static void helixBarShowHostGone(NSDictionary *gone) {
+    if (!helixBarRoot.window) return;
+    if (helixSheet) {
+        [helixSheet removeFromSuperview];
+        helixSheet = nil;
+        helixSheetIsPlay = NO;
+        [helixSheetTargets removeAllObjects];
+    }
+    UILabel *title = helixSheetLabel(gone[@"title"] ?: @"The host has disconnected", 18, UIFontWeightBold, 1);
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel *detail = helixSheetLabel(@"The Play Together session is over. Go back to Helix to host or join another.", 13, UIFontWeightRegular, 0.7);
+    detail.textAlignment = NSTextAlignmentCenter;
+    UIView *back = helixSheetButton(@"Return to Helix", YES);
+    helixBarPresentCard(@[title, detail, back], YES);
+    ((HelixBarTarget *)helixSheetTargets[0]).action = ^{};   // tapping the game behind does nothing
+    helixBarAddTarget(helixSheetTargets, back, ^{
+        helixBarCloseSheet();
+        if (!isLiveProcess) { helixBarReturnToHelix(); return; }
+        // In a Helix window the game closes (there's nothing left to play); in its own iPadOS window, closing is
+        // left to iPadOS, so Helix just comes forward.
+        if (helixBarInIPadWindow) { helixBarTellWindow("com.E5N97.helix.window.home"); return; }
+        helixBarTellWindow("com.E5N97.helix.window.close");
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ exit(0); });
+    });
+    [[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeWarning];
+}
+
 /// Host or guest: the two Helix builds differ, so joining can't work. Shown over whatever's up.
 static void helixBarShowVersionMismatch(NSDictionary *info) {
     if (!helixBarRoot.window) return;
@@ -991,6 +1020,10 @@ static void helixBarWatchPlayTogether(void) {
     [center addObserverForName:HelixPlayTogetherPlayerLeft object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixBarExpanded) helixBarSetExpanded(YES);
         helixBarShowPlayerLeft(n.object);
+    }];
+    [center addObserverForName:HelixPlayTogetherHostGone object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+        if (!helixBarExpanded) helixBarSetExpanded(YES);
+        helixBarShowHostGone(n.object);
     }];
     [center addObserverForName:HelixPlayTogetherVersionMismatch object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         if (!helixBarExpanded) helixBarSetExpanded(YES);
