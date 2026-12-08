@@ -356,3 +356,32 @@
 
 @end
  
+
+#pragma mark - LiveContainer iPad-window fix
+
+#import <objc/runtime.h>
+#import "../../LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h"
+
+// LiveContainer's iPad window (AppSceneViewController) passes scene updates to its SwiftUI coordinator even after
+// its game has stopped, when its presenter is already gone; the coordinator force-unwraps the presenter and Helix
+// crashes (closing a "terminated" window, or reopening the game). Once the game has stopped, only run the clean-up.
+// Done here, rather than in LiveContainer's own file, to keep Helix off upstream code.
+@implementation AppSceneViewController (HelixStoppedGameUpdates)
++ (void)load {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        SEL sel = NSSelectorFromString(@"_performActionsForUIScene:withUpdatedFBSScene:settingsDiff:fromSettings:transitionContext:lifecycleActionType:");
+        Method m = class_getInstanceMethod(self, sel);
+        if (!m) return;
+        typedef void (*Original)(id, SEL, id, id, id, id, id, uint32_t);
+        Original original = (Original)method_getImplementation(m);
+        method_setImplementation(m, imp_implementationWithBlock(^(AppSceneViewController *vc, id scene, id fbsScene, id diff, id settings, id context, uint32_t type) {
+            if (!vc.isAppRunning || !vc.presenter) {
+                [vc appTerminationCleanUp];
+                return;
+            }
+            original(vc, sel, scene, fbsScene, diff, settings, context, type);
+        }));
+    });
+}
+@end
