@@ -285,6 +285,7 @@ static NSString *HPTString(id value) { return [value isKindOfClass:NSString.clas
 @property (nonatomic) NSInteger player;                 // -1 until accepted
 @property (nonatomic) uint32_t token;
 @property (nonatomic) double lastHeard;                // CACurrentMediaTime of the last thing received
+@property (nonatomic) double lastGameHeard;            // ...and of the last game datagram
 @property (nonatomic) double rtt;                     // data channel round trip in ms: the best of the last 5; 0 until measured
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *rttSamples;
 @property (nonatomic) BOOL closed, udpReady, ready;
@@ -878,7 +879,7 @@ static NSString *HPTTailscaleAddress(void) {
     // Once a second in a session (the timer ticks every 5).
     [self measureRoundTrips];
     if (_role != HPTRoleNone) for (int i = 1; i < 5; i++)
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)i * NSEC_PER_SEC), _q, ^{ [self measureRoundTrips]; });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)i * NSEC_PER_SEC), _q, ^{ [self measureRoundTrips]; [self dropSilentLinks]; });
     [self dropSilentLinks];
     [self tryPendingJoin];
     // Every 30 seconds outside a session: look again, so a missed or stale Bonjour result fixes itself.
@@ -1446,7 +1447,7 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
 
 - (void)datagram:(uint8_t)kind payload:(NSData *)payload link:(HPTLink *)link {
     link.lastHeard = CACurrentMediaTime();
-    if (kind == HPTDatagramGame) { [self gameBytes:payload from:link datagram:YES]; return; }
+    if (kind == HPTDatagramGame) { link.lastGameHeard = link.lastHeard; [self gameBytes:payload from:link datagram:YES]; return; }
     NSDictionary *m = [NSJSONSerialization JSONObjectWithData:payload options:0 error:nil];
     if (![m isKindOfClass:NSDictionary.class]) return;
     if (kind == HPTDatagramPing) [self sendDatagram:link kind:HPTDatagramPong payload:payload];
@@ -1476,16 +1477,22 @@ static BOOL HPTDatagram(NSData *data, uint8_t *kind, uint32_t *token, NSData **p
     });
 }
 
-/// A player gone quiet for 15 seconds (the game was suspended or killed, or the network dropped without the
-/// connection closing) is gone: Helix pings every 5 seconds, so a live one is never this quiet.
+/// A player gone quiet (the game was suspended or killed, or the network dropped without the connection closing)
+/// is gone. Helix pings every 5 seconds, so a live one is never quiet for 15. One whose game was streaming to us
+/// (game datagrams were the last thing heard) is gone after 5: a stream that stops that long isn't coming back,
+/// and the other player shouldn't sit looking at a frozen picture.
+static double HPTQuietLimit(HPTLink *l) {
+    return l.lastGameHeard > 0 && l.lastHeard - l.lastGameHeard < 1 ? 5 : 15;
+}
+
 - (void)dropSilentLinks {
     double now = CACurrentMediaTime();
     NSMutableArray<HPTLink *> *quiet = [NSMutableArray array];
-    if (_role == HPTRoleHost) { for (HPTLink *l in _links) if (l.player > 0 && l.lastHeard > 0 && now - l.lastHeard > 15) [quiet addObject:l]; }
-    else if (_role == HPTRoleGuest && _me >= 0 && _hostLink.lastHeard > 0 && now - _hostLink.lastHeard > 15) [quiet addObject:_hostLink];
+    if (_role == HPTRoleHost) { for (HPTLink *l in _links) if (l.player > 0 && l.lastHeard > 0 && now - l.lastHeard > HPTQuietLimit(l)) [quiet addObject:l]; }
+    else if (_role == HPTRoleGuest && _me >= 0 && _hostLink.lastHeard > 0 && now - _hostLink.lastHeard > HPTQuietLimit(_hostLink)) [quiet addObject:_hostLink];
     for (HPTLink *l in quiet) {
         l.endedBecause = l == _hostLink ? [NSString stringWithFormat:@"Lost the connection to %@", l.label ?: @"the host"] : @"lost the connection";
-        HelixPlayTogetherLog(@"%@ went quiet for 15 seconds", l.name ?: l.label ?: @"A player");
+        HelixPlayTogetherLog(@"%@ went quiet for %.0f seconds", l.name ?: l.label ?: @"A player", HPTQuietLimit(l));
         [self close:l];
     }
 }
