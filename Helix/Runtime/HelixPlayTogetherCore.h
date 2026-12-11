@@ -147,4 +147,17 @@ FOUNDATION_EXPORT int HelixPlayTogetherOverlayPing(void);
 /// True when this game was opened to host or join, so the Helix bar shows even if it's off for the game.
 FOUNDATION_EXPORT BOOL HelixPlayTogetherLaunchedForSession(void);
 
+// MARK: Stream mode (HelixPlayStream.mm)
+
+/// The host's declared mode ("game", "lockstep", "stream"), while in a session; nil otherwise.
+FOUNDATION_EXPORT NSString *_Nullable HelixPlayTogetherHostMode(void);
+/// True in Helix's own process, false in a game.
+FOUNDATION_EXPORT BOOL HelixPlayTogetherInHelix(void);
+/// Helix's stream: a second set of callbacks that gets every event the game's do.
+FOUNDATION_EXPORT void HelixPlayRegisterStream(const void *_Nullable callbacks, void *_Nullable context);
+FOUNDATION_EXPORT void HelixPlayStreamAttach(void);
+FOUNDATION_EXPORT void HelixPlayStreamGameWillStart(void);
+/// The guest viewer is up (Helix's own process).
+FOUNDATION_EXPORT BOOL HelixPlayStreamViewerShowing(void);
+
 NS_ASSUME_NONNULL_END

@@ -310,6 +310,10 @@ static HelixPlayCallbacks HPTCallbacks;
 static void *const HPTQueueKey = (void *)&HPTQueueKey;
 static void *HPTCallbackContext;
 static BOOL HPTRegistered;
+// Helix's own stream (HelixPlayStream.mm, mode "stream"): gets every event the game gets, on the same queue.
+static HelixPlayCallbacks HPTStreamCallbacks;
+static void *HPTStreamContext;
+static BOOL HPTStreamRegistered;
 
 /// The game's callbacks all run here, one at a time and in order, so a slow one never holds up the network.
 static dispatch_queue_t HPTGameQueue(void) {
@@ -323,6 +327,8 @@ static dispatch_queue_t HPTGameQueue(void) {
 }
 /// Calls the game on its queue: `cb` and `ctx` are the callbacks and context as they are now.
 #define HPTCallGame(...) do { if (HPTRegistered) { HelixPlayCallbacks cb = HPTCallbacks; void *ctx = HPTCallbackContext; \
+    dispatch_async(HPTGameQueue(), ^{ __VA_ARGS__; }); } \
+    if (HPTStreamRegistered) { HelixPlayCallbacks cb = HPTStreamCallbacks; void *ctx = HPTStreamContext; \
     dispatch_async(HPTGameQueue(), ^{ __VA_ARGS__; }); } } while (0)
 
 // MARK: - Core
@@ -387,7 +393,11 @@ typedef NS_ENUM(NSInteger, HPTRole) { HPTRoleNone, HPTRoleHost, HPTRoleGuest };
 + (instancetype)shared {
     static HelixPlayTogether *shared;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ shared = [HelixPlayTogether new]; });
+    dispatch_once(&once, ^{
+        shared = [HelixPlayTogether new];
+    });
+    // The stream module registers with `shared` itself, so outside the once (it runs once on its own).
+    HelixPlayStreamAttach();
     return shared;
 }
 
@@ -1736,6 +1746,7 @@ static double HPTQuietLimit(HPTLink *l) {
 - (NSInteger)currentPlayer { return _me; }
 - (BOOL)inSession { return _me >= 0; }
 - (BOOL)isHost { return _role == HPTRoleHost; }
+- (nullable NSString *)hostModeNow { return _role == HPTRoleHost ? _hostMode : (_role == HPTRoleGuest ? _hostMode : nil); }
 
 @end
 
@@ -1747,6 +1758,7 @@ static NSDictionary *HPTLaunchIntent;
 /// player chose Host Play Together or Join in Helix.
 void HelixPlayTogetherGameWillStart(NSString *app) {
     if (!HelixPlayTogether.enabled) return;
+    HelixPlayStreamGameWillStart();   // mode "stream": the capture hooks, before the game sets up its picture and sound
     HPTLogWhere = app.stringByDeletingPathExtension.lastPathComponent ?: @"game";
     NSDictionary *intent = HPTPref(HelixPlayLaunchKey);
     [HPTMine() removeObjectForKey:HelixPlayLaunchKey];
@@ -1844,7 +1856,22 @@ int HelixPlaySendControl(int toPlayer, const void *bytes, size_t length) { retur
 int HelixPlaySendData(int toPlayer, const void *bytes, size_t length) { return HPTSend(toPlayer, bytes, length, YES); }
 void HelixPlayLeave(void) { [HelixPlayTogether.shared leave]; }
 
-// Stream games: not built yet.
-int HelixPlayStreamStart(const HelixPlayStreamOptions *options) { return -1; }
-void HelixPlayStreamStop(void) {}
-int HelixPlayStreamControllerPlayer(const void *controller) { return -1; }
+// Stream games: HelixPlayStream.mm.
+
+void HelixPlayRegisterStream(const void *raw, void *context) {
+    const HelixPlayCallbacks *callbacks = (const HelixPlayCallbacks *)raw;
+    HelixPlayTogether *play = HelixPlayTogether.shared;
+    dispatch_async([play queue], ^{
+        if (callbacks) HPTStreamCallbacks = *callbacks; else memset(&HPTStreamCallbacks, 0, sizeof HPTStreamCallbacks);
+        HPTStreamContext = context;
+        HPTStreamRegistered = callbacks != NULL;
+    });
+}
+
+NSString *HelixPlayTogetherHostMode(void) {
+    __block NSString *mode;
+    HPTOnQueue(^{ mode = [HelixPlayTogether.shared hostModeNow]; });
+    return mode;
+}
+
+BOOL HelixPlayTogetherInHelix(void) { return [HPTLogWhere isEqualToString:@"Helix"]; }

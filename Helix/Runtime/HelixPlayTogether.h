@@ -18,7 +18,7 @@
 //      game      The game does its own syncing or streaming over Helix's channels. Every player needs the
 //                game; Helix opens it on the guest's side when they join.
 //      lockstep  The same as "game" for Helix, for games that run in lockstep (send inputs, same frames).
-//      stream    Helix streams the host's game to guests who don't have it (not built yet).
+//      stream    Helix streams the host's game to guests, who watch in Helix and don't need the game.
 //
 //  These functions live in Helix (LiveContainerShared), so a game finds them at run time:
 //
@@ -42,7 +42,7 @@ extern "C" {
 #define HELIX_PLAY_EXPORT __attribute__((visibility("default")))
 
 /// Version of this API. Bumped when a function or callback changes.
-#define HELIX_PLAY_API_VERSION 2
+#define HELIX_PLAY_API_VERSION 3
 
 /// Send to every other player.
 #define HELIX_PLAY_EVERYONE (-1)
@@ -109,21 +109,36 @@ HELIX_PLAY_EXPORT int HelixPlaySendData(int toPlayer, const void *bytes, size_t 
 /// Leaves the session (the host ending it ends it for everyone).
 HELIX_PLAY_EXPORT void HelixPlayLeave(void);
 
-// MARK: Stream games (not built yet)
+// MARK: Stream games (mode "stream")
 //
-// For games declaring mode "stream", Helix will capture the host's picture and sound and send them to the
-// guests, who don't need the game installed, and feed each guest's controller back to the game as a
-// virtual controller. These are placeholders so games can be written against them; for now they return -1.
+// Level 0, no code: declare mode "stream" in Info.plist. Helix captures what the game presents (its CAMetalLayer
+// drawables) and its sound (its RemoteIO render callback or AudioQueue buffers), streams them to guests, who
+// watch in Helix without the game, and feeds each guest's controller back as a virtual GCController whose
+// playerIndex is the guest's slot (1-3). A game that supports a second controller for local co-op gets online
+// co-op with no changes. If the host may play without a controller, map players by GCController.playerIndex (or
+// SDL_GetGamepadPlayerIndex), not by "first controller found".
+//
+// Level 1, a few optional calls, for games that want more control:
 
 typedef struct {
-    int width, height, framesPerSecond;   // 0 for Helix's choice
-    int audio;                            // 1 to stream sound too
+    int width, height, framesPerSecond;   // reserved: 0 for Helix's choice (720p, 60)
+    int audio;                            // reserved
 } HelixPlayStreamOptions;
 
+/// Hand Helix the clean picture (before any overlay guests shouldn't see), each frame, before presenting:
+/// an id<MTLCommandBuffer> and an id<MTLTexture> (bridged). Helix copies it on the GPU in that command buffer.
+/// The first call turns off the automatic capture. Returns 0, or -1 when not a stream game.
+HELIX_PLAY_EXPORT int HelixPlaySubmitVideo(void *commandBuffer, void *texture);
+/// Hand Helix the game's final mix, interleaved float. The first call turns off the automatic capture.
+HELIX_PLAY_EXPORT int HelixPlaySubmitAudio(const float *samples, int frames, int channels, int sampleRate);
+/// Stream again after HelixPlayStreamStop (streaming starts by itself when a guest joins).
 HELIX_PLAY_EXPORT int HelixPlayStreamStart(const HelixPlayStreamOptions *options);
+/// Pause the stream, for example in a menu guests shouldn't see: guests see "The host paused the stream".
 HELIX_PLAY_EXPORT void HelixPlayStreamStop(void);
-/// Which player a virtual controller belongs to, once guests' controllers are fed to the game.
+/// Which player a GCController belongs to: 1-3 for a guest's virtual controller, -1 for any other.
 HELIX_PLAY_EXPORT int HelixPlayStreamControllerPlayer(const void *controller);
+/// What happens when a guest drops: 0 (default) their controller disconnects; reserved for more.
+HELIX_PLAY_EXPORT void HelixPlaySetDropPolicy(int policy);
 
 #ifdef __cplusplus
 }
