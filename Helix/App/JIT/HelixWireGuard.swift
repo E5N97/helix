@@ -60,13 +60,13 @@ PersistentKeepalive = 25
         lock.lock(); defer { lock.unlock() }
         if running { return }
         set_log_callback { level, message in
-            if level >= 2, let message { HelixDebugger.log("WireGuard: \(String(cString: message))") }
+            if level >= 1, let message { HelixDebugger.log("WireGuard: \(String(cString: message))") }
             return true
         }
         let result = start_emotional_damage(bindAddress)
         if result != lastResult || result == 0 {
             switch result {
-            case 0: HelixDebugger.log("WireGuard: Helix's loopback is listening on \(bindAddress).")
+            case 0: HelixDebugger.log("WireGuard: Helix's loopback is listening on \(bindAddress) (\(enabledOverride != nil ? "JIT helper" : "Helix"), pid \(getpid())).")
             case -4: HelixDebugger.log("WireGuard: another app (SideStore, or another Helix window) already has \(bindAddress); it serves Helix too.")
             default: HelixDebugger.log("WireGuard: couldn't start the loopback (\(result)).")
             }

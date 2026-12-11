@@ -8,6 +8,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 git -c advice.detachedHead=false clone -q --depth 1 --branch "$EM_PROXY_REF" https://github.com/SideStore/em_proxy.git "$WORK/em_proxy"
 cd "$WORK/em_proxy"
+# Helix: answer a stale session with a fresh handshake, so JIT doesn't wait 10-15 s after the proxy restarts.
+git apply "$ROOT/.github/em_proxy-fast-handshake.patch"
 rustup target add aarch64-apple-ios >/dev/null
 export IPHONEOS_DEPLOYMENT_TARGET=15.0
 export RUSTFLAGS="--remap-path-prefix=$PWD=em_proxy --remap-path-prefix=$HOME/.cargo=cargo --remap-path-prefix=$HOME/.rustup=rustup"
