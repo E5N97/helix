@@ -57,6 +57,9 @@ PersistentKeepalive = 25
     static func ensureProxy() {
 #if !targetEnvironment(simulator)
         guard isEnabled else { return }
+        // Helix itself (not the JIT helper): if a loopback already answers (the helper's, or SideStore's), leave
+        // it be. A second one would take WireGuard's traffic over and make it shake hands again.
+        if enabledOverride == nil, !isRunning, HelixVPN.connectOnce(timeout: 0.4) { return }
         lock.lock(); defer { lock.unlock() }
         if running { return }
         set_log_callback { level, message in
@@ -75,6 +78,8 @@ PersistentKeepalive = 25
         if result == 0 { running = true; startedAt = Date() }
 #endif
     }
+
+    private static var isRunning: Bool { lock.lock(); defer { lock.unlock() }; return running }
 
     static func stopProxy() {
 #if !targetEnvironment(simulator)

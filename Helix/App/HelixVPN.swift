@@ -42,7 +42,7 @@ enum HelixVPN {
         return false
     }
 
-    private static func connectOnce(timeout: TimeInterval) -> Bool {
+    static func connectOnce(timeout: TimeInterval) -> Bool {
         let fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
         guard fd >= 0 else { return false }
         defer { close(fd) }
