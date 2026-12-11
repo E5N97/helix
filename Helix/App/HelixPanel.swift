@@ -23,7 +23,7 @@ public enum HelixPanel: String, Identifiable {
         case .usage: String(localized: "Usage")
         case .jit: "JIT"
         case .controllers: String(localized: "Controllers")
-        case .playTogether: String(localized: "Play Together")
+        case .playTogether: String(localized: "Play Together (Beta)")
         }
     }
 }

@@ -166,11 +166,11 @@ struct HelixSettingsView: View {
                 .onAppear { HelixSharedPrefs.migratePerfOverlay() }
 
                 Section {
-                    HelixSettingsRow(icon: "person.2.fill", tint: .teal, title: String(localized: "Play Together"), detail: playTogetherDetail) { sharedModel.panel = .playTogether }
+                    HelixSettingsRow(icon: "person.2.fill", tint: .teal, title: String(localized: "Play Together (Beta)"), detail: playTogetherDetail) { sharedModel.panel = .playTogether }
                 } header: {
                     HelixSettingsHeaderText("Play Together")
                 } footer: {
-                    Text("Play games together with friends nearby, or over Tailscale.")
+                    Text("Play games together with friends nearby, or over Tailscale. Play Together is in beta: tell us on Discord if something goes wrong.")
                 }
                 .listRowBackground(Helix.panel)
 
