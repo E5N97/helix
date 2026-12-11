@@ -1,0 +1,36 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 4ca773d..c60988b 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -119,6 +119,7 @@ pub fn start_loopback(bind_addr: SocketAddrV4) -> Result<ProxyHandle, c_int> {
+ 
+     let join_handle = std::thread::spawn(move || {
+         let mut ready = false;
++        let mut stale_logged = false;
+         loop {
+             // Attempt to read from the UDP socket
+             match socket.set_read_timeout(Some(std::time::Duration::from_millis(5))) {
+@@ -144,6 +145,23 @@ pub fn start_loopback(bind_addr: SocketAddrV4) -> Result<ProxyHandle, c_int> {
+                                 log_msg(1, "Ready!!".to_string());
+                             }
+                         }
++                        boringtun::noise::TunnResult::Err(boringtun::noise::errors::WireGuardError::NoCurrentSession) => {
++                            // Helix: this proxy started after the client's last handshake (a new process), so the
++                            // client is still using a session we don't have. Start a handshake ourselves instead of
++                            // waiting 10-15 s for the client to retry. boringtun skips this while one is in flight.
++                            let mut out = [0_u8; 256];
++                            if let boringtun::noise::TunnResult::WriteToNetwork(b) =
++                                tun.format_handshake_initiation(&mut out, false)
++                            {
++                                if !stale_logged {
++                                    stale_logged = true;
++                                    log_msg(1, "Client has an old session: starting a new handshake".to_string());
++                                }
++                                if let Err(e) = socket.send_to(b, endpoint) {
++                                    log_msg(3, format!("Error sending UDP packet: {:?}", e));
++                                }
++                            }
++                        }
+                         boringtun::noise::TunnResult::Err(e) => {
+                             log_msg(2, format!("Decapsulation error: {:?}", e));
+                         }

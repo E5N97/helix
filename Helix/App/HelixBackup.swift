@@ -14,11 +14,11 @@ enum HelixBackup {
         case noContainer, zipFailed, emptyArchive, unreadable, unsafe
         var errorDescription: String? {
             switch self {
-            case .noContainer: "This app has no data folder yet. Open it once first."
-            case .zipFailed: "Couldn't create the backup."
-            case .emptyArchive: "That file doesn't contain app data."
-            case .unreadable: "That backup couldn't be read completely, so nothing was restored. It may be damaged or still downloading."
-            case .unsafe: "That file tries to put data outside the app's folder, so Helix didn't restore it."
+            case .noContainer: String(localized: "This app has no data folder yet. Open it once first.")
+            case .zipFailed: String(localized: "Couldn't create the backup.")
+            case .emptyArchive: String(localized: "That file doesn't contain app data.")
+            case .unreadable: String(localized: "That backup couldn't be read completely, so nothing was restored. It may be damaged or still downloading.")
+            case .unsafe: String(localized: "That file tries to put data outside the app's folder, so Helix didn't restore it.")
             }
         }
     }

@@ -19,9 +19,9 @@ struct HelixProfile: Codable, Identifiable, Equatable {
     var isBuiltIn: Bool { Self.builtIn.contains { $0.id == id } }
 
     static let builtIn: [HelixProfile] = [
-        .init(id: "standard", name: "Standard", jit: false, script: "universal", keepAwake: false, orientation: 0),
-        .init(id: "game", name: "Game", jit: false, script: "universal", keepAwake: true, orientation: Int(LCOrientationLock.Landscape.rawValue)),
-        .init(id: "emulator", name: "Emulator (JIT)", jit: true, script: "universal", keepAwake: true, orientation: Int(LCOrientationLock.Landscape.rawValue)),
+        .init(id: "standard", name: String(localized: "Standard"), jit: false, script: "universal", keepAwake: false, orientation: 0),
+        .init(id: "game", name: String(localized: "Game"), jit: false, script: "universal", keepAwake: true, orientation: Int(LCOrientationLock.Landscape.rawValue)),
+        .init(id: "emulator", name: String(localized: "Emulator (JIT)"), jit: true, script: "universal", keepAwake: true, orientation: Int(LCOrientationLock.Landscape.rawValue)),
     ]
 }
 
@@ -105,15 +105,15 @@ enum HelixControllerLayout: String, CaseIterable, Identifiable {
         switch self {
         case .standard: "Xbox / PlayStation"
         case .nintendo: "Nintendo"
-        case .off: "Off"
+        case .off: String(localized: "Off")
         }
     }
 
     var detail: String {
         switch self {
-        case .standard: "A or Cross plays, X or Square opens the card, B or Circle goes back."
-        case .nintendo: "The right button plays, the top button opens the card, the bottom button goes back."
-        case .off: "The controller doesn't move around the Library."
+        case .standard: String(localized: "A or Cross plays, X or Square opens the card, B or Circle goes back.")
+        case .nintendo: String(localized: "The right button plays, the top button opens the card, the bottom button goes back.")
+        case .off: String(localized: "The controller doesn't move around the Library.")
         }
     }
 }

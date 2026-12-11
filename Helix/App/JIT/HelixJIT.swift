@@ -14,7 +14,7 @@ import SwiftUI
 enum HelixJITMethod: String, CaseIterable, Identifiable {
     case builtIn, stikDebug
     var id: String { rawValue }
-    var title: String { self == .builtIn ? "Built-in" : "StikDebug" }
+    var title: String { self == .builtIn ? String(localized: "Built-in") : "StikDebug" }
 
     private static func key(_ app: String) -> String { "helix.jit.method.\(app)" }
     static func stored(for app: String) -> HelixJITMethod {
@@ -41,21 +41,21 @@ enum HelixJITScript: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .universal: "Universal"
-        case .legacy: "Legacy"
-        case .app: "App's own"
-        case .custom: "Imported file"
-        case .none: "No script"
+        case .universal: String(localized: "Universal")
+        case .legacy: String(localized: "Legacy")
+        case .app: String(localized: "App's own")
+        case .custom: String(localized: "Imported file")
+        case .none: String(localized: "No script")
         }
     }
 
     var detail: String {
         switch self {
-        case .universal: "Recommended. Works for most apps."
-        case .legacy: "For apps built for the older script."
-        case .app: "The script this app sent when it asked for JIT."
-        case .custom: "Sends the JavaScript file you imported."
-        case .none: "Attach only. No script is sent."
+        case .universal: String(localized: "Recommended. Works for most apps.")
+        case .legacy: String(localized: "For apps built for the older script.")
+        case .app: String(localized: "The script this app sent when it asked for JIT.")
+        case .custom: String(localized: "Sends the JavaScript file you imported.")
+        case .none: String(localized: "Attach only. No script is sent.")
         }
     }
 
@@ -140,7 +140,7 @@ final class HelixJITSession: ObservableObject {
         }
 
         guard let url = HelixJIT.stikDebugURL(bundleID: Bundle.main.bundleIdentifier ?? "", script: script) else {
-            return await fail("Couldn't build the StikDebug link.")
+            return await fail(String(localized: "Couldn't build the StikDebug link."))
         }
 
         var left = false
@@ -153,7 +153,7 @@ final class HelixJITSession: ObservableObject {
         ]
 
         guard await UIApplication.shared.open(url) else {
-            return await fail("StikDebug isn't installed. Install it, then try again.")
+            return await fail(String(localized: "StikDebug isn't installed. Install it, then try again."))
         }
         phase = .waiting
 
@@ -218,7 +218,7 @@ struct HelixJITCard: View {
                                 .padding(.horizontal, 18).frame(height: 40)
                                 .background(Helix.cream, in: Capsule())
                         }
-                        Button(isFailure ? "OK" : "Cancel") { session.cancel() }
+                        Button(isFailure ? "OK" : String(localized: "Cancel")) { session.cancel() }
                             .buttonStyle(HelixPlainStyle())
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                             .padding(.horizontal, 18).frame(height: 40)
@@ -238,18 +238,18 @@ struct HelixJITCard: View {
 
     private func title(_ name: String) -> String {
         switch session.phase {
-        case .opening: "Opening StikDebug…"
-        case .waiting: "Enabling JIT for \(name)"
-        case .launching: "Starting \(name)…"
-        case .failed: "Couldn't enable JIT"
+        case .opening: String(localized: "Opening StikDebug…")
+        case .waiting: String(localized: "Enabling JIT for \(name)")
+        case .launching: String(localized: "Starting \(name)…")
+        case .failed: String(localized: "Couldn't enable JIT")
         }
     }
 
     private var detail: String {
         switch session.phase {
-        case .opening: "One moment."
-        case .waiting: "StikDebug will take it from here. Come back to Helix and \(name0) starts by itself."
-        case .launching: "Almost there."
+        case .opening: String(localized: "One moment.")
+        case .waiting: String(localized: "StikDebug will take it from here. Come back to Helix and \(name0) starts by itself.")
+        case .launching: String(localized: "Almost there.")
         case .failed(let m): m
         }
     }
@@ -264,5 +264,5 @@ enum HelixBuild {
     static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?" }
     /// e.g. "Release (main/52ce51e)"
     static var source: String? { Bundle.main.infoDictionary?["LCVersionInfo"] as? String }
-    static var display: String { "Version \(version) (\(build))" }
+    static var display: String { String(localized: "Version \(version) (\(build))") }
 }

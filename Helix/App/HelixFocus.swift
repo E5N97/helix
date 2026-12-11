@@ -454,14 +454,14 @@ struct HelixHintBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            hint(.up, "Move")
-            hint(.select, "Select")
-            hint(.back, "Back")
+            hint(.up, String(localized: "Move"))
+            hint(.select, String(localized: "Select"))
+            hint(.back, String(localized: "Back"))
             if tabs {
                 if input.keyCap(for: .tabNext) == nil, let l = input.glyph(for: .tabPrev), let r = input.glyph(for: .tabNext) {
                     HStack(spacing: 4) { Image(systemName: l); Image(systemName: r); Text("Tabs") }
                 } else {
-                    hint(.tabNext, "Tabs")
+                    hint(.tabNext, String(localized: "Tabs"))
                 }
             }
         }

@@ -46,6 +46,7 @@ extern BOOL helixReattachJIT(NSData *script);
     if (chosen.length) pending[@"helixScript"] = chosen;
     id port = [lcUserDefaults objectForKey:@"helix.jit.port"];
     if (port) pending[@"helixPort"] = port;
+    if ([lcUserDefaults boolForKey:@"helix.jit.wireguard"]) pending[@"helixWireGuard"] = @YES;
     return pending;
 }
 

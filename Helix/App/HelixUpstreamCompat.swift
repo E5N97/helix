@@ -26,7 +26,7 @@ enum JITEnablerType: Int, CaseIterable, Identifiable {
         case .StosDebug: "StosDebug"
         case .StosDebugLC: "StosDebug (Another LiveContainer/Multitask)"
         case .SideStore: "SideStore"
-        case .JITStreamerEBLegacy: "JitStreamer-EB (Relaunch)"
+        case .JITStreamerEBLegacy: String(localized: "JitStreamer-EB (Relaunch)")
         case .SideJITServer: "SideJITServer/JITStreamer 2.0"
         }
     }

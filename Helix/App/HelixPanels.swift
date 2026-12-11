@@ -60,11 +60,11 @@ struct HelixHealthView: View {
                 }
 
                 HStack(spacing: 10) {
-                    pill("arrow.clockwise", "Check again") { Task { await health.run() } }
-                    pill("square.and.arrow.up", "Share report") {
+                    pill("arrow.clockwise", String(localized: "Check again")) { Task { await health.run() } }
+                    pill("square.and.arrow.up", String(localized: "Share report")) {
                         Task { if let url = await health.reportFile() { HelixBackup.share(url) } }
                     }
-                    pill(copied ? "checkmark" : "doc.on.doc", copied ? "Copied" : "Copy") {
+                    pill(copied ? "checkmark" : "doc.on.doc", copied ? String(localized: "Copied") : String(localized: "Copy")) {
                         Task {
                             UIPasteboard.general.string = await health.diagnostics()
                             copied = true
@@ -78,7 +78,7 @@ struct HelixHealthView: View {
                     .font(.caption2).foregroundStyle(.white.opacity(0.45))
 
                 if !log.entries.isEmpty {
-                    Helix.caption("Recent launches").padding(.top, 10)
+                    Helix.caption(String(localized: "Recent launches")).padding(.top, 10)
                     HelixLaunchRows(entries: Array(log.entries.prefix(8)), showApp: true)
                 }
             }
@@ -110,13 +110,13 @@ struct HelixLaunchRows: View {
                     HStack(spacing: 8) {
                         Image(systemName: e.ok ? "play.circle.fill" : "exclamationmark.circle.fill")
                             .foregroundStyle(e.ok ? Helix.ready : .red)
-                        Text(showApp ? e.appName : (e.ok ? "Started" : "Couldn't open"))
+                        Text(showApp ? e.appName : (e.ok ? String(localized: "Started") : String(localized: "Couldn't open")))
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                         Spacer()
                         Text(DateFormatter.localizedString(from: e.date, dateStyle: .short, timeStyle: .short))
                             .font(.caption2).foregroundStyle(.white.opacity(0.45))
                     }
-                    Text("\(e.mode == "multitask" ? "Multitask window" : "Full screen")\(e.jit ? " · JIT" : "")\(e.ok ? "" : " · failed")")
+                    Text((e.mode == "multitask" ? String(localized: "Multitask window") : String(localized: "Full screen")) + (e.jit ? " · JIT" : "") + (e.ok ? "" : " · " + String(localized: "failed")))
                         .font(.caption).foregroundStyle(.white.opacity(0.55))
                     if let issue {
                         Text(issue.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.orange)
@@ -147,19 +147,19 @@ struct HelixDeviceView: View {
         let _ = tick
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                section("This device", [
-                    ("Model", HelixDevice.model),
-                    ("Memory (RAM)", HelixDevice.bytes(HelixDevice.ramBytes)),
-                    ("Available to Helix now", HelixDevice.bytes(HelixDevice.availableBytes)),
-                    ("Temperature", HelixDevice.thermal),
-                    ("Battery", HelixDevice.batteryText()),
-                    ("Low Power Mode", HelixDevice.lowPower ? "On" : "Off"),
+                section(String(localized: "This device"), [
+                    (String(localized: "Model"), HelixDevice.model),
+                    (String(localized: "Memory (RAM)"), HelixDevice.bytes(HelixDevice.ramBytes)),
+                    (String(localized: "Available to Helix now"), HelixDevice.bytes(HelixDevice.availableBytes)),
+                    (String(localized: "Temperature"), HelixDevice.thermal),
+                    (String(localized: "Battery"), HelixDevice.batteryText()),
+                    (String(localized: "Low Power Mode"), HelixDevice.lowPower ? String(localized: "On") : String(localized: "Off")),
                 ])
 
                 headroom
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Helix.caption("Memory permissions")
+                    Helix.caption(String(localized: "Memory permissions"))
                     VStack(spacing: 0) {
                         ForEach(Array(HelixDevice.memoryEntitlements.enumerated()), id: \.offset) { i, item in
                             if i > 0 { Divider().overlay(.white.opacity(0.08)) }
@@ -167,7 +167,7 @@ struct HelixDeviceView: View {
                             HStack {
                                 Text(item.1).foregroundStyle(.white)
                                 Spacer()
-                                Text(value == true ? "Granted" : "Not granted")
+                                Text(value == true ? String(localized: "Granted") : String(localized: "Not granted"))
                                     .foregroundStyle(value == true ? Helix.ready : .white.opacity(0.5))
                             }
                             .font(.system(size: 15))
@@ -195,7 +195,7 @@ struct HelixDeviceView: View {
         let share = min(1, max(0, free / ram))
         let tone: Color = free < 800_000_000 ? .red : (free < 1_800_000_000 ? .orange : Helix.ready)
         return VStack(alignment: .leading, spacing: 8) {
-            Helix.caption("Memory headroom")
+            Helix.caption(String(localized: "Memory headroom"))
             VStack(alignment: .leading, spacing: 10) {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -204,9 +204,9 @@ struct HelixDeviceView: View {
                     }
                 }
                 .frame(height: 10)
-                Text(free < 800_000_000 ? "Very low. Close other apps before starting anything heavy."
-                     : free < 1_800_000_000 ? "Getting tight. Heavy emulators may be closed by iOS."
-                     : "Plenty of room.")
+                Text(free < 800_000_000 ? String(localized: "Very low. Close other apps before starting anything heavy.")
+                     : free < 1_800_000_000 ? String(localized: "Getting tight. Heavy emulators may be closed by iOS.")
+                     : String(localized: "Plenty of room."))
                     .font(.footnote).foregroundStyle(.white.opacity(0.7))
             }
             .padding(16)

@@ -1,4 +1,7 @@
-## Helix 2.1.0 (test build)
+## Helix 3.0 (in progress)
+
+- **JIT over WireGuard:** LocalDevVPN is off the App Store, so built-in JIT can now use WireGuard instead (Settings → JIT → Use WireGuard). LocalDevVPN still works.
+
 
 Play Together: the groundwork for playing games together, nearby or over Tailscale.
 
@@ -50,6 +53,30 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
 - Inside a game, other players' Helix version showed as 1.0. It shows the real version now.
 - Coming back to Helix sometimes said to check Local Network when the system's network discovery had just restarted.
   Helix now starts listening again on its own.
+
+## Helix 2.0.20
+
+Helix in your language.
+
+### Added
+
+- **Helix speaks 10 more languages:** Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French,
+  German, Italian, Portuguese (Brazil) and Russian. Helix follows your iPhone or iPad's language: change it in iOS **Settings → General → Language & Region**.
+- Helix is designed in English first, so some translations may be slightly off. A note at the bottom of Helix's
+  Settings says so. Tell us on Discord if something reads wrong.
+
+### Not translated yet
+
+- The Home Screen widget and the in-game Helix bar are still in English.
+- Diagnostic reports stay in English, so they can be read when you share them for help.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
 
 ## Helix 2.0.19
 

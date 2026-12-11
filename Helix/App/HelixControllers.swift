@@ -22,16 +22,16 @@ extension HelixInput {
             return vendor.replacingOccurrences(of: " - ", with: " ").replacingOccurrences(of: "  ", with: " ")
         }
         if c.extendedGamepad is GCDualSenseGamepad {
-            return category.localizedCaseInsensitiveContains("edge") ? "Sony DualSense Edge" : "Sony DualSense"
+            return category.localizedCaseInsensitiveContains("edge") ? String(localized: "Sony DualSense Edge") : String(localized: "Sony DualSense")
         }
-        if c.extendedGamepad is GCDualShockGamepad { return "Sony DualShock 4" }
+        if c.extendedGamepad is GCDualShockGamepad { return String(localized: "Sony DualShock 4") }
         if c.extendedGamepad is GCXboxGamepad {
-            return category.localizedCaseInsensitiveContains("elite") ? "Xbox Elite Controller" : "Xbox Controller"
+            return category.localizedCaseInsensitiveContains("elite") ? String(localized: "Xbox Elite Controller") : String(localized: "Xbox Controller")
         }
         if category.localizedCaseInsensitiveContains("switch") || category.localizedCaseInsensitiveContains("joy-con") {
             return category.replacingOccurrences(of: "Nintendo ", with: "Nintendo ")
         }
-        return vendor.isEmpty ? (category.isEmpty ? "Controller" : category) : vendor
+        return vendor.isEmpty ? (category.isEmpty ? String(localized: "Controller") : category) : vendor
     }
 
     /// The maker's logo where SF Symbols has one, else a generic controller.
@@ -55,7 +55,7 @@ extension HelixInput {
         let generic = name.isEmpty || name.localizedCaseInsensitiveContains("generic")
             || name.caseInsensitiveCompare("keyboard") == .orderedSame
         guard generic else { return name }
-        return UIDevice.current.userInterfaceIdiom == .pad ? "Magic Keyboard" : "Keyboard"
+        return UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "Magic Keyboard") : String(localized: "Keyboard")
     }
 }
 
@@ -110,7 +110,7 @@ final class HelixPadTester {
 
     /// Everything counted towards "inputs tested", in the order the board shows them.
     static let buttonKeys = ["A", "B", "X", "Y", "L1", "R1", "L3", "R3", "UP", "DOWN", "LEFT", "RIGHT", "OPTIONS", "MENU"]
-    static let all = ["L STICK", "R STICK", "L2", "R2"] + buttonKeys
+    static let all = ["L STICK", String(localized: "R STICK"), "L2", "R2"] + buttonKeys
     static let buckets = 32
 
     private(set) var now = Snapshot()
@@ -189,8 +189,8 @@ final class HelixPadTester {
         // Sticks: tested once pushed to the edge most of the way round.
         s.lx = pad.leftThumbstick.xAxis.value; s.ly = pad.leftThumbstick.yAxis.value
         s.rx = pad.rightThumbstick.xAxis.value; s.ry = pad.rightThumbstick.yAxis.value
-        if record(s.lx, s.ly, into: &reachL) { mark("L STICK") }
-        if record(s.rx, s.ry, into: &reachR) { mark("R STICK") }
+        if record(s.lx, s.ly, into: &reachL) { mark(String(localized: "L STICK")) }
+        if record(s.rx, s.ry, into: &reachR) { mark(String(localized: "R STICK")) }
         now = s
     }
 
@@ -312,9 +312,9 @@ struct HelixControllerTestView: View {
     }
 
     private func details(_ c: GCController) -> String {
-        var parts: [String] = [c.isAttachedToDevice ? "Attached" : "Wireless"]
+        var parts: [String] = [c.isAttachedToDevice ? String(localized: "Attached") : String(localized: "Wireless")]
         if let b = c.battery, b.batteryState != .unknown {
-            parts.append("\(Int(b.batteryLevel * 100))%" + (b.batteryState == .charging ? " charging" : ""))
+            parts.append("\(Int(b.batteryLevel * 100))%" + (b.batteryState == .charging ? String(localized: " charging") : ""))
         }
         return parts.joined(separator: " · ")
     }
@@ -366,7 +366,7 @@ private struct HelixTestBoard: View {
                 }
                 .frame(width: 18, height: 18)
                 .animation(.snappy, value: done)
-                Text(done == total ? "ALL \(total) INPUTS WORK" : "\(done) / \(total) INPUTS TESTED")
+                Text(done == total ? String(localized: "ALL \(total) INPUTS WORK") : String(localized: "\(done) / \(total) INPUTS TESTED"))
                     .font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(done == total ? Helix.ready : .white.opacity(0.85))
                 Spacer()
                 if done > 0 {
@@ -379,9 +379,9 @@ private struct HelixTestBoard: View {
 
             // Sticks and triggers.
             HStack(spacing: 8) {
-                HelixStickTile(title: "L STICK", x: tester.now.lx, y: tester.now.ly, reach: tester.reachL,
+                HelixStickTile(title: String(localized: "L STICK"), x: tester.now.lx, y: tester.now.ly, reach: tester.reachL,
                                click: tester.pressed("L3"), done: tester.tested.contains("L STICK"))
-                HelixStickTile(title: "R STICK", x: tester.now.rx, y: tester.now.ry, reach: tester.reachR,
+                HelixStickTile(title: String(localized: "R STICK"), x: tester.now.rx, y: tester.now.ry, reach: tester.reachR,
                                click: tester.pressed("R3"), done: tester.tested.contains("R STICK"))
                 VStack(spacing: 8) {
                     triggerTile("L2"); triggerTile("R2")

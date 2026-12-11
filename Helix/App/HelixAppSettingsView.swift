@@ -73,7 +73,7 @@ struct HelixAppSettingsView: View {
                     }
                 }
             } header: {
-                HelixSettingsHeaderText("Storage")
+                HelixSettingsHeaderText(String(localized: "Storage"))
             }
             .listRowBackground(Helix.panel)
 
@@ -101,7 +101,7 @@ struct HelixAppSettingsView: View {
                     }
                 }
             } header: {
-                HelixSettingsHeaderText("Data folders")
+                HelixSettingsHeaderText(String(localized: "Data folders"))
             } footer: {
                 Text("Each data folder is a separate set of saves and settings. Choose which one the game uses on its card.")
             }
@@ -109,7 +109,7 @@ struct HelixAppSettingsView: View {
 
             // Launch.
             Section {
-                HelixSettingsToggle(icon: "square.stack.3d.up.fill", tint: .purple, title: "Helper process support",
+                HelixSettingsToggle(icon: "square.stack.3d.up.fill", tint: .purple, title: String(localized: "Helper process support"),
                                     isOn: $model.uiHelperProcessesSupport)
                     .disabled(model.uiIs32bit)
                 if model.uiIsJITNeeded, !model.uiIs32bit {
@@ -126,7 +126,7 @@ struct HelixAppSettingsView: View {
                     showLanguages = true
                 }
             } header: {
-                HelixSettingsHeaderText("Launch")
+                HelixSettingsHeaderText(String(localized: "Launch"))
             } footer: {
                 if model.uiIsJITNeeded, !model.uiIs32bit {
                     Text("Custom script: your own JavaScript for JIT, used instead of the script chosen on the game's card.")
@@ -148,7 +148,7 @@ struct HelixAppSettingsView: View {
                         .transition(.opacity)
                 }
             } header: {
-                HelixSettingsHeaderText("Privacy")
+                HelixSettingsHeaderText(String(localized: "Privacy"))
             } footer: {
                 if model.uiIsLocked {
                     Text("lc.appSettings.hideAppDesc".loc)
@@ -173,28 +173,28 @@ struct HelixAppSettingsView: View {
                     .contentShape(Rectangle())
                 }
                 if showAdvanced {
-                    HelixSettingsToggle(icon: "doc.badge.ellipsis", tint: .gray, title: "Fix file picker", isOn: $model.uiFixFilePickerNew)
-                    HelixSettingsToggle(icon: "bell.badge.fill", tint: .gray, title: "Fix local notifications", isOn: $model.uiFixLocalNotification)
+                    HelixSettingsToggle(icon: "doc.badge.ellipsis", tint: .gray, title: String(localized: "Fix file picker"), isOn: $model.uiFixFilePickerNew)
+                    HelixSettingsToggle(icon: "bell.badge.fill", tint: .gray, title: String(localized: "Fix local notifications"), isOn: $model.uiFixLocalNotification)
                     if #available(iOS 26.0, *) {
-                        HelixSettingsToggle(icon: "clock.arrow.2.circlepath", tint: .gray, title: "Fix background tasks", isOn: $model.uiFixBackgroundTaskIdentifiers)
+                        HelixSettingsToggle(icon: "clock.arrow.2.circlepath", tint: .gray, title: String(localized: "Fix background tasks"), isOn: $model.uiFixBackgroundTaskIdentifiers)
                     }
-                    HelixSettingsToggle(icon: "number", tint: .gray, title: "Use Helix bundle ID", isOn: $model.uiUseLCBundleId)
-                    HelixSettingsToggle(icon: "eye.slash", tint: .gray, title: "Hide Helix from the app", isOn: $model.uiHideLiveContainer)
-                    HelixSettingsToggle(icon: "syringe.fill", tint: .gray, title: "Don't inject TweakLoader", isOn: $model.uiDontInjectTweakLoader)
+                    HelixSettingsToggle(icon: "number", tint: .gray, title: String(localized: "Use Helix bundle ID"), isOn: $model.uiUseLCBundleId)
+                    HelixSettingsToggle(icon: "eye.slash", tint: .gray, title: String(localized: "Hide Helix from the app"), isOn: $model.uiHideLiveContainer)
+                    HelixSettingsToggle(icon: "syringe.fill", tint: .gray, title: String(localized: "Don't inject TweakLoader"), isOn: $model.uiDontInjectTweakLoader)
                         .disabled(model.uiTweakLoaderInjectFailed)
                     if model.uiDontInjectTweakLoader {
-                        HelixSettingsToggle(icon: "nosign", tint: .gray, title: "Don't load TweakLoader", isOn: $model.uiDontLoadTweakLoader)
+                        HelixSettingsToggle(icon: "nosign", tint: .gray, title: String(localized: "Don't load TweakLoader"), isOn: $model.uiDontLoadTweakLoader)
                     }
-                    HelixSettingsToggle(icon: "clock.arrow.circlepath", tint: .gray, title: "Classic mode", isOn: $model.uiClassicMode)
-                    HelixSettingsToggle(icon: "iphone.gen3", tint: .gray, title: "Spoof SDK version", isOn: $model.uiSpoofSDKVersion)
-                    HelixSettingsToggle(icon: "tray.and.arrow.down.fill", tint: .gray, title: "Symlink inbox (file picker)", isOn: $model.uiDoSymlinkInbox)
-                    HelixSettingsRow(icon: "signature", tint: .orange, title: "Force re-sign", chevron: false) {
+                    HelixSettingsToggle(icon: "clock.arrow.circlepath", tint: .gray, title: String(localized: "Classic mode"), isOn: $model.uiClassicMode)
+                    HelixSettingsToggle(icon: "iphone.gen3", tint: .gray, title: String(localized: "Spoof SDK version"), isOn: $model.uiSpoofSDKVersion)
+                    HelixSettingsToggle(icon: "tray.and.arrow.down.fill", tint: .gray, title: String(localized: "Symlink inbox (file picker)"), isOn: $model.uiDoSymlinkInbox)
+                    HelixSettingsRow(icon: "signature", tint: .orange, title: String(localized: "Force re-sign"), chevron: false) {
                         Task { await forceResign() }
                     }
                     .disabled(model.isAppRunning)
                 }
             } header: {
-                HelixSettingsHeaderText("More")
+                HelixSettingsHeaderText(String(localized: "More"))
             } footer: {
                 Text("Compatibility switches for apps that misbehave. Leave them off unless a game needs one.")
             }
@@ -332,7 +332,7 @@ struct HelixAppSettingsView: View {
             HelixSettingsIcon(symbol: "curlybraces", tint: .orange)
             Text("Custom script").foregroundStyle(.white)
             Spacer(minLength: 8)
-            Text(loaded ? "lc.appSettings.jit26.scriptLoaded".loc : "None").foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+            Text(loaded ? "lc.appSettings.jit26.scriptLoaded".loc : String(localized: "None")).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
             if loaded {
                 Button { model.jitLaunchScriptJs = nil } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.45))
@@ -353,7 +353,7 @@ struct HelixAppSettingsView: View {
             do {
                 model.jitLaunchScriptJs = try Data(contentsOf: url).base64EncodedString()
             } catch {
-                errorInfo = "Failed to read file: \(error.localizedDescription)"
+                errorInfo = String(localized: "Failed to read file: \(error.localizedDescription)")
                 errorShow = true
             }
         }
@@ -467,7 +467,7 @@ struct HelixAppSettingsView: View {
             }
             
             guard let bookmark = LCUtils.bookmark(for: url) else {
-                errorInfo = "Unable to generate a bookmark for the selected URL!"
+                errorInfo = String(localized: "Unable to generate a bookmark for the selected URL!")
                 errorShow = true
                 return
             }

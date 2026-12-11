@@ -47,13 +47,13 @@ enum HelixCategories {
             || info["GCSupportsControllerUserInteraction"] != nil || info["GCSupportsGameMode"] != nil
             || info["GCSupportedGameControllers"] != nil
             || ((info["UIRequiredDeviceCapabilities"] as? [String]) ?? []).contains("metal") && info["UIFileSharingEnabled"] == nil && category.isEmpty
-        if looksLikeGame { return "Games" }
+        if looksLikeGame { return String(localized: "Games") }
 
         switch category {
-        case "video", "music", "entertainment", "photography", "news", "sports": return "Media"
-        case "social-networking", "lifestyle": return "Social"
+        case "video", "music", "entertainment", "photography", "news", "sports": return String(localized: "Media")
+        case "social-networking", "lifestyle": return String(localized: "Social")
         case "utilities", "productivity", "developer-tools", "navigation", "travel", "weather", "finance", "business",
-             "reference", "education", "graphics-design", "health-fitness", "medical", "food-drink", "shopping": return "Tools"
+             "reference", "education", "graphics-design", "health-fitness", "medical", "food-drink", "shopping": return String(localized: "Tools")
         default: break
         }
         if mediaWords.contains(where: { name.contains($0) }) { return "Media" }

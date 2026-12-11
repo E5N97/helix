@@ -30,7 +30,19 @@ enum HelixVPN {
 #endif
     }
 
-    private static func probe(timeout: TimeInterval) -> Bool {
+    /// Blocking. With WireGuard, starts Helix's loopback first; one that has only just started gets a
+    /// while to answer, since WireGuard takes a few seconds to shake hands with it again.
+    static func probe(timeout: TimeInterval) -> Bool {
+        HelixWireGuard.ensureProxy()
+        if connectOnce(timeout: timeout) { return true }
+        while HelixWireGuard.justStarted {
+            if connectOnce(timeout: 2) { return true }
+            usleep(500_000)
+        }
+        return false
+    }
+
+    static func connectOnce(timeout: TimeInterval) -> Bool {
         let fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
         guard fd >= 0 else { return false }
         defer { close(fd) }
@@ -60,6 +72,8 @@ enum HelixVPN {
 
     /// Opens LocalDevVPN, or its App Store page (which shows Open when it's installed).
     @MainActor static func open() {
+        // WireGuard has no link to open it: its App Store page shows Open when it's installed.
+        if HelixWireGuard.isEnabled { UIApplication.shared.open(HelixWireGuard.appStoreURL); return }
         UIApplication.shared.open(URL(string: "localdevvpn://")!) { opened in
             if !opened { UIApplication.shared.open(URL(string: "https://apps.apple.com/app/id6755608044")!) }
         }
@@ -72,12 +86,12 @@ struct HelixVPNAlert: ViewModifier {
     let playAnyway: (HelixGame) -> Void
 
     func body(content: Content) -> some View {
-        content.alert("LocalDevVPN isn't connected", isPresented: Binding(get: { app != nil }, set: { if !$0 { app = nil } })) {
-            Button("Open LocalDevVPN") { HelixVPN.open() }
+        content.alert(HelixWireGuard.named(String(localized: "LocalDevVPN isn't connected")), isPresented: Binding(get: { app != nil }, set: { if !$0 { app = nil } })) {
+            Button(HelixWireGuard.named(String(localized: "Open LocalDevVPN"))) { HelixVPN.open() }
             Button("Play anyway") { if let app { playAnyway(app) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(app?.name ?? "This game") uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.")
+            Text(HelixWireGuard.named(String(localized: "\(app?.name ?? "This game") uses JIT, and Helix turns JIT on through LocalDevVPN. Turn the VPN on, come back to Helix and press Play again.")))
         }
     }
 }
@@ -100,11 +114,11 @@ final class HelixVPNStatus {
 
     /// "Built-in · VPN on", for the JIT row in Settings.
     var settingsDetail: String {
-        guard HelixDebugger.isReady else { return "Not set up" }
+        guard HelixDebugger.isReady else { return String(localized: "Not set up") }
         switch connected {
-        case true?: return "Built-in · VPN on"
-        case false?: return "Built-in · VPN off"
-        case nil: return "Built-in"
+        case true?: return String(localized: "Built-in · VPN on")
+        case false?: return String(localized: "Built-in · VPN off")
+        case nil: return String(localized: "Built-in")
         }
     }
 }
@@ -127,10 +141,10 @@ struct HelixVPNRow: View {
                 .fill(status.connected == true ? Helix.ready : status.connected == false ? Color.orange : Color.white.opacity(0.3))
                 .frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 2) {
-                Text("LocalDevVPN").foregroundStyle(.white)
-                Text(status.connected == true ? "Connected. JIT is ready to turn on."
-                     : status.connected == false ? "Off. Turn it on before you play."
-                     : "Checking…")
+                Text(HelixWireGuard.vpnName).foregroundStyle(.white)
+                Text(status.connected == true ? String(localized: "Connected. JIT is ready to turn on.")
+                     : status.connected == false ? String(localized: "Off. Turn it on before you play.")
+                     : String(localized: "Checking…"))
                     .font(.caption).foregroundStyle(.white.opacity(0.55))
             }
             Spacer()

@@ -30,7 +30,7 @@ struct HelixMultitaskSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Helix.caption("Games open in")
+                    Helix.caption(String(localized: "Games open in"))
                     VStack(spacing: 0) {
                         ForEach(Array(HelixOpenIn.available.enumerated()), id: \.element) { i, option in
                             if i > 0 { Divider().overlay(.white.opacity(0.08)) }
@@ -71,7 +71,7 @@ struct HelixMultitaskSettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Helix.caption("Dock")
+                    Helix.caption(String(localized: "Dock"))
                     Button {
                         HelixWindows.shared.resetDock()
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()

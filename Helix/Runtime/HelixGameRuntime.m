@@ -197,8 +197,9 @@ static NSString *helixStartJITHelper(NSDictionary *pending, BOOL wait) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
     }
     if (helixJITEnabled()) return nil;
+    NSString *vpn = [lcUserDefaults boolForKey:@"helix.jit.wireguard"] ? @"WireGuard" : @"LocalDevVPN";
     return ended ? @"Helix's JIT helper stopped before JIT was on. Settings → JIT → Last JIT log shows why."
-                 : @"Helix couldn't turn on JIT in time. Make sure LocalDevVPN is connected, then try again. Settings → JIT → Last JIT log shows details.";
+                 : [NSString stringWithFormat:@"Helix couldn't turn on JIT in time. Make sure %@ is connected, then try again. Settings → JIT → Last JIT log shows details.", vpn];
 }
 
 BOOL helixJITHelperIsRunning(void) {

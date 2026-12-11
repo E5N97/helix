@@ -48,7 +48,7 @@ struct HelixStorageView: View {
                 summary
                 if let items = model.breakdown?.appItems, !items.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Helix.caption("Games and apps")
+                        Helix.caption(String(localized: "Games and apps"))
                         VStack(spacing: 0) {
                             ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                                 if i > 0 { Divider().overlay(.white.opacity(0.08)).padding(.leading, 66) }
@@ -80,8 +80,8 @@ struct HelixStorageView: View {
                     Text("used by \(count) game\(count == 1 ? "" : "s")").font(.subheadline).foregroundStyle(.white.opacity(0.6))
                 }
                 let parts: [(String, Int64, Color)] = [
-                    ("Games", b.appBundleSize, Helix.cream),
-                    ("Saved data", b.containersSize, Helix.ready),
+                    (String(localized: "Games"), b.appBundleSize, Helix.cream),
+                    (String(localized: "Saved data"), b.containersSize, Helix.ready),
                 ]
                 GeometryReader { g in
                     HStack(spacing: 3) {
@@ -124,7 +124,7 @@ struct HelixStorageView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 42 * 0.2237, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.appModel.helixName).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                Text(HelixStats.ago(item.appModel.appInfo.lastLaunched).map { "Played \($0)" } ?? "Not played yet")
+                Text(HelixStats.ago(item.appModel.appInfo.lastLaunched).map { String(localized: "Played \($0)") } ?? String(localized: "Not played yet"))
                     .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -156,15 +156,15 @@ private struct HelixOwnFilesCard: View {
         let leftoverTotal = leftovers?.reduce(Int64(0)) { $0 + $1.size }
         let known = (backups ?? 0) + (inbox ?? 0) + (caches ?? 0) + (leftoverTotal ?? 0)
         let rows: [(String, String, Int64?)] = [
-            ("Saved data from removed games", "Kept when a game was uninstalled; not used by any installed game", leftoverTotal),
-            ("Backups", "Data zipped before updates and from save history", backups),
-            ("Unfinished imports", "IPAs set aside in the Inbox", inbox),
-            ("Caches and temporary files", "Safe for iOS to clear", caches),
-            ("Shared data and tweaks", "Shared app data and tweak libraries", b.appGroupSize + b.tweaksSize),
-            ("Everything else", "Helix's own settings, logs and leftovers", backups == nil ? nil : HelixStorageMath.everythingElse(rest: rest, known: known, freed: freed)),
+            (String(localized: "Saved data from removed games"), String(localized: "Kept when a game was uninstalled; not used by any installed game"), leftoverTotal),
+            (String(localized: "Backups"), String(localized: "Data zipped before updates and from save history"), backups),
+            (String(localized: "Unfinished imports"), String(localized: "IPAs set aside in the Inbox"), inbox),
+            (String(localized: "Caches and temporary files"), String(localized: "Safe for iOS to clear"), caches),
+            (String(localized: "Shared data and tweaks"), String(localized: "Shared app data and tweak libraries"), b.appGroupSize + b.tweaksSize),
+            (String(localized: "Everything else"), String(localized: "Helix's own settings, logs and leftovers"), backups == nil ? nil : HelixStorageMath.everythingElse(rest: rest, known: known, freed: freed)),
         ]
         VStack(alignment: .leading, spacing: 8) {
-            Helix.caption("Helix's own files")
+            Helix.caption(String(localized: "Helix's own files"))
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(HelixStorageView.size(HelixStorageMath.helixOwn(total: b.totalSize, games: b.appBundleSize, gameData: b.containersSize, freed: freed)))
@@ -229,7 +229,7 @@ private struct HelixOwnFilesCard: View {
             backups = bs; inbox = ins; caches = cs
             await findLeftovers()
         }
-        .confirmationDialog(deleting.map { "Delete \($0.title)'s saved data?" } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(deleting.map { String(localized: "Delete \($0.title)'s saved data?") } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete saved data", role: .destructive) {
                 if let item = deleting { delete(item) }
                 deleting = nil
@@ -311,7 +311,7 @@ struct HelixLeftoverData: Identifiable, Sendable {
     var id: String { folder.lastPathComponent }
     var title: String {
         if let bundleId, let last = bundleId.split(separator: ".").last { return String(last).capitalized }
-        return "Unknown game"
+        return String(localized: "Unknown game")
     }
     var subtitle: String { [bundleId, folder.lastPathComponent].compactMap { $0 }.joined(separator: " · ") }
 }
@@ -357,19 +357,19 @@ private struct HelixStorageDetail: View {
 
                 // Game vs saved data, as tiles with a share bar.
                 HStack(spacing: 12) {
-                    tile("Game", item.bundleSize ?? 0, Helix.cream, "shippingbox.fill")
-                    tile("Saved data", item.containersSize, Helix.ready, "externaldrive.fill")
+                    tile(String(localized: "Game"), item.bundleSize ?? 0, Helix.cream, "shippingbox.fill")
+                    tile(String(localized: "Saved data"), item.containersSize, Helix.ready, "externaldrive.fill")
                 }
 
                 if !item.containerDetails.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Helix.caption("Data containers")
+                        Helix.caption(String(localized: "Data containers"))
                         VStack(spacing: 0) {
                             ForEach(Array(item.containerDetails.enumerated()), id: \.element.id) { i, c in
                                 if i > 0 { Divider().overlay(.white.opacity(0.08)) }
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(i == 0 ? "Save data" : "Save data \(i + 1)").foregroundStyle(.white)
+                                        Text(i == 0 ? String(localized: "Save data") : String(localized: "Save data \(i + 1)")).foregroundStyle(.white)
                                         Text(c.name).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
                                             .lineLimit(1).truncationMode(.middle)
                                     }
@@ -387,10 +387,10 @@ private struct HelixStorageDetail: View {
 
                 if canRemove {
                     VStack(alignment: .leading, spacing: 8) {
-                        Helix.caption("Remove")
+                        Helix.caption(String(localized: "Remove"))
                         VStack(spacing: 10) {
-                            removeButton("Uninstall, keep saved data", "trash", .white, deleteData: false)
-                            removeButton("Uninstall and delete saved data", "trash.fill", .red, deleteData: true)
+                            removeButton(String(localized: "Uninstall, keep saved data"), "trash", .white, deleteData: false)
+                            removeButton(String(localized: "Uninstall and delete saved data"), "trash.fill", .red, deleteData: true)
                         }
                         Text("Keeping saved data lets you reinstall later and carry on where you left off.")
                             .font(.caption).foregroundStyle(.white.opacity(0.5))
@@ -399,9 +399,9 @@ private struct HelixStorageDetail: View {
             }
             .padding(.horizontal, 22).padding(.bottom, 40)
         }
-        .confirmationDialog(confirm == true ? "Delete \(app.helixName) and its saved data?" : "Uninstall \(app.helixName)?",
+        .confirmationDialog(confirm == true ? String(localized: "Delete \(app.helixName) and its saved data?") : String(localized: "Uninstall \(app.helixName)?"),
                             isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible) {
-            Button(confirm == true ? "Delete game and data" : "Uninstall", role: .destructive) {
+            Button(confirm == true ? String(localized: "Delete game and data") : String(localized: "Uninstall"), role: .destructive) {
                 let deleteData = confirm == true
                 confirm = nil
                 HelixUninstallRequest.shared.pending = .init(id: app.helixId, deleteData: deleteData)
@@ -409,7 +409,7 @@ private struct HelixStorageDetail: View {
             }
             Button("Cancel", role: .cancel) { confirm = nil }
         } message: {
-            Text(confirm == true ? "Saves, settings and other files for this game are deleted too. This can't be undone." : "Its saved data stays, so you can reinstall it later.")
+            Text(confirm == true ? String(localized: "Saves, settings and other files for this game are deleted too. This can't be undone.") : String(localized: "Its saved data stays, so you can reinstall it later."))
         }
     }
 

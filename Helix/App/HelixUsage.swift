@@ -78,6 +78,7 @@ final class HelixUsageStore: @unchecked Sendable {
     }
 
     /// How a finished session ended, if it ended badly. Only sessions that stopped more than 90 s ago are judged.
+    // Kept in English: HelixExplain matches these words.
     private static func ending(_ d: [String: Any], file: URL, end: Date) -> String? {
         guard -end.timeIntervalSinceNow > 90 else { return nil }
         let crashFile = file.deletingPathExtension().appendingPathExtension("crash")
@@ -104,7 +105,7 @@ final class HelixUsageStore: @unchecked Sendable {
         UserDefaults.standard.set(Array(reviewed.suffix(400)), forKey: "helix.reviewedSessions")
         guard let newest else { return nil }
         var issue = HelixExplain.issue(for: newest.2)
-        issue.title = newest.2.hasPrefix("Crashed") ? "\(newest.1) crashed" : "iOS closed \(newest.1) for memory"
+        issue.title = newest.2.hasPrefix("Crashed") ? String(localized: "\(newest.1) crashed") : String(localized: "iOS closed \(newest.1) for memory")
         return issue
     }
 
@@ -147,18 +148,18 @@ final class HelixUsageStore: @unchecked Sendable {
     static func duration(_ seconds: Double) -> String {
         let m = Int(seconds / 60)
         if m < 1 { return "under a minute" }
-        if m < 60 { return "\(m) min" }
+        if m < 60 { return String(localized: "\(m) min") }
         let h = m / 60
-        return m % 60 == 0 ? "\(h) h" : "\(h) h \(m % 60) min"
+        return m % 60 == 0 ? "\(h) h" : String(localized: "\(h) h \(m % 60) min")
     }
 
     /// One line for an app's card, or nil until there's something to say.
     func line(for appKey: String) -> String? {
         let s = summary(for: appKey)
         guard s.sessions > 0, s.seconds >= 60 else { return nil }
-        var parts = ["Played \(Self.duration(s.seconds))"]
-        if let d = s.drainPerHour { parts.append(String(format: "about %.0f%% battery an hour", d)) }
-        if s.warmShare >= 0.15 { parts.append("runs warm \(Int(s.warmShare * 100))% of the time") }
+        var parts = [String(localized: "Played \(Self.duration(s.seconds))")]
+        if let d = s.drainPerHour { parts.append(String(localized: "about \(Int(d.rounded()))% battery an hour")) }
+        if s.warmShare >= 0.15 { parts.append(String(localized: "runs warm \(Int(s.warmShare * 100))% of the time")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -172,13 +173,13 @@ struct HelixUsageView: View {
     private var rows: [(name: String, summary: HelixUsageStore.Summary)] {
         Dictionary(grouping: sessions, by: \.appKey).values.map { list in
             let key = list.last?.appKey ?? ""
-            let name = DataManager.shared.model.apps.first { $0.appInfo.relativeBundlePath == key }?.helixName ?? list.last?.appName ?? "App"
+            let name = DataManager.shared.model.apps.first { $0.appInfo.relativeBundlePath == key }?.helixName ?? list.last?.appName ?? String(localized: "App")
             return (name, HelixUsageStore.summarize(list))
         }
         .sorted { $0.summary.seconds > $1.summary.seconds }
     }
 
-    private func thermalWord(_ i: Int) -> String { ["Normal", "Warm", "Hot", "Very hot"][min(max(i, 0), 3)] }
+    private func thermalWord(_ i: Int) -> String { [String(localized: "Normal"), String(localized: "Warm"), String(localized: "Hot"), String(localized: "Very hot")][min(max(i, 0), 3)] }
     private func thermalColor(_ i: Int) -> Color { i == 0 ? Helix.ready : (i == 1 ? .yellow : (i == 2 ? .orange : .red)) }
 
     var body: some View {
@@ -189,7 +190,7 @@ struct HelixUsageView: View {
                     Text("Helix notes how long each app runs, how fast it drains the battery and how warm it gets, starting the next time you open an app. Use an app for ten minutes or more, unplugged, to get a battery figure.")
                         .font(.footnote).foregroundStyle(.white.opacity(0.6))
                 } else {
-                    Text("Compared across \(rows.count) app\(rows.count == 1 ? "" : "s"), most played first.")
+                    Text(rows.count == 1 ? String(localized: "Compared across 1 app.") : String(localized: "Compared across \(rows.count) apps, most played first."))
                         .font(.footnote).foregroundStyle(.white.opacity(0.6))
                     ForEach(rows, id: \.name) { row in
                         VStack(alignment: .leading, spacing: 8) {
@@ -199,10 +200,10 @@ struct HelixUsageView: View {
                                 Text(HelixUsageStore.duration(row.summary.seconds)).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
                             }
                             HStack(spacing: 16) {
-                                stat("Battery", row.summary.drainPerHour.map { String(format: "%.0f%%/h", $0) } ?? "–", .white)
-                                stat("Peak heat", thermalWord(row.summary.maxThermal), thermalColor(row.summary.maxThermal))
-                                stat("Warm", "\(Int(row.summary.warmShare * 100))%", .white)
-                                stat("Sessions", "\(row.summary.sessions)", .white)
+                                stat(String(localized: "Battery"), row.summary.drainPerHour.map { String(format: "%.0f%%/h", $0) } ?? "–", .white)
+                                stat(String(localized: "Peak heat"), thermalWord(row.summary.maxThermal), thermalColor(row.summary.maxThermal))
+                                stat(String(localized: "Warm"), "\(Int(row.summary.warmShare * 100))%", .white)
+                                stat(String(localized: "Sessions"), "\(row.summary.sessions)", .white)
                             }
                             if let free = row.summary.minFreeMB {
                                 Text("Lowest free memory: \(String(format: "%.1f GB", Double(free) / 1024))")
