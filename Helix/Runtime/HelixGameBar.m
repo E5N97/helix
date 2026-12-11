@@ -788,7 +788,7 @@ static void helixBarShowPlaySheet(BOOL animated) {
         [helixSheetTargets removeAllObjects];
     }
     HelixPlayTogether *play = HelixPlayTogether.shared;
-    NSDictionary *declared = [NSBundle.mainBundle objectForInfoDictionaryKey:@"HelixPlayTogether"];
+    NSDictionary *declared = HelixPlayTogetherDeclaration();
     BOOL supported = [declared isKindOfClass:NSDictionary.class];
     NSMutableArray<UIView *> *items = [NSMutableArray array];
     NSMutableArray<HelixBarTarget *> *targets = [NSMutableArray array];

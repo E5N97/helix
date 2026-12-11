@@ -52,6 +52,7 @@ NSString *HelixPlayVersionMessage(NSString *name, NSString *theirs, NSString *mi
 }
 static NSString *const HPTLastHostKey = @"helix.ptLastHost";   // device ID of the last host joined (not mirrored)
 NSString *const HelixPlayEnabledKey = @"helix.playTogether.enabled";
+NSString *const HelixPlayStreamTestKey = @"helix.playTogether.streamTest";
 NSString *const HelixPlayNameKey = @"helix.playTogether.name";
 NSString *const HelixPlayLaunchKey = @"helix.playTogether.launch";
 static NSString *const HelixPlayDeviceKey = @"helix.playTogether.deviceID";
@@ -1770,7 +1771,7 @@ void HelixPlayTogetherGameWillStart(NSString *app) {
         static BOOL started;
         if (started) return;
         started = YES;
-        NSDictionary *declared = [NSBundle.mainBundle objectForInfoDictionaryKey:@"HelixPlayTogether"];
+        NSDictionary *declared = HelixPlayTogetherDeclaration();
         NSString *mode = [declared isKindOfClass:NSDictionary.class] ? HPTString(declared[@"mode"]) : nil;
         NSInteger players = [declared isKindOfClass:NSDictionary.class] ? [declared[@"players"] integerValue] : 0;
         NSString *game = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
@@ -1857,6 +1858,18 @@ int HelixPlaySendData(int toPlayer, const void *bytes, size_t length) { return H
 void HelixPlayLeave(void) { [HelixPlayTogether.shared leave]; }
 
 // Stream games: HelixPlayStream.mm.
+
+NSDictionary *HelixPlayTogetherDeclaration(void) {
+    NSDictionary *declared = [NSBundle.mainBundle objectForInfoDictionaryKey:@"HelixPlayTogether"];
+    if (![declared isKindOfClass:NSDictionary.class]) declared = nil;
+    NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
+    NSArray *tests = HPTPref(HelixPlayStreamTestKey);
+    if (bundle && [tests isKindOfClass:NSArray.class] && [tests containsObject:bundle]) {
+        NSInteger players = [declared[@"players"] integerValue];
+        return @{@"mode": @"stream", @"players": @(players >= 2 ? MIN(players, 4) : 2)};
+    }
+    return declared;
+}
 
 void HelixPlayRegisterStream(const void *raw, void *context) {
     const HelixPlayCallbacks *callbacks = (const HelixPlayCallbacks *)raw;

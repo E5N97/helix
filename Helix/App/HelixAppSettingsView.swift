@@ -40,6 +40,7 @@ struct HelixAppSettingsView: View {
     @State private var openContainer: Int?
     @State private var showLanguages = false
     @State private var showAdvanced = false
+    @State private var streamTest = false
     
     @EnvironmentObject private var sharedModel : SharedModel
     
@@ -133,6 +134,21 @@ struct HelixAppSettingsView: View {
                 }
             }
             .listRowBackground(Helix.panel)
+
+            // Play Together: stream any game, to try Helix's stream mode before the game declares it.
+            Section {
+                HelixSettingsToggle(icon: "dot.radiowaves.left.and.right", tint: .pink, title: String(localized: "Stream to guests (test)"),
+                                    isOn: $streamTest)
+                    .onChange(of: streamTest) { _, on in
+                        if let bundle = appInfo.bundleIdentifier() { HelixPlay.setStreamTest(bundle, on) }
+                    }
+            } header: {
+                HelixSettingsHeaderText(String(localized: "Play Together (Beta)"))
+            } footer: {
+                Text("Helix sends this game's picture and sound to the players who join, and their controllers come back to the game as extra controllers. Guests don't need the game. Best for games with local co-op. For testing: tell us on Discord how it goes.")
+            }
+            .listRowBackground(Helix.panel)
+            .onAppear { streamTest = appInfo.bundleIdentifier().map(HelixPlay.streamTest) ?? false }
 
             // Privacy.
             Section {

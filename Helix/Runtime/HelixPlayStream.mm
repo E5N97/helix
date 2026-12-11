@@ -2150,7 +2150,7 @@ void HelixPlayStreamAttach(void) {
 }
 
 void HelixPlayStreamGameWillStart(void) {
-    NSDictionary *declared = [NSBundle.mainBundle objectForInfoDictionaryKey:@"HelixPlayTogether"];
+    NSDictionary *declared = HelixPlayTogetherDeclaration();
     if (![declared isKindOfClass:NSDictionary.class] || ![declared[@"mode"] isEqual:@"stream"]) return;
     static dispatch_once_t once;
     dispatch_once(&once, ^{

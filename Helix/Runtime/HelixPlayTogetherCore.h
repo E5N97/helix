@@ -32,6 +32,7 @@ extern NSNotificationName const HelixPlayTogetherVersionMismatch;
 extern NSString *HelixPlayVersionMessage(NSString *name, NSString *theirs, NSString *mine);
 
 extern NSString *const HelixPlayEnabledKey;     // helix.playTogether.enabled
+extern NSString *const HelixPlayStreamTestKey;  // helix.playTogether.streamTest: bundle IDs Helix streams as a test
 extern NSString *const HelixPlayNameKey;        // helix.playTogether.name
 extern NSString *const HelixPlayLaunchKey;      // helix.playTogether.launch: host or join when a game opens
 extern const uint16_t HelixPlayPort;            // 47823, TCP and UDP
@@ -159,5 +160,8 @@ FOUNDATION_EXPORT void HelixPlayStreamAttach(void);
 FOUNDATION_EXPORT void HelixPlayStreamGameWillStart(void);
 /// The guest viewer is up (Helix's own process).
 FOUNDATION_EXPORT BOOL HelixPlayStreamViewerShowing(void);
+/// This game's Play Together declaration ({mode, players}) from its Info.plist, or {mode: "stream"} when its
+/// "Stream to guests (test)" switch is on in Helix. Nil when it has none. For the game's own process.
+FOUNDATION_EXPORT NSDictionary *_Nullable HelixPlayTogetherDeclaration(void);
 
 NS_ASSUME_NONNULL_END

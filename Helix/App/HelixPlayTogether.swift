@@ -21,7 +21,11 @@ struct HelixPlaySupport {
 
 extension HelixGame {
     var playTogether: HelixPlaySupport? {
-        guard let declared = engine.appInfo.info()?["HelixPlayTogether"] as? [String: Any] else { return nil }
+        let declaredInfo = engine.appInfo.info()?["HelixPlayTogether"] as? [String: Any]
+        if let bundle = engine.appInfo.bundleIdentifier(), HelixPlay.streamTest(bundle) {
+            return HelixPlaySupport(mode: "stream", players: min(4, max(2, (declaredInfo?["players"] as? Int) ?? 2)))
+        }
+        guard let declared = declaredInfo else { return nil }
         let declaredMode = declared["mode"] as? String
         let mode = ["game", "stream"].contains(declaredMode ?? "") ? declaredMode! : "lockstep"
         let players = min(4, max(2, (declared["players"] as? Int) ?? 2))
@@ -93,6 +97,23 @@ final class HelixPlay {
         UserDefaults.standard.set(on, forKey: HelixPlayEnabledKey)
         LCUtils.appGroupUserDefault.set(on, forKey: HelixPlayEnabledKey)
         activate()
+    }
+
+    /// "Stream to guests (test)": Helix streams this game as if it declared mode "stream". Kept in both places
+    /// the game's process reads (Helix's settings, and the app group for games in the helper process).
+    nonisolated static func streamTest(_ bundle: String) -> Bool {
+        let mine = UserDefaults.standard.stringArray(forKey: HelixPlayStreamTestKey) ?? []
+        let shared = LCUtils.appGroupUserDefault.stringArray(forKey: HelixPlayStreamTestKey) ?? []
+        return mine.contains(bundle) || shared.contains(bundle)
+    }
+
+    nonisolated static func setStreamTest(_ bundle: String, _ on: Bool) {
+        for defaults in [UserDefaults.standard, LCUtils.appGroupUserDefault] {
+            var list = defaults.stringArray(forKey: HelixPlayStreamTestKey) ?? []
+            list.removeAll { $0 == bundle }
+            if on { list.append(bundle) }
+            defaults.set(list, forKey: HelixPlayStreamTestKey)
+        }
     }
 
     func setName(_ name: String) {
