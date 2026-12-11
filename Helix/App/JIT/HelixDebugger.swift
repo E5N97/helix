@@ -72,6 +72,7 @@ enum HelixDebugger {
         if let data = try? Data(contentsOf: pairingFileURL) { pending["helixPairing"] = data }
         if let data = scriptData(for: script) { pending["helixScript"] = data }
         if let port = lastResolvedPort { pending["helixPort"] = Int(port) }
+        if HelixWireGuard.isEnabled { pending["helixWireGuard"] = true }
         UserDefaults.standard.set(pending, forKey: "helix.jit.pending")
         log("Launching with built-in JIT (\(script.map { $0.hasPrefix("name:") ? String($0.dropFirst(5)) : "imported script" } ?? "no script")).")
     }
@@ -170,7 +171,7 @@ enum HelixDebugger {
 
 struct HelixDebuggerError: LocalizedError {
     let message: String
-    init(_ message: String) { self.message = message }
+    init(_ message: String) { self.message = HelixWireGuard.named(message) }
     var errorDescription: String? { message }
 }
 
@@ -473,7 +474,7 @@ final class HelixJITEngine: @unchecked Sendable {
         var client: OpaquePointer?
         if let why = failure(lockdownd_connect(provider, &client)) {
             HelixDebugger.log("Check: lockdownd unreachable (\(why)).")
-            return String(localized: "Helix can't reach your phone at \(address) (\(why)). Turn LocalDevVPN off and on, make sure it says Connected, then try again.")
+            return HelixWireGuard.named(String(localized: "Helix can't reach your phone at \(address) (\(why)). Turn LocalDevVPN off and on, make sure it says Connected, then try again."))
         }
         guard let client else { return nil }
         defer { lockdownd_client_free(client) }
@@ -514,6 +515,11 @@ final class HelixJITEngine: @unchecked Sendable {
     }
 
     private static func vpnSocketAddress(port: UInt16) -> sockaddr_in {
+        if HelixWireGuard.isEnabled {
+            HelixWireGuard.ensureProxy()
+            // Started just now in this process: wait for WireGuard to reach it before connecting.
+            if HelixWireGuard.justStarted, !HelixVPN.probe(timeout: 1) { HelixDebugger.log("WireGuard: no answer from 10.7.0.1 yet. Is the Helix tunnel on in WireGuard?") }
+        }
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
@@ -725,6 +731,7 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
     }
     HelixDebugger.pairingFileOverride = pairingURL
     if let port = (info["helixPort"] as? NSNumber)?.uint16Value { HelixDebugger.portOverride = port }
+    HelixWireGuard.enabledOverride = (info["helixWireGuard"] as? Bool) == true
     let script = info["helixScript"] as? Data
 
     let reattach = (info["helixReattach"] as? Bool) == true

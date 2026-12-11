@@ -9,3 +9,5 @@ mkdir -p Dependencies/idevice
 for f in idevice.h libidevice_ffi.a module.modulemap; do
   curl -fL -o "Dependencies/idevice/$f" "https://raw.githubusercontent.com/StikDebug/StikDebug/$IDEVICE_REF/StikDebug/idevice/$f"
 done
+# build em_proxy (WireGuard loopback for built-in JIT)
+bash .github/build_em_proxy.sh

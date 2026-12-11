@@ -262,7 +262,7 @@ struct HelixWelcomeView: View {
                     Task { await importCertificate() }
                 }
                 step(2, String(localized: "Set up JIT (optional)"), done: HelixDebugger.isReady,
-                     text: String(localized: "Only for apps that need JIT, such as emulators. You need LocalDevVPN from the App Store. Skip this for now if you're not sure."),
+                     text: String(localized: "Only for apps that need JIT, such as emulators. You need WireGuard (or LocalDevVPN) from the App Store. Skip this for now if you're not sure."),
                      button: HelixDebugger.isReady ? nil : String(localized: "Set up JIT")) {
                     sharedModel.panel = .jit
                 }

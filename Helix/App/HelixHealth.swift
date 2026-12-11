@@ -43,7 +43,7 @@ enum HelixFix {
         case .setUpJIT: String(localized: "Set up JIT")
         case .getStikDebug: String(localized: "Get StikDebug")
         case .openSideStore: String(localized: "Open SideStore")
-        case .openLocalDevVPN: String(localized: "Open LocalDevVPN")
+        case .openLocalDevVPN: HelixWireGuard.named(String(localized: "Open LocalDevVPN"))
         }
     }
 
@@ -107,7 +107,7 @@ enum HelixExplain {
         if m.contains("jit was not enabled") {
             return HelixIssue(title: String(localized: "This app needs JIT"),
                               advice: HelixDebugger.isReady
-                                ? String(localized: "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log.")
+                                ? HelixWireGuard.named(String(localized: "JIT wasn't enabled. Make sure LocalDevVPN is connected, then try again. Settings → JIT shows the last JIT log."))
                                 : String(localized: "JIT wasn't enabled. Turn on Launch with JIT on the app's card, and set up JIT in Settings → JIT."),
                               fix: .setUpJIT)
         }
@@ -546,8 +546,8 @@ final class HelixHealth: ObservableObject {
         if HelixDebugger.isReady {
             let vpn = (await HelixVPN.isReachable()).helixRecordVPN()
             list.append(HelixCheck(id: "jit", title: "JIT", status: .ok,
-                                   detail: String(localized: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. ")
-                                       + (vpn ? String(localized: "LocalDevVPN is connected right now.") : String(localized: "LocalDevVPN is off right now; turn it on before playing games that use JIT.")),
+                                   detail: HelixWireGuard.named(String(localized: "Built-in. Helix enables JIT itself while LocalDevVPN is connected. ")
+                                       + (vpn ? String(localized: "LocalDevVPN is connected right now.") : String(localized: "LocalDevVPN is off right now; turn it on before playing games that use JIT."))),
                                    fix: vpn ? nil : .openLocalDevVPN))
         } else if !stik {
             list.append(HelixCheck(id: "jit", title: "JIT", status: .warn,

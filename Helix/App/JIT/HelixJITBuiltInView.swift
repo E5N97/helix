@@ -104,6 +104,8 @@ struct HelixJITSettingsView: View {
     @State private var showLog = false
     @AppStorage("helix.jit.autoReattach") private var autoReattach = false
     @AppStorage("helix.jit.keyboardShortcut") private var keyboardShortcut = true
+    @State private var wireGuard = HelixWireGuard.isEnabled
+    @State private var showWireGuardSetup = false
     @ObservedObject private var pairing = HelixPairing.shared
 
     var body: some View {
@@ -135,7 +137,7 @@ struct HelixJITSettingsView: View {
                 Text(hasPairing && pairing.phase == .idle ? String(localized: "This device") : String(localized: "Pair this device"))
             } footer: {
                 if !hasPairing || pairing.isRunning {
-                    Text("Needs iOS or iPadOS 27 and LocalDevVPN (free on the App Store). On iPad, put Settings and Helix side by side so you can see the code.")
+                    Text("Needs iOS or iPadOS 27 and LocalDevVPN or WireGuard (see VPN below). On iPad, put Settings and Helix side by side so you can see the code.")
                 }
             }
             .listRowBackground(Helix.panel)
@@ -146,6 +148,26 @@ struct HelixJITSettingsView: View {
                     test()   // check the connection straight away, so you know it's ready
                 }
             }
+
+            // 3. VPN: LocalDevVPN, or WireGuard now LocalDevVPN is off the App Store
+            Section {
+                Toggle("Use WireGuard", isOn: Binding(get: { wireGuard }, set: { on in
+                    wireGuard = on
+                    HelixWireGuard.isEnabled = on
+                    result = nil
+                    if on { showWireGuardSetup = true }
+                }))
+                if wireGuard {
+                    Button { showWireGuardSetup = true } label: { Label("Set up WireGuard", systemImage: "list.number") }
+                }
+            } header: {
+                Text("VPN")
+            } footer: {
+                Text(wireGuard
+                     ? String(localized: "Built-in JIT reaches this device through WireGuard and a loopback built into Helix. Keep the Helix tunnel on in WireGuard while you play.")
+                     : String(localized: "Built-in JIT reaches this device through LocalDevVPN. If you don't have LocalDevVPN, turn on WireGuard instead: it's free on the App Store."))
+            }
+            .listRowBackground(Helix.panel)
 
             // 4. Connection
             if hasPairing {
@@ -164,7 +186,7 @@ struct HelixJITSettingsView: View {
                         Text(result).font(.footnote).foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text("Needs LocalDevVPN connected. The first test downloads Apple's developer disk image, about 18 MB.")
+                    Text(HelixWireGuard.named(String(localized: "Needs LocalDevVPN connected. The first test downloads Apple's developer disk image, about 18 MB.")))
                 }
                 .listRowBackground(Helix.panel)
             }
@@ -218,13 +240,18 @@ struct HelixJITSettingsView: View {
             }
 
             Section {
-                Text("Built-in JIT is based on StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0) and idevice (github.com/jkcoxson/idevice).")
+                Text("Built-in JIT is based on StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) and, for WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .listRowBackground(Helix.panel)
         }
         .scrollContentBackground(.hidden)
         .animation(.easeInOut(duration: 0.2), value: pairing.phase)
+        .sheet(isPresented: $showWireGuardSetup) {
+            HelixWireGuardSetupView()
+                .preferredColorScheme(.dark)
+                .helixFocusScope("sheet", onBack: { showWireGuardSetup = false })
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList, .data, .item]) { picked in
             switch picked {
             case .success(let url):
