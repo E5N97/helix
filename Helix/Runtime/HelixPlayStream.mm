@@ -20,6 +20,9 @@
 //  Callbacks arrive on Helix's game queue (HelixPlayTogetherCore.m): everything here copies the bytes and returns.
 //
 
+extern "C" {
+#import "HelixGameBar.h"
+}
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreMedia/CoreMedia.h>
@@ -146,6 +149,13 @@ struct Video {
     std::atomic<bool> busy{false};
     uint32_t frame = 0;  // the encoder's callback thread only
     double last_capture = 0;
+    // Black bars the game draws itself (a 4:3 game on a wide screen) are cut off before encoding: a small copy
+    // of the whole picture is measured once a second, and the crop (x, y, w, h of the source, 0-1) follows it.
+    std::mutex crop_mutex;
+    float crop[4] = {0, 0, 1, 1};
+    float crop_seen[4] = {0, 0, 1, 1};  // the last measurement, applied when the next one agrees
+    double next_measure = 0;
+    std::atomic<bool> measuring{false};
     int clean_seconds = 0;
     bool adapted = false;
     bool failed = false;
@@ -162,8 +172,9 @@ vertex V hps_vs(uint id [[vertex_id]]) {
     v.uv = uv;
     return v;
 }
-fragment float4 hps_fs(V in [[stage_in]], texture2d<float> t [[texture(0)]], sampler s [[sampler(0)]]) {
-    return float4(saturate(t.sample(s, in.uv).rgb), 1);
+fragment float4 hps_fs(V in [[stage_in]], texture2d<float> t [[texture(0)]], sampler s [[sampler(0)]],
+                       constant float4 &crop [[buffer(0)]]) {
+    return float4(saturate(t.sample(s, crop.xy + in.uv * crop.zw).rgb), 1);
 }
 )";
 
@@ -298,6 +309,74 @@ bool make_session(int width, int height) {
     return g_video.pool != nullptr;
 }
 
+// Draws the source (the part in crop) into a pixel buffer, in the present's command buffer.
+CVMetalTextureRef draw_into(id<MTLCommandBuffer> command_buffer, id<MTLTexture> source, CVPixelBufferRef pixels,
+                            const float crop[4]) {
+    CVMetalTextureRef cv_texture = nullptr;
+    if (CVMetalTextureCacheCreateTextureFromImage(nullptr, g_video.texture_cache, pixels, nullptr, MTLPixelFormatBGRA8Unorm,
+                                                  CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels), 0,
+                                                  &cv_texture) != kCVReturnSuccess)
+        return nullptr;
+    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = CVMetalTextureGetTexture(cv_texture);
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];
+    if (!encoder) {
+        CFRelease(cv_texture);
+        return nullptr;
+    }
+    [encoder setRenderPipelineState:g_video.pipeline];
+    [encoder setFragmentTexture:source atIndex:0];
+    [encoder setFragmentSamplerState:g_video.sampler atIndex:0];
+    [encoder setFragmentBytes:crop length:sizeof(float) * 4 atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    return cv_texture;
+}
+
+// The video queue: finds the black bars in the small whole-picture copy. Only edges black all the way along
+// (every pixel's brightest channel under 12 of 255) count, and only as much as both sides share, so dark
+// scenery at one edge is never cut. A black screen (a fade) changes nothing. A new crop is used once two
+// measurements a second apart agree.
+void measure_bars(CVPixelBufferRef pixels) {
+    if (CVPixelBufferLockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) return;
+    const int w = int(CVPixelBufferGetWidth(pixels)), h = int(CVPixelBufferGetHeight(pixels));
+    const size_t stride = CVPixelBufferGetBytesPerRow(pixels);
+    const uint8_t *base = (const uint8_t *)CVPixelBufferGetBaseAddress(pixels);
+    auto dark = [&](int x, int y) {
+        const uint8_t *px = base + size_t(y) * stride + size_t(x) * 4;
+        return std::max({px[0], px[1], px[2]}) < 12;
+    };
+    auto column_dark = [&](int x) { for (int y = 0; y < h; ++y) if (!dark(x, y)) return false; return true; };
+    auto row_dark = [&](int y) { for (int x = 0; x < w; ++x) if (!dark(x, y)) return false; return true; };
+    int left = 0, right = 0, top = 0, bottom = 0;
+    while (left < w / 2 && column_dark(left)) ++left;
+    while (right < w / 2 && column_dark(w - 1 - right)) ++right;
+    while (top < h / 2 && row_dark(top)) ++top;
+    while (bottom < h / 2 && row_dark(h - 1 - bottom)) ++bottom;
+    CVPixelBufferUnlockBaseAddress(pixels, kCVPixelBufferLock_ReadOnly);
+    if (left >= w / 2 || top >= h / 2) return;  // all black: a fade or a loading screen
+    // Both sides by the same amount, one pixel in past the edge (the scaled edge pixel is part bar), at most 40%.
+    int side = std::min(left, right), cap = std::min(top, bottom);
+    if (side) ++side;
+    if (cap) ++cap;
+    side = std::min(side, w * 2 / 5);
+    cap = std::min(cap, h * 2 / 5);
+    const float found[4] = {float(side) / w, float(cap) / h, 1 - 2.0f * side / w, 1 - 2.0f * cap / h};
+    std::lock_guard<std::mutex> lock(g_video.crop_mutex);
+    auto near = [](const float *a, const float *b) {
+        for (int i = 0; i < 4; ++i) if (std::fabs(a[i] - b[i]) > 0.008f) return false;
+        return true;
+    };
+    const bool steady = near(found, g_video.crop_seen);
+    std::memcpy(g_video.crop_seen, found, sizeof found);
+    if (!steady || near(found, g_video.crop)) return;
+    std::memcpy(g_video.crop, found, sizeof found);
+    slog(@"picture: %s, sending %.0f%% x %.0f%% of the screen", side || cap ? "black bars cut off" : "no black bars",
+         found[2] * 100, found[3] * 100);
+}
+
 // The presenting thread, each frame: the game's picture into a 720p pixel buffer, in the present's own command
 // buffer; to the encoder once the GPU is done with it.
 void picture_tap(id<MTLCommandBuffer> command_buffer, id<MTLTexture> source) {
@@ -307,8 +386,14 @@ void picture_tap(id<MTLCommandBuffer> command_buffer, id<MTLTexture> source) {
     if (now - g_video.last_capture < 1.0 / 64) return;  // 60 a second, whatever the display's rate
     if (g_video.in_flight.load() >= 3) return;          // the encoder behind: skip a frame rather than queue latency
     if (source.framebufferOnly) return;                 // can't be read (the hook below should have prevented this)
-    const int height = std::min<int>(720, int(source.height)) & ~1;
-    int width = int(double(source.width) * height / double(source.height) + 8) & ~15;
+    float crop[4];
+    {
+        std::lock_guard<std::mutex> lock(g_video.crop_mutex);
+        std::memcpy(crop, g_video.crop, sizeof crop);
+    }
+    const double content_w = source.width * crop[2], content_h = source.height * crop[3];
+    const int height = std::min<int>(720, int(content_h)) & ~1;
+    int width = int(content_w * height / content_h + 8) & ~15;
     width = std::min(width, 1920);
     if (width < 64 || height < 64) return;
     if (!g_video.pipeline) {
@@ -341,27 +426,37 @@ void picture_tap(id<MTLCommandBuffer> command_buffer, id<MTLTexture> source) {
     }
     CVPixelBufferRef pixels = nullptr;
     if (CVPixelBufferPoolCreatePixelBuffer(nullptr, g_video.pool, &pixels) != kCVReturnSuccess) return;
-    CVMetalTextureRef cv_texture = nullptr;
-    if (CVMetalTextureCacheCreateTextureFromImage(nullptr, g_video.texture_cache, pixels, nullptr, MTLPixelFormatBGRA8Unorm,
-                                                  width, height, 0, &cv_texture) != kCVReturnSuccess) {
+    CVMetalTextureRef cv_texture = draw_into(command_buffer, source, pixels, crop);
+    if (!cv_texture) {
         CVPixelBufferRelease(pixels);
         return;
     }
-    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = CVMetalTextureGetTexture(cv_texture);
-    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];
-    if (!encoder) {
-        CFRelease(cv_texture);
-        CVPixelBufferRelease(pixels);
-        return;
+    // Once a second, also a small copy of the whole picture, to measure its black bars.
+    if (now >= g_video.next_measure && !g_video.measuring.load()) {
+        g_video.next_measure = now + 1;
+        const int mw = 320, mh = std::max(32, int(320.0 * source.height / source.width) & ~1);
+        CVPixelBufferRef small = nullptr;
+        NSDictionary *attributes = @{(__bridge NSString *)kCVPixelBufferMetalCompatibilityKey : @YES,
+                                     (__bridge NSString *)kCVPixelBufferIOSurfacePropertiesKey : @{}};
+        if (CVPixelBufferCreate(nullptr, mw, mh, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef)attributes, &small) ==
+            kCVReturnSuccess) {
+            const float whole[4] = {0, 0, 1, 1};
+            if (CVMetalTextureRef small_texture = draw_into(command_buffer, source, small, whole)) {
+                g_video.measuring = true;
+                [command_buffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
+                    CFRelease(small_texture);
+                    const bool ok = done.status == MTLCommandBufferStatusCompleted;
+                    dispatch_async(g_video.queue, ^{
+                        if (ok) measure_bars(small);
+                        CVPixelBufferRelease(small);
+                        g_video.measuring = false;
+                    });
+                }];
+            } else {
+                CVPixelBufferRelease(small);
+            }
+        }
     }
-    [encoder setRenderPipelineState:g_video.pipeline];
-    [encoder setFragmentTexture:source atIndex:0];
-    [encoder setFragmentSamplerState:g_video.sampler atIndex:0];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-    [encoder endEncoding];
 
     g_video.last_capture = now;
     g_video.in_flight.fetch_add(1);
@@ -1931,6 +2026,10 @@ static NSString *const kViewerFit = @"helix.playTogether.viewerFit";
 - (void)hideChrome {
     [UIView animateWithDuration:0.3 animations:^{ self.fit.alpha = 0; self.leave.alpha = 0; }];
 }
+- (void)cycleFit {
+    self.fit.selectedSegmentIndex = (std::clamp<NSInteger>(self.fit.selectedSegmentIndex, 0, 2) + 1) % 3;
+    [self fitChanged];
+}
 - (void)leaveTapped {
     HelixPlayLeave();
     viewer_close();
@@ -1970,6 +2069,9 @@ void viewer_open() {
     HPSViewController *controller = [HPSViewController new];
     g_viewer_window.rootViewController = controller;
     [g_viewer_window makeKeyAndVisible];
+    // The Helix bar, as in a game: picture choice, keep awake, sound, Play Together and leave.
+    __weak HPSViewController *weak = controller;
+    HelixGameBarStartOnViewer(g_viewer_window, ^{ [weak cycleFit]; }, ^{ [weak leaveTapped]; });
     dispatch_sync(g_view.video_queue, ^{
         g_view.layer = (AVSampleBufferDisplayLayer *)controller.view.layer;
         g_view.frames.clear();
@@ -2012,6 +2114,7 @@ void viewer_close() {
     });
     for (auto &k : g_keys) k = 0;
     g_view_touch = nullptr;
+    HelixGameBarStopOnViewer();
     g_viewer_window.hidden = YES;
     g_viewer_window.rootViewController = nil;
     g_viewer_window = nil;

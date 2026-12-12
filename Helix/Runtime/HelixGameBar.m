@@ -90,6 +90,10 @@ static NSArray<NSLayoutConstraint *> *helixBarToastPlace;
 static UIView *helixSheet;
 static BOOL helixSheetIsPlay;                    // the Play Together sheet is up (it redraws as things change)
 static BOOL helixBarExpanded;                    // starts folded
+static __weak UIWindow *helixBarViewerWindow;     // a Play Together guest's stream view: the bar sits on it
+static void (^helixBarViewerPicture)(void);      // its picture button (Fit, Fill, Stretch)
+static void (^helixBarViewerLeave)(void);        // its home button (leave the stream)
+static NSTimer *helixBarViewerTimer;
 static BOOL helixBarTucked;                      // folded further: only a sliver of the tab shows at the edge
 static HelixBarTarget *helixBarPillTarget;       // the tab itself, so the sliver can be tapped
 static const CGFloat helixBarSliver = 14;        // how much of the tab shows when tucked
@@ -262,7 +266,8 @@ static void helixBarLayoutButtons(void) {
         [row removeFromSuperview];
     }
     NSMutableArray<UIView *> *shown = [NSMutableArray array];
-    for (NSString *name in helixBarOrder) {
+    NSArray *order = helixBarViewerWindow ? @[@"picture", @"awake", @"sound", @"play", @"home"] : helixBarOrder;
+    for (NSString *name in order) {
         if ([name isEqualToString:@"jit"] && !helixBarLaidOutJIT) continue;
         if ([name isEqualToString:@"play"] && !HelixPlayTogether.enabled) continue;
         [shown addObject:helixBarButtons[name]];
@@ -1116,6 +1121,7 @@ static void helixBarBuild(void) {
     helixBarButton(@"shot", @"camera.fill");
     helixBarButton(@"home", @"house.fill");
     helixBarButton(@"play", @"person.2.fill");
+    helixBarButton(@"picture", @"aspectratio");
     // Buttons switched off in Helix (Settings → In game → Customise Helix bar). The bit for each button is
     // its place in `all`; Play Together came later, so it has the last bit but sits before Home.
     NSInteger hidden = [HelixBarPref(@"helix.gameBar.hidden") integerValue];
@@ -1198,12 +1204,18 @@ static void helixBarBuild(void) {
     });
     helixBarAddTarget(helixBarTargets, helixBarButtons[@"home"], ^{
         helixBarFlash(@"home");
-        helixBarHome();
+        if (helixBarViewerWindow) { if (helixBarViewerLeave) helixBarViewerLeave(); }
+        else helixBarHome();
+    });
+    helixBarAddTarget(helixBarTargets, helixBarButtons[@"picture"], ^{
+        helixBarFlash(@"picture");
+        if (helixBarViewerPicture) helixBarViewerPicture();
     });
     helixBarAddTarget(helixBarTargets, helixBarButtons[@"play"], ^{ helixBarShowPlaySheet(YES); });
 }
 
 static UIWindow *helixBarForegroundWindow(void) {
+    if (helixBarViewerWindow) return helixBarViewerWindow;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
         UIWindow *w = ((UIWindowScene *)scene).keyWindow ?: ((UIWindowScene *)scene).windows.firstObject;
@@ -1398,4 +1410,40 @@ void HelixStartGameBar(NSString *app) {
             if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) helixBarAttach();
         }];
     }];
+}
+
+// MARK: - On a guest's stream
+
+void HelixGameBarStartOnViewer(UIWindow *window, void (^picture)(void), void (^leave)(void)) {
+    static BOOL watching;
+    if (!watching) {
+        watching = YES;
+        helixBarWatchTouches();   // only acts on touches while the bar is on a window
+    }
+    HelixGameBarStopOnViewer();
+    helixBarViewerWindow = window;
+    helixBarViewerPicture = picture;
+    helixBarViewerLeave = leave;
+    helixBarAttach();
+    // The stream view adds its own views: keep the bar on top, and placed after rotation.
+    helixBarViewerTimer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) {
+        if (helixBarViewerWindow) helixBarAttach();
+    }];
+}
+
+void HelixGameBarStopOnViewer(void) {
+    [helixBarViewerTimer invalidate];
+    helixBarViewerTimer = nil;
+    if (!helixBarViewerWindow && !helixBarRoot) return;
+    if (helixSheet) helixBarCloseSheet();
+    [helixBarRoot removeFromSuperview];
+    [helixBarToast removeFromSuperview];
+    helixBarToast = nil;
+    helixBarRoot = nil;           // built again for the next stream (or game)
+    helixBarBottom = nil;
+    helixBarTucked = NO;
+    helixBarExpanded = NO;
+    helixBarViewerWindow = nil;
+    helixBarViewerPicture = nil;
+    helixBarViewerLeave = nil;
 }

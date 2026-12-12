@@ -15,6 +15,11 @@ BOOL HelixGameBarEnabledFor(NSString *app);
 /// Shows the bar once the game is up, if it's switched on for this game.
 void HelixStartGameBar(NSString *app);
 
+/// A Play Together guest's stream view (in Helix): the bar on its window, with the picture choice, keep awake,
+/// sound, Play Together and leave. `picture` cycles Fit, Fill and Stretch; `leave` ends the stream.
+void HelixGameBarStartOnViewer(UIWindow *window, void (^picture)(void), void (^leave)(void));
+void HelixGameBarStopOnViewer(void);
+
 /// True once the bar is on screen (the frame rate overlay moves out of its corner).
 BOOL HelixGameBarActive(void);
 

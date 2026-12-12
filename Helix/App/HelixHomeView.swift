@@ -359,7 +359,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
                             Spacer()
                         }
                     }
-                    .padding(.leading, 20).padding(.bottom, 18)
+                    // iPad: above the library shelf along the bottom (HelixCoverFlow.wideLayout).
+                    .padding(.leading, 20).padding(.bottom, sizeClass == .regular && g.size.width > 900 ? 130 : 18)
                 }
                 if !landscape || detailApp != nil {
                     VStack {

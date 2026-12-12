@@ -598,51 +598,14 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 LinearGradient(colors: [.black.opacity(0.1), Helix.ink.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
 
+                if wide {
+                    wideLayout(g)
+                } else {
                 VStack(spacing: 0) {
                     topBar
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: card * 0.14) {
-                            ForEach(apps, id: \.id) { app in
-                                let selected = app.id == current?.id
-                                let slotting = HelixLaunchDrop.shared.dropping == app.id
-                                Button {
-                                    if selected {
-                                        onDetails(app)
-                                    } else {
-                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.id }
-                                    }
-                                } label: {
-                                    HelixCartridge(app: app, width: card, selected: selected)
-                                        .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
-                                        .modifier(HelixCartridgeFloat(active: selected && !slotting))
-                                        // The selected cartridge sits a little higher; Play slides it down into the slot.
-                                        .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
-                                        .scaleEffect(slotting ? 0.9 : 1)
-                                        .opacity(slotting ? 0 : 1)
-                                        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: selected)
-                                }
-                                .buttonStyle(HelixPressStyle())
-                                .contextMenu { menu(app) }
-                                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                    content
-                                        .rotation3DEffect(.degrees(phase.value * -34), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-                                        .scaleEffect(phase.isIdentity ? 1 : 0.84)
-                                        .opacity(phase.isIdentity ? 1 : 0.7)
-                                }
-                            }
-                        }
-                        .scrollTargetLayout()
-                    }
-                    .contentMargins(.horizontal, (g.size.width - card) / 2, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollPosition(id: $position, anchor: .center)
-                    .scrollClipDisabled()
-                    .frame(height: cardHeight + (wide ? 44 : 30))
-                    .frame(maxHeight: .infinity)
-
-                    if wide, let current {
-                        wideInfo(current)
-                    } else {
+                    shelf(card: card, cardHeight: cardHeight, width: g.size.width, wide: false)
+                        .frame(height: cardHeight + 30)
+                        .frame(maxHeight: .infinity)
                     Text(current?.name ?? "").font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     HStack(spacing: 20) {
                         hint(.select, "play.fill", String(localized: "Play")) { if let current { play(current) } }
@@ -654,7 +617,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     }
                     .padding(.top, 6)
                     .padding(.bottom, 10)
-                    }
+                }
                 }
             }
             .animation(.easeInOut(duration: 0.35), value: current?.id)
@@ -670,19 +633,121 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
         }
     }
 
+    /// The Cover Flow of cartridges, centred in `width`.
+    private func shelf(card: CGFloat, cardHeight: CGFloat, width: CGFloat, wide: Bool) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: card * 0.14) {
+                ForEach(apps, id: \.id) { app in
+                    let selected = app.id == current?.id
+                    let slotting = HelixLaunchDrop.shared.dropping == app.id
+                    Button {
+                        if selected {
+                            onDetails(app)
+                        } else {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.id }
+                        }
+                    } label: {
+                        HelixCartridge(app: app, width: card, selected: selected)
+                            .overlay(alignment: .topTrailing) { HelixUpdateBadge(app: app, size: 30).offset(x: 8, y: -8) }
+                            .modifier(HelixCartridgeFloat(active: selected && !slotting))
+                            // The selected cartridge sits a little higher; Play slides it down into the slot.
+                            .offset(y: slotting ? cardHeight * 0.5 : (selected ? -10 : 0))
+                            .scaleEffect(slotting ? 0.9 : 1)
+                            .opacity(slotting ? 0 : 1)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.75), value: selected)
+                    }
+                    .buttonStyle(HelixPressStyle())
+                    .contextMenu { menu(app) }
+                    .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                        content
+                            .rotation3DEffect(.degrees(phase.value * -34), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                            .scaleEffect(phase.isIdentity ? 1 : 0.84)
+                            .opacity(phase.isIdentity ? 1 : 0.7)
+                    }
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .contentMargins(.horizontal, (width - card) / 2, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $position, anchor: .center)
+        .scrollClipDisabled()
+    }
+
     /// Play: the launch itself drops the cartridge into the slot first (HelixLaunchDrop).
     private func play(_ app: HelixGame) { onPlay(app) }
 
-    /// iPad: name, details and full-size buttons under the shelf.
-    private func wideInfo(_ app: HelixGame) -> some View {
-        VStack(spacing: 10) {
+    // MARK: iPad landscape
+
+    /// iPad landscape: the game's details on the left, the Cover Flow on the right, and the whole library as a
+    /// row of small cartridges along the bottom, so any game is one tap away.
+    private func wideLayout(_ g: GeometryProxy) -> some View {
+        let infoWidth = min(max(g.size.width * 0.36, 360), 470)
+        let flowWidth = g.size.width - infoWidth - 40
+        let libraryHeight: CGFloat = 118
+        let flowHeight = max(240, g.size.height - 150 - libraryHeight)
+        let card = min(flowHeight * 0.66 / HelixCartridge.aspect, flowWidth * 0.4, 300)
+        let cardHeight = card * HelixCartridge.aspect
+        return VStack(spacing: 0) {
+            topBar
+            HStack(spacing: 0) {
+                ZStack(alignment: .leading) {
+                    if let current { wideHero(current) }
+                }
+                .frame(width: infoWidth, alignment: .leading)
+                .padding(.leading, 40)
+                .clipped()
+                shelf(card: card, cardHeight: cardHeight, width: flowWidth, wide: true)
+                    .frame(width: flowWidth)
+                    .frame(height: cardHeight + 60)
+                    .background(alignment: .bottom) { wideStage(width: card * 1.9) .offset(y: -6) }
+            }
+            .frame(maxHeight: .infinity)
+            wideLibrary
+                .frame(height: libraryHeight)
+        }
+    }
+
+    /// A soft spotlight on the floor under the selected cartridge.
+    private func wideStage(width: CGFloat) -> some View {
+        Ellipse()
+            .fill(RadialGradient(colors: [Helix.cream.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: width / 2))
+            .frame(width: width, height: width * 0.22)
+            .blur(radius: 6)
+            .allowsHitTesting(false)
+    }
+
+    /// The left side: status, name, what's known about the game, and the big buttons.
+    private func wideHero(_ app: HelixGame) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 6) {
                 Circle().fill(Helix.ready).frame(width: 7, height: 7)
-                Text(app.isRunning ? "RUNNING" : String(localized: "READY TO PLAY"))
+                Text(app.isRunning ? String(localized: "RUNNING") : String(localized: "READY TO PLAY"))
                     .font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundStyle(Helix.ready)
+                if stats.favourites.contains(app.id) {
+                    Image(systemName: "star.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Helix.cream)
+                        .padding(.leading, 4)
+                }
             }
-            Text(app.name).font(.system(size: 34, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-            Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+            Text(app.name)
+                .font(.system(size: 44, weight: .heavy))
+                .foregroundStyle(.white)
+                .lineLimit(2).minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            HStack(spacing: 10) {
+                wideFact(String(localized: "Played"), launchesText(app), "gamecontroller.fill")
+                wideFact(String(localized: "Last played"), HelixStats.ago(app.lastLaunched) ?? String(localized: "Never"), "clock.fill")
+                wideFact(String(localized: "Size"), sizeText(app), "internaldrive.fill")
+            }
+            .padding(.top, 4)
+            if app.needsJIT || app.isShared || app.isRunning {
+                HStack(spacing: 8) {
+                    if app.needsJIT { wideChip("bolt.fill", String(localized: "Uses JIT")) }
+                    if app.isShared { wideChip("person.2.fill", String(localized: "Shared")) }
+                    if app.isRunning { wideChip("play.circle.fill", String(localized: "Open now")) }
+                }
+            }
             HStack(spacing: 12) {
                 Button { play(app) } label: {
                     HStack(spacing: 8) {
@@ -690,8 +755,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         Text(app.isRunning ? String(localized: "Resume") : String(localized: "Play"))
                         if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.85), ink: Helix.cream) }
                     }
-                    .font(.system(size: 17, weight: .semibold))
-                    .padding(.horizontal, 34).frame(height: 50)
+                    .font(.system(size: 18, weight: .semibold))
+                    .padding(.horizontal, 38).frame(height: 54)
                     .foregroundStyle(Helix.ink)
                     .background(Helix.cream, in: Capsule())
                     .overlay { HelixSweep(strength: 0.55, pause: 3.5).clipShape(Capsule()) }
@@ -704,35 +769,106 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         Text("Details")
                         if input.showsHints { HelixKeyGlyph(key: .details, size: 15, tint: .white.opacity(0.6)) }
                     }
-                    .font(.system(size: 17, weight: .semibold))
-                    .padding(.horizontal, 28).frame(height: 50)
+                    .font(.system(size: 18, weight: .semibold))
+                    .padding(.horizontal, 28).frame(height: 54)
                     .foregroundStyle(.white)
                     .background(.white.opacity(0.12), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
                 }
                 .buttonStyle(HelixPressStyle())
             }
-            .padding(.top, 8)
+            .padding(.top, 10)
             if input.showsHints {
                 HStack(spacing: 18) {
-                    HStack(spacing: 6) {
-                        HelixKeyGlyph(key: .left, size: 15, tint: .white.opacity(0.7))
-                        Text("Browse")
-                    }
-                    HStack(spacing: 6) {
-                        HelixKeyGlyph(key: .tabNext, size: 15, tint: .white.opacity(0.7))
-                        Text("Settings")
-                    }
+                    HStack(spacing: 6) { HelixKeyGlyph(key: .left, size: 15, tint: .white.opacity(0.7)); Text("Browse") }
+                    HStack(spacing: 6) { HelixKeyGlyph(key: .tabNext, size: 15, tint: .white.opacity(0.7)); Text("Settings") }
                 }
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.6))
-                .padding(.top, 4)
             }
         }
         .id(app.id)
-        .transition(.opacity)
-        .padding(.top, 8)
-        .padding(.bottom, 36)
+        .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
+    }
+
+    private func launchesText(_ app: HelixGame) -> String {
+        let n = stats.launches[app.id] ?? 0
+        return n == 1 ? String(localized: "Once") : String(localized: "\(n) times")
+    }
+
+    private func sizeText(_ app: HelixGame) -> String {
+        if let size = stats.sizes[app.id], size.total > 0 { return HelixStats.bytes(size.total) }
+        return "—"
+    }
+
+    /// One fact about the game, on a small glass tile.
+    private func wideFact(_ title: String, _ value: String, _ icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
+            Text(value).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title.uppercased()).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.white.opacity(0.45))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.1)))
+    }
+
+    private func wideChip(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+            Text(text)
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.85))
+        .padding(.horizontal, 10).frame(height: 26)
+        .background(.white.opacity(0.1), in: Capsule())
+    }
+
+    /// The whole library along the bottom: small cartridges on a shelf, the selected one raised and outlined.
+    private var wideLibrary: some View {
+        GeometryReader { box in
+        ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .bottom, spacing: 14) {
+                    ForEach(apps, id: \.id) { app in
+                        let selected = app.id == current?.id
+                        Button {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.id }
+                        } label: {
+                            HelixCartridge(app: app, width: 52, selected: false)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 52 * 0.075, style: .continuous)
+                                        .strokeBorder(Helix.cream, lineWidth: selected ? 2 : 0)
+                                }
+                                .shadow(color: selected ? Helix.cream.opacity(0.4) : .clear, radius: 8)
+                                .offset(y: selected ? -10 : 0)
+                                .opacity(selected ? 1 : 0.65)
+                                .animation(.spring(response: 0.35, dampingFraction: 0.7), value: selected)
+                        }
+                        .buttonStyle(HelixPressStyle())
+                        .contextMenu { menu(app) }
+                        .id(app.id)
+                    }
+                }
+                .padding(.horizontal, 40)
+                .padding(.top, 14)
+                .padding(.bottom, 22)
+                .frame(minWidth: box.size.width)   // centred while it fits
+            }
+            .background(alignment: .bottom) {
+                // The shelf they stand on.
+                LinearGradient(colors: [.white.opacity(0.1), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 22)
+                    .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+                    .ignoresSafeArea(edges: .bottom)
+            }
+            .onChange(of: current?.id) { _, id in
+                guard let id else { return }
+                withAnimation(.smooth) { reader.scrollTo(id, anchor: .center) }
+            }
+        }
+        }
     }
 
     private func hint(_ key: HelixKey, _ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
