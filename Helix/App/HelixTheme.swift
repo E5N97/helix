@@ -84,6 +84,7 @@ final class HelixThemeStore {
 /// Settings → Theme: a row of live previews, and the motion switch.
 struct HelixThemeSection: View {
     private var store = HelixThemeStore.shared
+    @AppStorage(HelixIPadLandscape.key) private var ipadStyle = HelixIPadLandscape.console.rawValue
 
     var body: some View {
         Section {
@@ -108,10 +109,17 @@ struct HelixThemeSection: View {
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             Toggle("Motion effects", isOn: Binding(get: { store.motion }, set: { store.setMotion($0) }))
                 .helixFocusable("motion", .toggle(Binding(get: { store.motion }, set: { store.setMotion($0) })))
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Picker("Landscape Library", selection: $ipadStyle) {
+                    ForEach(HelixIPadLandscape.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
+                .helixFocusable("ipadLandscape", .cycling(HelixIPadLandscape.allCases.map(\.rawValue), get: { ipadStyle }, set: { ipadStyle = $0 }))
+            }
         } header: {
             Text("Theme")
         } footer: {
             Text("Motion effects are the moving backgrounds, light sweeps and floating cartridges. They pause by themselves when Reduce Motion or Low Power Mode is on.")
+                + Text(UIDevice.current.userInterfaceIdiom == .pad ? String(localized: " Landscape Library: Console has a row of games along the top; Cartridges has the cartridge shelf.") : "")
         }
         .listRowBackground(Helix.panel)
     }
