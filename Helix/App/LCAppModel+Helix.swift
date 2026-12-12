@@ -32,6 +32,11 @@ extension LCAppModel {
     }
 
     /// Keeps the screen on while this app runs (handy for games played with a controller).
+    /// Every launch in safe mode: the game's own tweaks and JIT off (HelixSafeLaunch), its settings kept.
+    var helixAlwaysSafe: Bool {
+        get { UserDefaults.standard.bool(forKey: "helix.alwaysSafe.\(appInfo.relativeBundlePath ?? "")") }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.alwaysSafe.\(appInfo.relativeBundlePath ?? "")") }
+    }
     var keepAwake: Bool {
         get { UserDefaults.standard.bool(forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
         set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }

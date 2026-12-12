@@ -910,7 +910,10 @@ struct HelixHomeView : View, LCAppModelDelegate {
                     return
                 }
             }
-            if !skipSafeCheck, HelixSafeLaunch.shouldOffer(app) {
+            if app.alwaysSafe {
+                // Safe mode every time: tweaks and JIT off for this launch, put back when Helix is in front again.
+                HelixSafeLaunch.begin(app)
+            } else if !skipSafeCheck, HelixSafeLaunch.shouldOffer(app) {
                 safeOffer = app
                 return
             }

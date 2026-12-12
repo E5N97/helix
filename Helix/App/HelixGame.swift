@@ -89,6 +89,11 @@ final class HelixGame: ObservableObject, Identifiable, Hashable {
         get { engine.uiClassicMode }
         set { objectWillChange.send(); engine.uiClassicMode = newValue }
     }
+    /// Launch in safe mode every time (some games, like PPSSPP, only start that way).
+    var alwaysSafe: Bool {
+        get { engine.helixAlwaysSafe }
+        set { objectWillChange.send(); engine.helixAlwaysSafe = newValue }
+    }
     var keepAwake: Bool {
         get { engine.keepAwake }
         set { engine.keepAwake = newValue }
