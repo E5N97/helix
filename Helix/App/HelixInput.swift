@@ -45,9 +45,10 @@ final class HelixInput: ObservableObject {
         else if let k = GCKeyboard.coalesced { attachKeyboard(k) }
     }
 
-    /// Sends a navigation key, unless a game window has the input.
+    /// Sends a navigation key, unless a game window has the input, or a Play Together stream is showing
+    /// (its keys are the host game's: Return there mustn't launch the game picked in the Library behind it).
     private func emit(_ key: HelixKey) {
-        guard !gameInFront else { return }
+        guard !gameInFront, !HelixPlayStreamViewerShowing() else { return }
         events.send(key)
     }
 
