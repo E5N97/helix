@@ -201,7 +201,7 @@ struct HelixAppSettingsView: View {
                     if model.uiDontInjectTweakLoader {
                         HelixSettingsToggle(icon: "nosign", tint: .gray, title: String(localized: "Don't load TweakLoader"), isOn: $model.uiDontLoadTweakLoader)
                     }
-                    HelixSettingsToggle(icon: "clock.arrow.circlepath", tint: .gray, title: String(localized: "Classic mode"), isOn: $model.uiClassicMode)
+                    // Classic mode is "Run in compatibility mode" in the game's Launch settings now.
                     HelixSettingsToggle(icon: "iphone.gen3", tint: .gray, title: String(localized: "Spoof SDK version"), isOn: $model.uiSpoofSDKVersion)
                     HelixSettingsToggle(icon: "tray.and.arrow.down.fill", tint: .gray, title: String(localized: "Symlink inbox (file picker)"), isOn: $model.uiDoSymlinkInbox)
                     HelixSettingsRow(icon: "signature", tint: .orange, title: String(localized: "Force re-sign"), chevron: false) {

@@ -83,6 +83,12 @@ final class HelixGame: ObservableObject, Identifiable, Hashable {
         get { engine.helixOpenIn }
         set { engine.helixOpenIn = newValue }
     }
+    /// iOS's compatibility mode ("classic"), as for older apps. Some games (PPSSPP) only run this way.
+    /// It opens full screen: multitask windows don't apply.
+    var compatibilityMode: Bool {
+        get { engine.uiClassicMode }
+        set { objectWillChange.send(); engine.uiClassicMode = newValue }
+    }
     var keepAwake: Bool {
         get { engine.keepAwake }
         set { engine.keepAwake = newValue }

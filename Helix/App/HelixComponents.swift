@@ -1676,6 +1676,9 @@ struct HelixSlideCard: View {
     }
 
     private var openInFooter: String {
+        if app.compatibilityMode {
+            return String(localized: "Compatibility mode runs the game the way iOS runs older apps. Some games, like PPSSPP, only start this way. It always opens full screen.")
+        }
         var s = app.openIn.summary
         if app.openIn != .fullScreen && app.needsJIT && HelixDebugger.isReady && app.jitMethod == .builtIn {
             s += String(localized: " This game uses built-in JIT, so it opens full screen anyway.")
@@ -1698,6 +1701,8 @@ struct HelixSlideCard: View {
             }
             .padding(.horizontal, 16).frame(minHeight: 52)
             .helixFocusable("openIn", .cycling(HelixOpenIn.available, get: { app.openIn }, set: { app.openIn = $0 }))
+            rowDivider
+            toggleRow(String(localized: "Run in compatibility mode"), isOn: Binding(get: { app.compatibilityMode }, set: { app.compatibilityMode = $0 }))
             if SharedModel.isPhone {
                 rowDivider
                 HStack {
