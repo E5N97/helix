@@ -977,6 +977,36 @@ void apply_pad(id controller, const uint8_t *s) {
     set_stick(pad, "rightThumbstick", get<int16_t>(s + 8) / 32767.0f, get<int16_t>(s + 10) / 32767.0f);
 }
 
+// SDL (and libraries like it) clear playerIndex to "unset" as a pad connects, read it back to pick the player,
+// and fall back to the lowest free number: so a guest's pad became player 1. A guest's pad keeps its slot instead:
+// it lives in a small subclass whose setPlayerIndex: turns "unset" into the slot. Real numbers still go through.
+const void *kHPSSlotKey = &kHPSSlotKey;
+
+void hps_set_player_index(id self, SEL _cmd, NSInteger index) {
+    if (index < 0) {
+        NSNumber *slot = objc_getAssociatedObject(self, kHPSSlotKey);
+        if (slot) index = slot.integerValue;
+    }
+    struct objc_super sup = { self, class_getSuperclass(object_getClass(self)) };
+    ((void (*)(struct objc_super *, SEL, NSInteger))objc_msgSendSuper)(&sup, _cmd, index);
+}
+
+void keep_slot(id controller, int slot) {
+    Class base = object_getClass(controller);
+    NSString *name = [NSString stringWithFormat:@"HelixPlayPad_%s", class_getName(base)];
+    Class sub = NSClassFromString(name);
+    if (!sub) {
+        sub = objc_allocateClassPair(base, name.UTF8String, 0);
+        if (!sub) return;
+        Method m = class_getInstanceMethod(base, sel_registerName("setPlayerIndex:"));
+        if (!m) { objc_disposeClassPair(sub); return; }
+        class_addMethod(sub, sel_registerName("setPlayerIndex:"), (IMP)hps_set_player_index, method_getTypeEncoding(m));
+        objc_registerClassPair(sub);
+    }
+    objc_setAssociatedObject(controller, kHPSSlotKey, @(slot), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    object_setClass(controller, sub);
+}
+
 // Main queue: a guest's controller appears to the game as a new one with its slot as playerIndex.
 id make_controller(int slot) {
     Class gc = NSClassFromString(@"GCController");
@@ -986,9 +1016,9 @@ id make_controller(int slot) {
     id controller = ((id (*)(id, SEL))objc_msgSend)(gc, make);
     if (!controller) return nil;
     SEL index = sel_registerName("setPlayerIndex:");
+    keep_slot(controller, slot);  // before anything reads it: SDL clears it on connect
     if ([controller respondsToSelector:index]) ((void (*)(id, SEL, NSInteger))objc_msgSend)(controller, index, slot);  // GCControllerPlayerIndex: 0 = player 1
-    // Named "Helix Player N": SDL and other libraries reset playerIndex and hand pads out in order, so a game that
-    // seats by order would put a guest in the host's seat. The name lets a game seat it by number.
+    // Also named "Helix Player N", for games that seat pads by name.
     SEL vendor = sel_registerName("setVendorName:");
     if ([controller respondsToSelector:vendor])
         ((void (*)(id, SEL, id))objc_msgSend)(controller, vendor, [NSString stringWithFormat:@"Helix Player %d", slot + 1]);

@@ -555,14 +555,32 @@ struct HelixShelfView<Menu: View>: View {
 
 // MARK: - Cover Flow (landscape)
 
-/// The iPad's landscape Library: a console home screen, or the cartridge Cover Flow with a shelf along the bottom.
-enum HelixIPadLandscape: String, CaseIterable {
-    case console, shelf
+/// The landscape Library: a console home screen, the cartridge Cover Flow with a shelf along the bottom,
+/// or (iPhone) the classic Cover Flow with the name and Play under it.
+enum HelixLandscapeStyle: String, CaseIterable {
+    case console, shelf, classic
     static let key = "helix.ipadLandscape"
     var title: String {
         switch self {
         case .console: String(localized: "Console")
         case .shelf: String(localized: "Cartridges")
+        case .classic: String(localized: "Classic")
+        }
+    }
+    /// The styles this device offers: Classic is the iPhone's original layout.
+    static var offered: [HelixLandscapeStyle] {
+        UIDevice.current.userInterfaceIdiom == .pad ? [.console, .shelf] : [.console, .shelf, .classic]
+    }
+    static func resolved(_ raw: String) -> HelixLandscapeStyle {
+        let style = HelixLandscapeStyle(rawValue: raw) ?? .console
+        return offered.contains(style) ? style : .console
+    }
+    /// How far above the bottom the Play Together pill sits, clear of the layout's own bottom row.
+    static func pillLift(_ raw: String, wide: Bool) -> CGFloat {
+        switch resolved(raw) {
+        case .console: wide ? 150 : 18
+        case .shelf: wide ? 130 : 92
+        case .classic: 18
         }
     }
 }
@@ -579,8 +597,10 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     @ViewBuilder let topBar: Bar
     @ViewBuilder let menu: (HelixGame) -> Menu
     @State private var position: String?
-    @AppStorage(HelixIPadLandscape.key) private var ipadStyle = HelixIPadLandscape.console.rawValue
-    private var console: Bool { ipadStyle != HelixIPadLandscape.shelf.rawValue }
+    @AppStorage(HelixLandscapeStyle.key) private var styleRaw = HelixLandscapeStyle.console.rawValue
+    private var style: HelixLandscapeStyle { HelixLandscapeStyle.resolved(styleRaw) }
+    /// iPhone: the console and shelf layouts in their smaller sizes.
+    @State private var compact = false
 
     private var current: HelixGame? { apps.first { $0.id == position } ?? apps.first { $0.id == selectedID } ?? apps.first }
 
@@ -601,9 +621,9 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         .overlay {
                             Image(uiImage: current.icon)
                                 .resizable().scaledToFill()
-                                .blur(radius: wide ? 80 : 46)
-                                .saturation(wide ? 1.5 : 1)
-                                .opacity(wide ? (console ? 0.62 : 0.3) : 0.42)
+                                .blur(radius: wide || style == .console ? 80 : 46)
+                                .saturation(wide || style == .console ? 1.5 : 1)
+                                .opacity(style == .console ? 0.62 : (wide ? 0.3 : 0.42))
                         }
                         .clipped()
                         .id(current.id)
@@ -613,8 +633,10 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 LinearGradient(colors: [.black.opacity(0.1), Helix.ink.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
 
-                if wide {
-                    if console { wideLayout(g) } else { shelfLayout(g) }
+                if style == .console {
+                    wideLayout(g)
+                } else if style == .shelf {
+                    shelfLayout(g)
                 } else {
                 VStack(spacing: 0) {
                     topBar
@@ -644,7 +666,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             .onChange(of: selectedID) { _, id in
                 if let id, id != position { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = id } }
             }
-            .onAppear { position = selectedID ?? apps.first?.id }
+            .onAppear { position = selectedID ?? apps.first?.id; compact = !wide }
+            .onChange(of: wide) { _, w in compact = !w }
         }
     }
 
@@ -697,7 +720,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     /// iPad landscape, a console home screen: a row of game tiles across the top (the selected one large),
     /// the game's name big on the left with Play, its cartridge tilted on the right, and glass cards along the bottom.
     private func wideLayout(_ g: GeometryProxy) -> some View {
-        let cartWidth = min(g.size.width * 0.24, g.size.height * 0.3, 330)
+        let cartWidth = compact ? min(g.size.height * 0.3, 150) : min(g.size.width * 0.24, g.size.height * 0.3, 330)
         return ZStack {
             // Darken the left and the bottom so the text reads over the game's colours.
             LinearGradient(stops: [.init(color: Helix.ink.opacity(0.92), location: 0), .init(color: Helix.ink.opacity(0.55), location: 0.4),
@@ -708,7 +731,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 topBar
                 wideTiles
-                    .padding(.top, 6)
+                    .padding(.top, compact ? 0 : 6)
                 ZStack {
                     if let current {
                         HStack(alignment: .center, spacing: 0) {
@@ -717,17 +740,25 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                             wideCartridge(current, width: cartWidth)
                                 .padding(.trailing, g.size.width * 0.06)
                         }
-                        .padding(.leading, 48)
+                        .padding(.leading, compact ? 28 : 48)
                     }
                 }
                 .frame(maxHeight: .infinity)
-                if let current {
+                // iPhone: no room for the cards; the line under the name has the same facts.
+                if let current, !compact {
                     wideCards(current)
                         .padding(.horizontal, 48)
                         .padding(.bottom, 30)
                 }
             }
         }
+        // Two fingers (or a trackpad) swiped sideways anywhere: the next or previous game.
+        .gesture(HelixTwoFingerSwipe { step($0) })
+    }
+
+    private func step(_ by: Int) {
+        guard let current, let i = apps.firstIndex(where: { $0.id == current.id }), apps.indices.contains(i + by) else { return }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { position = apps[i + by].id }
     }
 
     /// The selected game's cartridge, turned a little towards the text, floating over a glow.
@@ -765,23 +796,23 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     .padding(.bottom, 10)
             }
             Text(app.name)
-                .font(.system(size: 76, weight: .heavy))
-                .tracking(-1.5)
+                .font(.system(size: compact ? 34 : 76, weight: .heavy))
+                .tracking(compact ? -0.5 : -1.5)
                 .foregroundStyle(.white)
                 .lineLimit(2).minimumScaleFactor(0.45)
                 .fixedSize(horizontal: false, vertical: true)
                 .shadow(color: .black.opacity(0.45), radius: 24, y: 6)
             Text(HelixHero.subline(app, stats))
-                .font(.system(size: 18)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
-                .padding(.top, 14)
+                .font(.system(size: compact ? 13 : 18)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
+                .padding(.top, compact ? 6 : 14)
             HStack(spacing: 14) {
                 Button { play(app) } label: {
                     HStack(spacing: 10) {
                         Text(app.isRunning ? String(localized: "Resume") : String(localized: "Play"))
                         if input.showsHints { HelixKeyGlyph(key: .select, size: 17, tint: Helix.ink.opacity(0.85), ink: .white) }
                     }
-                    .font(.system(size: 21, weight: .bold))
-                    .padding(.horizontal, 56).frame(height: 60)
+                    .font(.system(size: compact ? 16 : 21, weight: .bold))
+                    .padding(.horizontal, compact ? 34 : 56).frame(height: compact ? 42 : 60)
                     .foregroundStyle(Helix.ink)
                     .background(.white, in: Capsule())
                     .overlay { HelixSweep(strength: 0.5, pause: 3.5).clipShape(Capsule()) }
@@ -794,13 +825,13 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         else { Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)) }
                     }
                     .foregroundStyle(.white)
-                    .frame(width: 60, height: 60)
+                    .frame(width: compact ? 42 : 60, height: compact ? 42 : 60)
                     .background(.ultraThinMaterial, in: Circle())
                     .overlay(Circle().strokeBorder(.white.opacity(0.15)))
                 }
                 .buttonStyle(HelixPressStyle())
             }
-            .padding(.top, 30)
+            .padding(.top, compact ? 14 : 30)
         }
         .id(app.id)
         .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
@@ -852,7 +883,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 HStack(alignment: .top, spacing: 16) {
                     ForEach(apps, id: \.id) { app in
                         let selected = app.id == current?.id
-                        let size: CGFloat = selected ? 150 : 84
+                        let size: CGFloat = compact ? (selected ? 76 : 46) : (selected ? 150 : 84)
                         Button {
                             if selected { onDetails(app) }
                             else { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { position = app.id } }
@@ -870,7 +901,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                                     }
                                     .shadow(color: .black.opacity(0.45), radius: selected ? 22 : 8, y: selected ? 12 : 4)
                                     .opacity(selected ? 1 : 0.85)
-                                if selected {
+                                if selected && !compact {
                                     Text(app.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                                         .lineLimit(1).frame(width: size + 10, alignment: .leading)
                                         .transition(.opacity)
@@ -882,8 +913,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         .id(app.id)
                     }
                 }
-                .padding(.horizontal, 48)
-                .padding(.vertical, 10)
+                .padding(.horizontal, compact ? 28 : 48)
+                .padding(.vertical, compact ? 6 : 10)
                 .animation(.spring(response: 0.42, dampingFraction: 0.8), value: current?.id)
             }
             .onChange(of: current?.id) { _, id in
@@ -899,11 +930,11 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
     /// iPad landscape: the game's details on the left, the Cover Flow on the right, and the whole library as a
     /// row of small cartridges along the bottom, so any game is one tap away.
     private func shelfLayout(_ g: GeometryProxy) -> some View {
-        let infoWidth = min(max(g.size.width * 0.36, 360), 470)
-        let flowWidth = g.size.width - infoWidth - 40
-        let libraryHeight: CGFloat = 118
-        let flowHeight = max(240, g.size.height - 150 - libraryHeight)
-        let card = min(flowHeight * 0.66 / HelixCartridge.aspect, flowWidth * 0.4, 300)
+        let infoWidth = compact ? min(g.size.width * 0.4, 340) : min(max(g.size.width * 0.36, 360), 470)
+        let flowWidth = g.size.width - infoWidth - (compact ? 28 : 40)
+        let libraryHeight: CGFloat = compact ? 74 : 118
+        let flowHeight = compact ? max(150, g.size.height - 96 - libraryHeight) : max(240, g.size.height - 150 - libraryHeight)
+        let card = min(flowHeight * (compact ? 0.78 : 0.66) / HelixCartridge.aspect, flowWidth * 0.4, 300)
         let cardHeight = card * HelixCartridge.aspect
         return VStack(spacing: 0) {
             topBar
@@ -912,11 +943,11 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     if let current { shelfHero(current) }
                 }
                 .frame(width: infoWidth, alignment: .leading)
-                .padding(.leading, 40)
+                .padding(.leading, compact ? 28 : 40)
                 .clipped()
                 shelf(card: card, cardHeight: cardHeight, width: flowWidth, wide: true)
                     .frame(width: flowWidth)
-                    .frame(height: cardHeight + 60)
+                    .frame(height: cardHeight + (compact ? 30 : 60))
                     .background(alignment: .bottom) { shelfStage(width: card * 1.9) .offset(y: -6) }
             }
             .frame(maxHeight: .infinity)
@@ -936,7 +967,7 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
 
     /// The left side: status, name, what's known about the game, and the big buttons.
     private func shelfHero(_ app: HelixGame) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             HStack(spacing: 6) {
                 Circle().fill(Helix.ready).frame(width: 7, height: 7)
                 Text(app.isRunning ? String(localized: "RUNNING") : String(localized: "READY TO PLAY"))
@@ -947,18 +978,20 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                 }
             }
             Text(app.name)
-                .font(.system(size: 44, weight: .heavy))
+                .font(.system(size: compact ? 26 : 44, weight: .heavy))
                 .foregroundStyle(.white)
                 .lineLimit(2).minimumScaleFactor(0.6)
                 .fixedSize(horizontal: false, vertical: true)
             Text(HelixHero.subline(app, stats)).font(.subheadline).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            if !compact {
             HStack(spacing: 10) {
                 shelfFact(String(localized: "Played"), launchesText(app), "gamecontroller.fill")
                 shelfFact(String(localized: "Last played"), HelixStats.ago(app.lastLaunched) ?? String(localized: "Never"), "clock.fill")
                 shelfFact(String(localized: "Size"), sizeText(app), "internaldrive.fill")
             }
             .padding(.top, 4)
-            if app.needsJIT || app.isShared || app.isRunning {
+            }
+            if !compact, app.needsJIT || app.isShared || app.isRunning {
                 HStack(spacing: 8) {
                     if app.needsJIT { shelfChip("bolt.fill", String(localized: "Uses JIT")) }
                     if app.isShared { shelfChip("person.2.fill", String(localized: "Shared")) }
@@ -972,8 +1005,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         Text(app.isRunning ? String(localized: "Resume") : String(localized: "Play"))
                         if input.showsHints { HelixKeyGlyph(key: .select, size: 15, tint: Helix.ink.opacity(0.85), ink: Helix.cream) }
                     }
-                    .font(.system(size: 18, weight: .semibold))
-                    .padding(.horizontal, 38).frame(height: 54)
+                    .font(.system(size: compact ? 15 : 18, weight: .semibold))
+                    .padding(.horizontal, compact ? 24 : 38).frame(height: compact ? 40 : 54)
                     .foregroundStyle(Helix.ink)
                     .background(Helix.cream, in: Capsule())
                     .overlay { HelixSweep(strength: 0.55, pause: 3.5).clipShape(Capsule()) }
@@ -986,16 +1019,16 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         Text("Details")
                         if input.showsHints { HelixKeyGlyph(key: .details, size: 15, tint: .white.opacity(0.6)) }
                     }
-                    .font(.system(size: 18, weight: .semibold))
-                    .padding(.horizontal, 28).frame(height: 54)
+                    .font(.system(size: compact ? 15 : 18, weight: .semibold))
+                    .padding(.horizontal, compact ? 18 : 28).frame(height: compact ? 40 : 54)
                     .foregroundStyle(.white)
                     .background(.white.opacity(0.12), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
                 }
                 .buttonStyle(HelixPressStyle())
             }
-            .padding(.top, 10)
-            if input.showsHints {
+            .padding(.top, compact ? 4 : 10)
+            if input.showsHints && !compact {
                 HStack(spacing: 18) {
                     HStack(spacing: 6) { HelixKeyGlyph(key: .left, size: 15, tint: .white.opacity(0.7)); Text("Browse") }
                     HStack(spacing: 6) { HelixKeyGlyph(key: .tabNext, size: 15, tint: .white.opacity(0.7)); Text("Settings") }
@@ -1043,13 +1076,13 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                         Button {
                             withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { position = app.id }
                         } label: {
-                            HelixCartridge(app: app, width: 52, selected: false)
+                            HelixCartridge(app: app, width: compact ? 36 : 52, selected: false)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 52 * 0.075, style: .continuous)
+                                    RoundedRectangle(cornerRadius: (compact ? 36 : 52) * 0.075, style: .continuous)
                                         .strokeBorder(Helix.cream, lineWidth: selected ? 2 : 0)
                                 }
                                 .shadow(color: selected ? Helix.cream.opacity(0.4) : .clear, radius: 8)
-                                .offset(y: selected ? -10 : 0)
+                                .offset(y: selected ? (compact ? -6 : -10) : 0)
                                 .opacity(selected ? 1 : 0.65)
                                 .animation(.spring(response: 0.35, dampingFraction: 0.7), value: selected)
                         }
@@ -1059,8 +1092,8 @@ struct HelixCoverFlow<Menu: View, Bar: View>: View {
                     }
                 }
                 .padding(.horizontal, 40)
-                .padding(.top, 14)
-                .padding(.bottom, 22)
+                .padding(.top, compact ? 10 : 14)
+                .padding(.bottom, compact ? 12 : 22)
                 .frame(minWidth: box.size.width)   // centred while it fits
             }
             .background(alignment: .bottom) {
@@ -2013,5 +2046,37 @@ struct HelixSettingsMenuLabel: View {
         }
         .frame(minHeight: 36)
         .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Two-finger swipe
+
+/// A sideways swipe with two fingers, or with two fingers on a trackpad: -1 = previous, 1 = next.
+/// Works alongside the scroll views and buttons under it (one finger still scrolls and taps).
+struct HelixTwoFingerSwipe: UIGestureRecognizerRepresentable {
+    let onSwipe: (Int) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.minimumNumberOfTouches = 2
+        pan.maximumNumberOfTouches = 2
+        pan.allowedScrollTypesMask = .continuous
+        pan.cancelsTouchesInView = false
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        guard pan.state == .ended else { return }
+        let move = pan.translation(in: pan.view), speed = pan.velocity(in: pan.view)
+        guard abs(move.x) > abs(move.y) * 1.2 else { return }
+        if move.x < -50 || speed.x < -500 { onSwipe(1) }
+        else if move.x > 50 || speed.x > 500 { onSwipe(-1) }
     }
 }

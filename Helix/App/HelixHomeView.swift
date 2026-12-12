@@ -92,6 +92,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
     @ObservedObject private var helixStats = HelixStats.shared
     @ObservedObject private var health = HelixHealth.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage(HelixLandscapeStyle.key) private var landscapeStyle = HelixLandscapeStyle.console.rawValue
     @State private var showSearch = false
     @State private var bannerDismissTick = 0
     @FocusState private var searchFocused: Bool
@@ -359,8 +360,8 @@ struct HelixHomeView : View, LCAppModelDelegate {
                             Spacer()
                         }
                     }
-                    // iPad: above the cards along the bottom (HelixCoverFlow.wideLayout).
-                    .padding(.leading, 20).padding(.bottom, sizeClass == .regular && g.size.width > 900 ? 150 : 18)
+                    // Clear of the layout's bottom row (HelixLandscapeStyle.pillLift).
+                    .padding(.leading, 20).padding(.bottom, HelixLandscapeStyle.pillLift(landscapeStyle, wide: sizeClass == .regular && g.size.width > 900))
                 }
                 if !landscape || detailApp != nil {
                     VStack {
