@@ -90,6 +90,9 @@ static NSArray<NSLayoutConstraint *> *helixBarToastPlace;
 static UIView *helixSheet;
 static BOOL helixSheetIsPlay;                    // the Play Together sheet is up (it redraws as things change)
 static BOOL helixBarExpanded;                    // starts folded
+static BOOL helixBarTucked;                      // folded further: only a sliver of the tab shows at the edge
+static HelixBarTarget *helixBarPillTarget;       // the tab itself, so the sliver can be tapped
+static const CGFloat helixBarSliver = 14;        // how much of the tab shows when tucked
 static BOOL helixBarTall;
 static BOOL helixBarDragging;
 static NSUInteger helixBarIdleToken;
@@ -331,9 +334,37 @@ static void helixBarToastShow(NSString *text) {
     });
 }
 
+/// Auto-hide (on unless switched off in Settings): the bar starts tucked away and tucks itself again after a
+/// few seconds without a tap.
+static BOOL helixBarAutoHide(void) {
+    id on = HelixBarPref(@"helix.gameBar.autoHide");
+    return !on || [on boolValue];
+}
+
+/// How far right the folded tab moves so only a sliver of it is left on screen.
+static CGFloat helixBarTuckOffset(void) {
+    [helixBarRoot.superview layoutIfNeeded];
+    return MAX(0, helixBarPill.bounds.size.width - helixBarOverhang - helixBarSliver);
+}
+
+static void helixBarSetExpanded(BOOL expanded);
+
+/// Tucked, the bar is folded and slid off the edge but for a sliver; a tap on it brings the tab back.
+static void helixBarSetTucked(BOOL tucked, BOOL animated) {
+    if (tucked && helixBarExpanded) helixBarSetExpanded(NO);
+    helixBarTucked = tucked;
+    void (^change)(void) = ^{
+        helixBarRoot.transform = tucked ? CGAffineTransformMakeTranslation(helixBarTuckOffset(), 0) : CGAffineTransformIdentity;
+        helixBarRoot.alpha = tucked ? 0.75 : 1;
+    };
+    if (animated) [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.85 initialSpringVelocity:0 options:0 animations:change completion:nil];
+    else change();
+}
+
 static void helixBarSetExpanded(BOOL expanded) {
     helixBarExpanded = expanded;
     if (expanded) helixBarRefresh();
+    if (expanded && helixBarTucked) helixBarSetTucked(NO, YES);
     [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.85 initialSpringVelocity:0 options:0 animations:^{
         // Folded, the logo pill alone is a glass tab running off the edge, like Backbone's.
         helixBarPanel.hidden = !expanded;
@@ -345,6 +376,8 @@ static void helixBarSetExpanded(BOOL expanded) {
     } completion:nil];
 }
 
+static BOOL helixBarPressedNow(void);
+
 static void helixBarSetTall(BOOL tall) {
     helixBarTall = tall;
     [lcUserDefaults setBool:tall forKey:@"helix.gameBar.tall"];
@@ -355,9 +388,16 @@ static void helixBarSetTall(BOOL tall) {
     } completion:nil];
 }
 
-/// Folds the bar away after a while without a tap, so it doesn't sit over the game.
+/// Tucks the bar away (or with auto-hide off, folds it) after a while without a tap, so it doesn't sit over the game.
 static void helixBarTouched(void) {
     NSUInteger mine = ++helixBarIdleToken;
+    if (helixBarAutoHide()) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (mine == helixBarIdleToken && !helixBarTucked && !helixSheet && !helixBarDragging && !helixBarPressedNow())
+                helixBarSetTucked(YES, YES);
+        });
+        return;
+    }
     id autoFold = HelixBarPref(@"helix.gameBar.autoFold");
     if (autoFold && ![autoFold boolValue]) return;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -1119,6 +1159,8 @@ static void helixBarBuild(void) {
     fold.hidden = !helixBarExpanded;
     helixBarPillTrailing.constant = -(helixBarExpanded ? 8 : helixBarOverhang + 22);
 
+    // The whole tab, under the logo: when tucked, a tap anywhere on the sliver brings it back.
+    helixBarPillTarget = helixBarAddTarget(helixBarTargets, helixBarPill, ^{ helixBarSetExpanded(!helixBarExpanded); });
     helixBarAddTarget(helixBarTargets, logo, ^{ helixBarSetExpanded(!helixBarExpanded); }).draggable = YES;
     helixBarAddTarget(helixBarTargets, fold, ^{ helixBarSetExpanded(!helixBarExpanded); });
     helixBarAddTarget(helixBarTargets, size, ^{ helixBarSetTall(!helixBarTall); });
@@ -1193,10 +1235,10 @@ static void helixBarPlace(UIWindow *host) {
 static void helixBarAttach(void) {
     UIWindow *host = helixBarForegroundWindow();
     if (!host) return;
-    if (!helixBarRoot) {
+    BOOL fresh = !helixBarRoot;
+    if (fresh) {
         helixBarBuild();
         helixBarRefresh();
-        helixBarTouched();
     }
     if (helixBarRoot.window != host) {
         [helixBarRoot removeFromSuperview];
@@ -1209,6 +1251,11 @@ static void helixBarAttach(void) {
         [host layoutIfNeeded];
     }
     helixBarPlace(host);
+    if (fresh) {
+        // Starts tucked away with auto-hide, unless it's set to start open (then it tucks after the wait).
+        if (helixBarAutoHide() && !helixBarExpanded) helixBarSetTucked(YES, NO);
+        helixBarTouched();
+    }
     [host bringSubviewToFront:helixBarRoot];   // games add their own views on top
     if (helixBarToast.window == host) [host bringSubviewToFront:helixBarToast];
     if (helixSheet.window == host) [host bringSubviewToFront:helixSheet];
@@ -1224,6 +1271,13 @@ static BOOL helixBarIsShowing(UIView *view) {
 }
 
 static HelixBarTarget *helixBarTargetAt(UITouch *touch) {
+    // Tucked, only the sliver is on screen: a slightly larger area around it brings the bar back.
+    if (helixBarTucked && !helixSheet) {
+        UIView *pill = helixBarPill;
+        if (pill.window && touch.window == pill.window &&
+            CGRectContainsPoint(CGRectInset(pill.bounds, -16, -8), [touch locationInView:pill])) return helixBarPillTarget;
+        return nil;
+    }
     NSArray *list = helixSheet ? helixSheetTargets : helixBarTargets;
     for (HelixBarTarget *t in list.reverseObjectEnumerator) {
         UIView *view = t.view;
@@ -1242,6 +1296,7 @@ static CGPoint helixBarPressPoint;
 static CGFloat helixBarPressBottom;
 static NSUInteger helixBarPressToken;
 static BOOL helixBarHeld;
+static BOOL helixBarPressedNow(void) { return helixBarPressed != nil; }
 
 static void helixBarRelease(UIView *view) {
     [UIView animateWithDuration:0.2 animations:^{ view.transform = CGAffineTransformIdentity; }];
@@ -1258,7 +1313,7 @@ static void helixBarHandle(UIEvent *event) {
             helixBarPressBottom = helixBarBottom.constant;
             UIView *view = target.view;
             [UIView animateWithDuration:0.12 animations:^{ view.transform = CGAffineTransformMakeScale(0.9, 0.9); }];
-            if (target.draggable || target.holdAction) {
+            if ((target.draggable || target.holdAction) && !helixBarTucked) {
                 NSUInteger mine = ++helixBarPressToken;
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                     if (mine != helixBarPressToken || helixBarPressed != target || !helixBarPressedTouch) return;
@@ -1307,8 +1362,10 @@ static void helixBarHandle(UIEvent *event) {
             }
             if (touch.phase == UITouchPhaseEnded && helixBarTargetAt(touch) == target) {
                 void (^action)(void) = target.action;
+                const BOOL wasTucked = helixBarTucked;
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    action();
+                    if (wasTucked) helixBarSetTucked(NO, YES);   // the sliver brings the folded tab back
+                    else action();
                     helixBarTouched();
                 });
             }

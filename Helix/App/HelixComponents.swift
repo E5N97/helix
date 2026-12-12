@@ -1614,6 +1614,7 @@ struct HelixGameBarMenu: View {
     @AppStorage("helix.gameBar.hidden") private var hidden = 0          // bits of buttons switched off
     @AppStorage("helix.gameBar.startOpen") private var startOpen = false
     @AppStorage("helix.gameBar.autoFold") private var autoFold = true
+    @AppStorage("helix.gameBar.autoHide") private var autoHide = true    // tucks to a sliver at the edge after 3 s
     @AppStorage("helix.gameBar.tall") private var tall = false
 
     private static let buttons: [(String, Int)] = [(String(localized: "Frame rate overlay"), 1), (String(localized: "Re-enable JIT"), 2), (String(localized: "Keep screen awake"), 4),
@@ -1634,7 +1635,8 @@ struct HelixGameBarMenu: View {
             }
             Section("Bar") {
                 Toggle("Start open", isOn: $startOpen)
-                Toggle("Fold after 8 seconds", isOn: $autoFold)
+                Toggle("Auto-hide after 3 seconds", isOn: $autoHide)
+                Toggle("Fold after 8 seconds", isOn: $autoFold).disabled(autoHide)
                 Toggle("Two rows", isOn: $tall)
                 Button("Move back to the corner") {
                     UserDefaults.standard.removeObject(forKey: "helix.gameBar.bottom")
@@ -1643,7 +1645,7 @@ struct HelixGameBarMenu: View {
             }
             Section {
             } footer: {
-                Text("In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT, and Play Together when it's on in Settings.")
+                Text("With auto-hide, the bar waits as a sliver at the edge of the screen: tap it to bring the bar out. In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT, and Play Together when it's on in Settings.")
             }
         } label: {
             HelixSettingsMenuLabel(icon: "dock.rectangle", tint: .orange, title: String(localized: "Customise Helix bar"), summary: summary)
