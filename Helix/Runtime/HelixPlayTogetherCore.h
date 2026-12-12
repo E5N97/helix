@@ -163,5 +163,7 @@ FOUNDATION_EXPORT BOOL HelixPlayStreamViewerShowing(void);
 /// This game's Play Together declaration ({mode, players}) from its Info.plist, or {mode: "stream"} when its
 /// "Stream to guests (test)" switch is on in Helix. Nil when it has none. For the game's own process.
 FOUNDATION_EXPORT NSDictionary *_Nullable HelixPlayTogetherDeclaration(void);
+/// Just before the game's main(), once its bundle is in place: stream mode's capture hooks.
+FOUNDATION_EXPORT void HelixPlayTogetherGameReady(void);
 
 NS_ASSUME_NONNULL_END

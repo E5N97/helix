@@ -1007,6 +1007,7 @@ NSString *HelixGameWillStart(NSString *selectedApp, NSString *selectedContainer,
 }
 
 void HelixApplyLaunchOptions(NSDictionary *guestAppInfo, int *argc, char ***argv, bool is32bit) {
+    HelixPlayTogetherGameReady();   // the game's bundle is in place now: Play Together stream mode can read it
     NSDictionary *helixEnv = guestAppInfo[@"helixEnv"];
     if ([helixEnv isKindOfClass:NSDictionary.class]) {
         for (NSString *key in helixEnv) {

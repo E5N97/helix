@@ -1819,7 +1819,7 @@ static NSString *const kViewerFit = @"helix.playTogether.viewerFit";
     self.status.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
     self.status.textColor = UIColor.whiteColor;
     self.status.textAlignment = NSTextAlignmentCenter;
-    self.status.numberOfLines = 2;
+    self.status.numberOfLines = 0;
     self.status.translatesAutoresizingMaskIntoConstraints = NO;
     [view addSubview:self.status];
 
@@ -1948,6 +1948,14 @@ void viewer_open() {
     start_pad_sender();
     viewer_status(@"Waiting for the host's picture…");
     g_viewer_up = true;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        __block bool any = true;
+        if (g_viewer_up.load()) dispatch_sync(g_view.video_queue, ^{ any = g_view.any_picture; });
+        if (!any) {
+            slog(@"no picture from the host after 8 s");
+            viewer_status(@"Connected, but the host isn't sending a picture.\nOn the host, check \"Stream to guests\" is on for this game, then open it again.");
+        }
+    });
     UIApplication.sharedApplication.idleTimerDisabled = YES;
 }
 
@@ -1987,6 +1995,14 @@ void on_started(HelixPlayRole role, int player, void *) {
         if ([mode isEqualToString:@"stream"]) {
             slog(@"joined a stream as player %d", player + 1);
             dispatch_async(dispatch_get_main_queue(), ^{ viewer_open(); });
+        }
+    } else if (role == HelixPlayRoleHost && !g_host_ready.load() && !HelixPlayTogetherInHelix()) {
+        // A stream game whose hooks didn't go in at launch: late is better than never (the picture still works;
+        // sound only if the game queues it after this).
+        HelixPlayStreamGameWillStart();
+        if (g_host_ready.load()) {
+            slog(@"hooks went in late (at hosting); hosting a stream (%d players)", g_players.load());
+            start_pad_watch();
         }
     } else if (role == HelixPlayRoleHost && g_host_ready.load()) {
         slog(@"hosting a stream (%d players)", g_players.load());

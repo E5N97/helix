@@ -1759,7 +1759,6 @@ static NSDictionary *HPTLaunchIntent;
 /// player chose Host Play Together or Join in Helix.
 void HelixPlayTogetherGameWillStart(NSString *app) {
     if (!HelixPlayTogether.enabled) return;
-    HelixPlayStreamGameWillStart();   // mode "stream": the capture hooks, before the game sets up its picture and sound
     HPTLogWhere = app.stringByDeletingPathExtension.lastPathComponent ?: @"game";
     NSDictionary *intent = HPTPref(HelixPlayLaunchKey);
     [HPTMine() removeObjectForKey:HelixPlayLaunchKey];
@@ -1788,6 +1787,13 @@ void HelixPlayTogetherGameWillStart(NSString *app) {
             else if (address.length) [play joinAddress:address];
         }
     }];
+}
+
+/// Just before the game's main(): its bundle is in place now (it isn't yet in HelixPlayTogetherGameWillStart),
+/// so this is where a stream game's declaration and its "Stream to guests (test)" switch can be read.
+void HelixPlayTogetherGameReady(void) {
+    if (!HelixPlayTogether.enabled) return;
+    HelixPlayStreamGameWillStart();   // mode "stream": the capture hooks, before the game sets up its picture and sound
 }
 
 /// True when this game was opened to host or join, so the Helix bar shows even if it's off for the game.
