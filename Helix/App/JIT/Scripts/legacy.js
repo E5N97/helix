@@ -30,7 +30,19 @@ function extractBrkImmediate(u32) {
     return (u32 >> 5) & 0xFFFF;
 }
 
+// Helix: see universal.js. A thread that keeps faulting on non-executable memory at the same
+// place is stuck for good; stop the game after this many in a row and leave a marker.
+const HELIX_STUCK_LIMIT = 40;
+
+function helixIsExecFault(brkResponse, pc) {
+    if (!/^T91/.test(brkResponse)) return false;
+    const data = [...brkResponse.matchAll(/medata:([0-9a-f]+);/g)].map(m => BigInt(`0x${m[1]}`));
+    return data.length >= 2 && data[0] == 2n && data[1] == pc;
+}
+
 function attach(breakpointcount) {
+    let helixStuckPC = null;
+    let helixStuckCount = 0;
     let pid = get_pid();
     log(`pid = ${pid}`);
     let attachResponse = send_command(`vAttach;${pid.toString(16)}`);
@@ -64,6 +76,20 @@ function attach(breakpointcount) {
         const x0Num = littleEndianHexStringToNumber(x0);
         const x1Num = littleEndianHexStringToNumber(x1);
         log(`tid = ${tid}, pc = ${pcNum.toString(16)}, x0 = ${x0Num.toString(16)}, x1 = ${x1Num.toString(16)}`);
+
+        if (helixIsExecFault(brkResponse, pcNum)) {
+            if (helixStuckPC === pcNum) { helixStuckCount++; } else { helixStuckPC = pcNum; helixStuckCount = 1; }
+            if (helixStuckCount >= HELIX_STUCK_LIMIT) {
+                const name = /;name:(?<n>[^;]*);/.exec(brkResponse);
+                log(`HELIX-JIT-STUCK ${Date.now()} pc=0x${pcNum.toString(16)} thread=${name ? name.groups['n'] : '?'}`);
+                log(`The game ran code from memory iOS won't execute, ${HELIX_STUCK_LIMIT} times in a row at the same place, without sending brk #0x69 first. Its JIT doesn't support iOS 26 and later yet. Stopping the game: it can't continue.`);
+                send_command(`k`);
+                return;
+            }
+        } else {
+            helixStuckPC = null;
+            helixStuckCount = 0;
+        }
         
         let instructionResponse = send_command(`m${pcNum.toString(16)},4`);
         log(`instruction at pc: ${instructionResponse}`);

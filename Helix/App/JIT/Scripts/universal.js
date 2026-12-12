@@ -56,6 +56,13 @@ let attachResponse = send_command(`vAttach;${pid.toString(16)}`);
 log(`pid = ${pid}`);
 log(`attach_response = ${attachResponse}`);
     
+// Helix: a game that keeps re-running code iOS won't execute is stuck for good (its own
+// fault handler retries forever). After HELIX_STUCK_LIMIT identical faults in a row, stop
+// the game and leave a marker so Helix can explain it.
+const HELIX_STUCK_LIMIT = 40;
+let helixStuckPC = null;
+let helixStuckCount = 0;
+
 let totalBreakpoints = 0;
 while (!detached) {
     totalBreakpoints++;
@@ -85,6 +92,16 @@ while (!detached) {
     // check if this is a brk
     if ((instrU32 & 0xFFE0001F)>>>0 != 0xD4200000) {
         log(`Skipping: instruction was not a brk (was 0x${instrU32.toString(16)})`);
+        if (helixIsExecFault(brkResponse, pc)) {
+            if (helixStuckPC === pc) { helixStuckCount++; } else { helixStuckPC = pc; helixStuckCount = 1; }
+            if (helixStuckCount >= HELIX_STUCK_LIMIT) {
+                helixGiveUp(brkResponse);
+                break;
+            }
+        } else {
+            helixStuckPC = null;
+            helixStuckCount = 0;
+        }
         if (continuesWithSignal) {
             let signum = /^T(?<sig>[a-z0-9;]{2})/.exec(brkResponse);
             signum = signum ? signum.groups['sig'] : null;
@@ -98,6 +115,8 @@ while (!detached) {
         continue;
     }
     
+    helixStuckPC = null;
+    helixStuckCount = 0;
     let brkImmediate = extractBrkImmediate(instrU32);
     log(`BRK immediate: 0x${brkImmediate.toString(16)} (${brkImmediate})`);
     if (legacyCommands[brkImmediate] != undefined) {
@@ -125,6 +144,22 @@ while (!detached) {
         log(`Skipping breakpoint: brk immediate 0x${brkImmediate.toString(16)} was not handled by this script. You could add it by evaluating legacyCommands[0x${brkImmediate.toString(16)}] = yourFunction;`);
         continue;
     }
+}
+
+// Helix: EXC_BAD_ACCESS (0x91) with KERN_PROTECTION_FAILURE (2) at the pc itself means the
+// thread jumped into memory that isn't executable, i.e. JIT code that was never prepared.
+function helixIsExecFault(brkResponse, pc) {
+    if (!/^T91/.test(brkResponse)) return false;
+    const data = [...brkResponse.matchAll(/medata:([0-9a-f]+);/g)].map(m => BigInt(`0x${m[1]}`));
+    return data.length >= 2 && data[0] == 2n && data[1] == pc;
+}
+
+function helixGiveUp(brkResponse) {
+    const name = /;name:(?<n>[^;]*);/.exec(brkResponse);
+    log(`HELIX-JIT-STUCK ${Date.now()} pc=0x${pc.toString(16)} thread=${name ? name.groups['n'] : '?'}`);
+    log(`The game ran code from memory iOS won't execute, ${HELIX_STUCK_LIMIT} times in a row at the same place, without asking this script to prepare it. Its JIT doesn't support iOS 26 and later yet. Stopping the game: it can't continue.`);
+    detached = true;
+    send_command(`k`);
 }
 
 function JIT26Detach() {

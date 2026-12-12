@@ -255,6 +255,14 @@ struct HelixRootView: View {
     }
     
     func checkLastLaunchError() {
+        if HelixDebugger.takeStuck() {
+            // The JIT script stopped the game: it kept running code iOS won't execute.
+            UserDefaults.standard.removeObject(forKey: "error")
+            sharedModel.pendingIssue = HelixIssue(
+                title: String(localized: "This game's JIT doesn't work on this iOS"),
+                advice: String(localized: "It ran JIT code without asking Helix to prepare the memory first, which iOS 26 and later require, so it froze and Helix stopped it. Turn off Launch with JIT for it, or use its own non-JIT option (in PPSSPP: Settings, System, CPU core, IR Interpreter). Settings → JIT shows the last JIT log to send to the game's developer."))
+            return
+        }
         var errorStr = UserDefaults.standard.string(forKey: "error")
         
         if errorStr == nil && UserDefaults.standard.bool(forKey: "SigningInProgress") {

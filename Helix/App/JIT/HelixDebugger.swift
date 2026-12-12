@@ -60,6 +60,23 @@ enum HelixDebugger {
         }
     }
 
+    // MARK: Stuck JIT (the script stopped a game whose JIT can't run here)
+
+    private static var stuckURL: URL? { LCSharedUtils.appGroupPath()?.appendingPathComponent("Helix/JIT-stuck.txt") }
+
+    /// Written by the helper when the script stops a game stuck on JIT code iOS won't run.
+    static func markStuck(_ line: String) {
+        guard let url = stuckURL else { return }
+        try? Data(line.utf8).write(to: url, options: .atomic)
+    }
+
+    /// Read once by Helix after the game ends: true if the last JIT session ended that way.
+    static func takeStuck() -> Bool {
+        guard let url = stuckURL, FileManager.default.fileExists(atPath: url.path) else { return false }
+        try? FileManager.default.removeItem(at: url)
+        return true
+    }
+
     static var lastLog: String {
         guard let url = logURL, let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
         return text
@@ -750,6 +767,7 @@ public func helixJITHelperMain(_ argc: Int32, _ argv: OpaquePointer?, _ envp: Op
                 try HelixJITEngine.shared.attach(pid: pid, script: script) { line in
                     HelixDebugger.log(line)
                     if line.hasPrefix("Script error"), line.contains("Socket(") { lost = true }
+                    if line.hasPrefix("HELIX-JIT-STUCK") { HelixDebugger.markStuck(line) }
                     // Only a stop reply ("T…") means attached; "E…" is a refusal.
                     if !announced, line.hasPrefix("attach_response = T") || line.hasPrefix("Attached") {
                         announced = true
