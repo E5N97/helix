@@ -1190,6 +1190,9 @@ struct HelixSlideCard: View {
     @State private var showSettings = false
     private enum ImportKind { case backup, script }
     @State private var importKind: ImportKind?
+    /// What the open picker is for. Kept apart from importKind because closing the picker
+    /// clears importKind before the result arrives, which turned a script import into a restore.
+    @State private var pickerKind: ImportKind?
     @State private var pendingRestore: URL?
     @State private var notice: String?
     @State private var namingProfile = false
@@ -1482,10 +1485,10 @@ struct HelixSlideCard: View {
             .padding(.bottom, 40)
         }
         .fileImporter(isPresented: Binding(get: { importKind != nil }, set: { if !$0 { importKind = nil } }),
-                      allowedContentTypes: importKind == .script ? [.javaScript, .plainText] : [.zip]) { result in
-            let kind = importKind
+                      allowedContentTypes: pickerKind == .script ? [.javaScript, .plainText] : [.zip]) { result in
+            let kind = pickerKind
             importKind = nil
-            guard case .success(let url) = result else { return }
+            guard case .success(let url) = result, let kind else { return }
             if kind == .script { importScript(url) } else { pendingRestore = url }
         }
         .alert("Replace this app's data?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
@@ -1782,7 +1785,7 @@ struct HelixSlideCard: View {
                 .padding(.horizontal, 16).frame(minHeight: 52)
                 .helixFocusable("jitScript", .cycling(HelixJITScript.allCases.filter { ($0 != .custom || hasCustomScript) && ($0 != .app || app.hasOwnJITScript) }, get: { app.jitScript }, set: { app.jitScript = $0 }))
                 rowDivider
-                actionRow("doc.badge.plus", hasCustomScript ? String(localized: "Replace imported script…") : String(localized: "Import a script…")) { importKind = .script }
+                actionRow("doc.badge.plus", hasCustomScript ? String(localized: "Replace imported script…") : String(localized: "Import a script…")) { pickerKind = .script; importKind = .script }
                 if hasCustomScript {
                     rowDivider
                     actionRow("xmark.circle", String(localized: "Remove imported script"), tint: .white.opacity(0.7)) {
