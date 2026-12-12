@@ -37,6 +37,11 @@ extension LCAppModel {
         get { UserDefaults.standard.bool(forKey: "helix.alwaysSafe.\(appInfo.relativeBundlePath ?? "")") }
         set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.alwaysSafe.\(appInfo.relativeBundlePath ?? "")") }
     }
+    /// Safe mode every time, but with JIT left as set: only the game's own tweaks are switched off. Default on.
+    var helixSafeKeepsJIT: Bool {
+        get { UserDefaults.standard.object(forKey: "helix.safeKeepsJIT.\(appInfo.relativeBundlePath ?? "")") as? Bool ?? true }
+        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.safeKeepsJIT.\(appInfo.relativeBundlePath ?? "")") }
+    }
     var keepAwake: Bool {
         get { UserDefaults.standard.bool(forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }
         set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "helix.keepAwake.\(appInfo.relativeBundlePath ?? "")") }

@@ -94,6 +94,10 @@ final class HelixGame: ObservableObject, Identifiable, Hashable {
         get { engine.helixAlwaysSafe }
         set { objectWillChange.send(); engine.helixAlwaysSafe = newValue }
     }
+    var safeKeepsJIT: Bool {
+        get { engine.helixSafeKeepsJIT }
+        set { objectWillChange.send(); engine.helixSafeKeepsJIT = newValue }
+    }
     var keepAwake: Bool {
         get { engine.keepAwake }
         set { engine.keepAwake = newValue }

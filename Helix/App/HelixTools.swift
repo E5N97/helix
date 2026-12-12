@@ -72,7 +72,8 @@ enum HelixSafeLaunch {
         HelixAppStats.record(for: app.key).streak >= 2
     }
 
-    static func begin(_ app: HelixGame) {
+    /// `keepJIT`: only the tweaks go (for games that start without them and still want JIT).
+    static func begin(_ app: HelixGame, keepJIT: Bool = false) {
         let id = app.key
         var saved = UserDefaults.standard.dictionary(forKey: key) ?? [:]
         if saved[id] == nil {
@@ -81,7 +82,7 @@ enum HelixSafeLaunch {
         }
         UserDefaults.standard.set(Date(), forKey: stampKey)
         app.tweakFolder = nil
-        app.needsJIT = false
+        if !keepJIT { app.needsJIT = false }
         HelixAppStats.clearStreak(id)
     }
 
