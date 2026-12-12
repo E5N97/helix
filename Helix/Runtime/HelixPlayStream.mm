@@ -892,6 +892,11 @@ id make_controller(int slot) {
     if (!controller) return nil;
     SEL index = sel_registerName("setPlayerIndex:");
     if ([controller respondsToSelector:index]) ((void (*)(id, SEL, NSInteger))objc_msgSend)(controller, index, slot);  // GCControllerPlayerIndex: 0 = player 1
+    // Named "Helix Player N": SDL and other libraries reset playerIndex and hand pads out in order, so a game that
+    // seats by order would put a guest in the host's seat. The name lets a game seat it by number.
+    SEL vendor = sel_registerName("setVendorName:");
+    if ([controller respondsToSelector:vendor])
+        ((void (*)(id, SEL, id))objc_msgSend)(controller, vendor, [NSString stringWithFormat:@"Helix Player %d", slot + 1]);
     [NSNotificationCenter.defaultCenter postNotificationName:gc_constant("GCControllerDidConnectNotification") object:controller];
     slog(@"player %d's controller connected to the game (playerIndex %d)", slot + 1, slot);
     return controller;
@@ -1776,7 +1781,7 @@ bool read_touch(uint8_t state[12]) {
 + (Class)layerClass { return AVSampleBufferDisplayLayer.class; }
 @end
 
-@interface HPSViewController : UIViewController
+@interface HPSViewController : UIViewController <UIGestureRecognizerDelegate>
 @property(nonatomic, strong) HPSTouchPad *touch;
 @property(nonatomic, strong) UISegmentedControl *fit;
 @property(nonatomic, strong) UILabel *status;
@@ -1838,7 +1843,38 @@ static NSString *const kViewerFit = @"helix.playTogether.viewerFit";
     tap.numberOfTouchesRequired = 2;
     tap.cancelsTouchesInView = NO;
     tap.delaysTouchesEnded = NO;
+    tap.delegate = self;
     [view addGestureRecognizer:tap];
+    // Pinch out fills the screen, pinch in fits the whole picture (and shows the choice).
+    UIPinchGestureRecognizer *pinch = [[UIPinchGestureRecognizer alloc] initWithTarget:self action:@selector(pinched:)];
+    pinch.cancelsTouchesInView = NO;
+    pinch.delaysTouchesEnded = NO;
+    pinch.delegate = self;
+    [view addGestureRecognizer:pinch];
+    // Two fingers held for half a second also show it.
+    UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(held:)];
+    hold.numberOfTouchesRequired = 2;
+    hold.minimumPressDuration = 0.5;
+    hold.cancelsTouchesInView = NO;
+    hold.delaysTouchesEnded = NO;
+    hold.delegate = self;
+    [view addGestureRecognizer:hold];
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
+    return YES;
+}
+
+- (void)pinched:(UIPinchGestureRecognizer *)pinch {
+    if (pinch.state != UIGestureRecognizerStateEnded) return;
+    const NSInteger choice = pinch.scale > 1.15 ? 1 : pinch.scale < 0.87 ? 0 : -1;
+    if (choice < 0) { [self showChrome]; return; }
+    self.fit.selectedSegmentIndex = choice;
+    [self fitChanged];
+}
+
+- (void)held:(UILongPressGestureRecognizer *)hold {
+    if (hold.state == UIGestureRecognizerStateBegan) [self showChrome];
 }
 
 - (BOOL)canBecomeFirstResponder { return YES; }
