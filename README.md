@@ -6,16 +6,16 @@
 
 **A console-style home for the iOS games and apps you run on your iPhone and iPad.**
 
-Games as cartridges · floating game windows · built-in JIT · a controller that works everywhere
+Games as cartridges · Play Together with friends · floating game windows · built-in JIT · a controller that works everywhere
 
-[![Version 2.0](https://img.shields.io/badge/version-2.0-ff7a8a)](https://github.com/E5N97/helix/releases/latest)
+[![Version 3.0](https://img.shields.io/badge/version-3.0-ff7a8a)](https://github.com/E5N97/helix/releases/latest)
 [![iOS 27+](https://img.shields.io/badge/iOS%20%26%20iPadOS-27%2B-8a7cff)](#what-you-need)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-6b6b6b)](LICENSE)
 [![Built on LiveContainer](https://img.shields.io/badge/built%20on-LiveContainer-3a8f5c)](https://github.com/LiveContainer/LiveContainer)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/vtvraWMEdE)
 
 **[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
-**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What's new](#new-in-20) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
+**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What's new](#new-in-30) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
 
@@ -63,7 +63,9 @@ for iOS and iPadOS 27 and later.
 > **🔒 Your data stays on your device.** Helix has no accounts, analytics, tracking, ads or server of its own. Your
 > apps, their data, keychain items and logins stay inside Helix's storage on your device. It only goes online to
 > download what you ask for (an IPA, an app source) and, for built-in JIT, Apple's Developer Disk Image. JIT talks
-> only to your own device over LocalDevVPN, and your pairing file never leaves it.
+> only to your own device over WireGuard or LocalDevVPN, and your pairing file never leaves it. **Play Together**
+> (off until you turn it on) connects straight to the other players' devices, on your Wi-Fi or over your own
+> Tailscale network: there's no Helix server in between.
 >
 > The IPA contains **no apps and no games**: you install your own. Every release is built from this repository by
 > GitHub Actions, with a check that nothing personal is inside. Only install Helix from this page's
@@ -96,7 +98,49 @@ for iOS and iPadOS 27 and later.
   <img src="docs/screenshots/settings.png" width="30%" alt="Settings, in iOS style">
 </p>
 
-## New in 2.0
+## New in 3.0
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>👥 Play Together (Beta)</h4>
+      Play with friends nearby or over Tailscale. In stream mode the host's game streams to everyone else, who
+      <b>don't need the game</b>: their controllers come back as players 2, 3 and 4.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🕹️ Console and Cartridges</h4>
+      Two new landscape Library styles: a console home screen with a row of games and a big hero card, or details
+      beside Cover Flow with a cartridge shelf. On iPad, swipe with two fingers to move between games.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🔐 JIT over WireGuard</h4>
+      LocalDevVPN is off the App Store, so built-in JIT can now use WireGuard (free). Helix adds the tunnel for
+      you, and it carries only Helix's JIT connection.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🛟 Launch options per game</h4>
+      <b>Run in compatibility mode</b> for games that need it, and <b>Always launch in safe mode</b>, with JIT kept
+      on for emulators.
+    </td>
+    <td valign="top">
+      <h4>🧭 Helix bar auto-hide</h4>
+      The in-game bar tucks away to a sliver at the edge of the screen after 3 seconds. Tap it to bring it back.
+    </td>
+    <td valign="top">
+      <h4>🧩 For game makers</h4>
+      A Play Together SDK: one Info.plist key gives a game online co-op through stream mode. See the
+      <a href="docs/PlayTogether.md">developer guide</a> and the <a href="samples/PlayTogetherStream">sample</a>.
+    </td>
+  </tr>
+</table>
+
+Also: a game whose JIT can't run on iOS 26 and later is stopped with an explanation instead of freezing, and the new
+settings are translated into all 10 languages. Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+<details>
+<summary><b>New in 2.0</b></summary>
 
 <table>
   <tr>
@@ -148,7 +192,8 @@ for iOS and iPadOS 27 and later.
 
 Also: iOS-style Settings and App settings in Helix's colours, full Magic Keyboard support (Tab switches tabs, keycap
 hints), and the performance overlay now works in Helix windows.
-Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+</details>
 
 ## Everything Helix does
 
@@ -156,7 +201,8 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <summary><b>Library and cards</b></summary>
 
 - **Console-style Library.** A full-bleed hero that follows the game you select, shelves for Favourites, Running,
-  Recent and All, and **Cover Flow** when you turn the phone sideways. Search and sort from the top bar.
+  Recent and All, and a landscape Library when you turn the device sideways: **Console**, **Cartridges** or (iPhone)
+  the original **Cover Flow**, set in Settings → Theme. Search and sort from the top bar.
 - **A card for every game.** Slides in over the dimmed Library: size on disk, data and cache, launches, when you last
   played and when you installed it, with Play, Open in, launch options, saves and backups. ← → step between games.
 - **Launch profiles.** Presets bundling JIT and its script, keep-screen-awake and orientation: **Standard**, **Game**,
@@ -175,7 +221,10 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
   `.js`**, or none. [StikDebug](https://github.com/StikDebug/StikDebug) still works as a fallback.
 - **Get JIT back without relaunching.** Hold **L3 + R3** for 5 seconds or press **⌘J** and it reconnects in place, or
   turn on **Reconnect automatically**.
-- **LocalDevVPN check** before every built-in JIT launch.
+- **JIT over WireGuard** (free on the App Store): **Settings → JIT → Use WireGuard** adds the Helix tunnel and checks
+  the connection. **LocalDevVPN** still works, and Helix checks whichever you use before every built-in JIT launch.
+- **Stuck JIT games stop with an explanation.** A game whose JIT doesn't support iOS 26 and later (PPSSPP's Dynarec,
+  for example) is stopped instead of freezing, with what to do next.
 
 </details>
 
@@ -186,8 +235,27 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 - **Performance overlay.** FPS, GPU, CPU, memory and heat in a small glass bubble; pick the stats, position and glass
   style; tap to shrink it.
 - **Launch options.** Per-game language, launch arguments and environment variables, handy for SDL ports.
-- **Safe mode** after two failed opens, and plain-English explanations of crashes and memory kills.
+- **Safe mode** after two failed opens, **Always launch in safe mode** per game (with JIT kept on if you want), **Run
+  in compatibility mode**, and plain-English explanations of crashes and memory kills.
+- **The Helix bar** in every game: screenshot, keep awake, sound, Play Together, JIT and more, auto-hiding to a sliver
+  at the edge of the screen.
 - **Built for iOS and iPadOS 27**, allowed to run at 120 Hz.
+
+</details>
+
+<details>
+<summary><b>Play Together (Beta)</b></summary>
+
+- **Nearby and Tailscale.** Turn on **Settings → Play Together**: other players on your Wi-Fi show on the Library with
+  what they're playing, and friends on other networks can join over [Tailscale](https://tailscale.com) by name or
+  100.x address.
+- **Host and join.** Hold a game and choose **Host Play Together**, or host from the Helix bar. The host accepts each
+  player.
+- **Stream mode.** In games that support it, the host's picture and sound stream to the others, who don't need the
+  game. Their controllers come back to the host's game as extra players. Try it with any local co-op game: its
+  settings → **Play Together (Beta)** → **Stream to guests (test)**.
+- **For game makers:** the [Play Together guide](docs/PlayTogether.md) covers stream mode (one Info.plist key), optional
+  calls, and channels for your own netcode. A [sample game](samples/PlayTogetherStream) shows it all.
 
 </details>
 
@@ -221,7 +289,10 @@ Full notes in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 - An iPhone or iPad on **iOS or iPadOS 27 or later**. On iOS 26, there's an [experimental build](https://github.com/E5N97/helix/releases/tag/ios26-experimental) to test.
 - **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID.
-- For games that need JIT (emulators, mostly): **LocalDevVPN** (free on the App Store) connected, and Developer Mode on.
+- For games that need JIT (emulators, mostly): **WireGuard** (free on the App Store) or **LocalDevVPN**, and Developer
+  Mode on.
+- For Play Together over the internet: the free **Tailscale** app on both devices. On the same Wi-Fi you need nothing
+  extra.
 - **Your own games and apps** as `.ipa` files.
 
 ## Install
@@ -248,7 +319,8 @@ Extensions (Use Main Profile)** when asked, and carry on from step 3 below.
    certificate → Import Certificate From SideStore**), so games run without JIT. **Settings → Setup and health**
    should then show a green tick for the certificate.
 4. Tap **+** to install your games (one IPA, several, or a link), then **Play**.
-5. For games that need JIT: **Settings → JIT → Pair this device**, then in iOS Settings go to **Privacy & Security →
+5. For games that need JIT: install **WireGuard** and add the Helix tunnel in **Settings → JIT → Use WireGuard**. Then
+   **Settings → JIT → Pair this device**, and in iOS Settings go to **Privacy & Security →
    Developer Mode → Pair with Helix** and type the code. Switch on **Launch with JIT** on the game's card.
 
 **Updating:** with the source added, update Helix from SideStore. Otherwise install the new IPA over the old one, keeping
@@ -293,8 +365,9 @@ possible.
 | Folder | What's in it |
 |---|---|
 | `Helix/App/` | Helix's screens and services: Library, game card, Settings, controller and keyboard focus, Helix windows, save history, updates, health checks |
-| `Helix/App/JIT/` | Built-in JIT: pairing, the invisible helper debugger, JIT scripts |
-| `Helix/Runtime/` | Code that runs inside the game's process: the game runtime and JIT re-enable |
+| `Helix/App/JIT/` | Built-in JIT: pairing, the invisible helper debugger, JIT scripts, WireGuard |
+| `Helix/Runtime/` | Code that runs inside the game's process: the game runtime, the Helix bar, JIT re-enable, and Play Together (sessions, stream mode, the public `HelixPlayTogether.h`) |
+| `docs/PlayTogether.md`, `samples/` | The Play Together guide for game makers, and a sample game |
 | `Helix/Core/` | The Helix Core Swift package and its tests |
 | `Helix/Widget/` | Home Screen and Lock Screen widgets |
 

@@ -70,11 +70,22 @@ Apple has revoked). Do what it says, or see [Stuck?](#stuck).
 
 Most games don't need JIT, so skip this unless a game tells you it does. Emulators usually do.
 
-1. Install **LocalDevVPN** (free on the App Store) and turn it on.
+1. Install **WireGuard** (free on the App Store). In Helix: **Settings** → **JIT** → **Use WireGuard**, add the Helix
+   tunnel, and turn it on in WireGuard. (Already have **LocalDevVPN**? That works too: just turn it on.)
 2. In Helix: **Settings** → **JIT** → **Pair this device**, and follow the steps on screen.
 3. On the game's card (long-press the game), switch on **Launch with JIT**, then press **Play**.
 
 **You should see:** a small *JIT on* bubble when the game starts.
+
+## 6. Play with friends (optional)
+
+1. On both devices: **Settings** → **Play Together**, switch it on, and allow **Local Network** when iOS asks.
+2. The host holds a game in the Library and chooses **Host Play Together**.
+3. The friend taps **Join** under **Nearby** (same Wi-Fi), or under **Tailscale** for a friend on another network
+   (both need the free Tailscale app on the same tailnet). The host taps **Accept**.
+
+**You should see:** in a game that supports stream mode, the friend sees the host's game and plays as player 2,
+without needing the game themselves. Both of you need the same Helix version.
 
 ## Updating
 
