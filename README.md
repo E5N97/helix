@@ -370,7 +370,7 @@ controller's buttons, or keycaps when a keyboard is connected; a Magic Keyboard 
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.jpg" width="62%" alt="Helix 3.0 architecture: Helix screens, Helix Core with Play Together and JIT over WireGuard, the LiveContainer engine, iOS and SideStore">
+  <img src="docs/architecture-3.0.jpg" width="62%" alt="Helix 3.0 architecture: Helix screens, Helix Core with Play Together and JIT over WireGuard, the LiveContainer engine, iOS and SideStore">
 </p>
 
 Helix's screens and its core (game runtime, JIT, multitasking, input and focus, services) live in Helix's own files.
