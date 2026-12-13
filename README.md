@@ -19,7 +19,7 @@ Games as cartridges · Play Together with friends · floating game windows · bu
 
 <br>
 
-<img src="docs/screenshots/coverflow.jpg" width="92%" alt="Cover Flow on iPhone: games as cartridges, with the connected Backbone shown next to HELIX">
+<img src="docs/screenshots/ipad-console.jpg" width="92%" alt="The Console Library on iPad: a row of games along the top and a big cartridge for the selected game">
 
 </div>
 
@@ -75,20 +75,36 @@ for iOS and iPadOS 27 and later.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/ipad-library.jpg" alt="The Library on iPad"></td>
-    <td width="50%"><img src="docs/screenshots/multitasking.jpg" alt="Two games in Helix windows, with the dock"></td>
+    <td width="50%"><img src="docs/screenshots/ipad-cartridges.jpg" alt="The Cartridges Library on iPad: details beside Cover Flow, with a cartridge shelf along the bottom"></td>
+    <td width="50%"><img src="docs/screenshots/play-together.jpg" alt="Play Together opened from the Helix bar in Rayman Legends: host, nearby players, or join over Tailscale"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Cover Flow on iPad</b> · Play and Details on Return and Space</sub></td>
+    <td align="center"><sub><b>Cartridges on iPad</b> · details beside Cover Flow, every game on the shelf</sub></td>
+    <td align="center"><sub><b>Play Together</b> · host from the Helix bar, or join nearby and over Tailscale</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/ipad-card.jpg" alt="A game's card on iPad: storage, play time, launch options including compatibility mode and safe mode, and JIT"></td>
+    <td><img src="docs/screenshots/multitasking.jpg" alt="Two games in Helix windows, with the dock"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>The game card</b> · storage, play time, launch options and JIT</sub></td>
     <td align="center"><sub><b>Helix windows</b> · several games at once, minimised to the dock</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/settings-controller.jpg" alt="Settings driven with a controller, with button hints"></td>
+    <td><img src="docs/screenshots/coverflow.jpg" alt="Cover Flow on iPhone: games as cartridges, with the connected Backbone shown next to HELIX"></td>
     <td><img src="docs/screenshots/controller-test.jpg" alt="The controller test, drawing the connected Backbone"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Settings with a controller</b> · hints use your pad's own buttons</sub></td>
+    <td align="center"><sub><b>Cover Flow on iPhone</b> · your controller shown by name</sub></td>
     <td align="center"><sub><b>Controller test</b> · draws the pad you have and ticks off every input</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/settings-controller.jpg" alt="Settings driven with a controller, with button hints"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Settings with a controller</b> · hints use your pad's own buttons</sub></td>
+    <td></td>
   </tr>
 </table>
 

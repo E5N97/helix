@@ -55,9 +55,24 @@
         ],
         "ipad": [
           {
-            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-library.jpg",
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-console.jpg",
             "width": 1600,
-            "height": 1200
+            "height": 1164
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-cartridges.jpg",
+            "width": 1600,
+            "height": 1164
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/play-together.jpg",
+            "width": 1600,
+            "height": 1199
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-card.jpg",
+            "width": 1600,
+            "height": 1164
           },
           {
             "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/multitasking.jpg",
@@ -67,12 +82,14 @@
         ]
       },
       "screenshotURLs": [
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-console.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-cartridges.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/play-together.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-card.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/coverflow.jpg",
-        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/library.png",
-        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/card.png",
-        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/settings-controller.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/controller-test.jpg",
-        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/settings.png"
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/settings-controller.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/library.png"
       ],
       "appPermissions": {
         "entitlements": [
@@ -145,7 +162,8 @@
       "tintColor": "#F2C46D",
       "notify": true,
       "url": "https://github.com/E5N97/helix/releases/tag/v3.0.0",
-      "appID": "com.E5N97.helix"
+      "appID": "com.E5N97.helix",
+      "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-console.jpg"
     },
     {
       "title": "Helix is now open source",
