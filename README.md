@@ -370,13 +370,23 @@ controller's buttons, or keycaps when a keyboard is connected; a Magic Keyboard 
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.jpg" width="62%" alt="Helix architecture: Helix screens, Helix Core, the LiveContainer engine, iOS and SideStore">
+  <img src="docs/architecture.jpg" width="62%" alt="Helix 3.0 architecture: Helix screens, Helix Core with Play Together and JIT over WireGuard, the LiveContainer engine, iOS and SideStore">
 </p>
 
 Helix's screens and its core (game runtime, JIT, multitasking, input and focus, services) live in Helix's own files.
 Screens and services work with Helix's own game type, `HelixGame`; LiveContainer's app record sits underneath it as
 the engine's handle. LiveContainer's engine stays as close to upstream as possible, reached through a handful of
 small hooks, so new LiveContainer releases merge cleanly.
+
+**Play Together** runs inside the game's own process (`Helix/Runtime/`), next to the game runtime and the Helix bar.
+Players find each other on the local network (Bonjour) or over Tailscale and connect directly: there's no Helix
+server. In stream mode the host captures the game's picture and sound and sends them to the guests, and each guest's
+controller comes back as a virtual controller (player 2, 3 or 4). Games can opt in with one Info.plist key, or use
+the public `HelixPlayTogether.h` for more control: see the [Play Together guide](docs/PlayTogether.md).
+
+**Built-in JIT** pairs once with the device, then attaches an invisible helper debugger when a game launches. It
+reaches the device's own debug services through a loopback tunnel: **WireGuard** (new in 3.0, set up from Helix) or
+LocalDevVPN. Nothing leaves the device.
 
 The logic that doesn't need a device (version comparison, source updates, storage sums, focus movement, play history)
 lives in the **Helix Core** Swift package (`Helix/Core/`), with tests that run on every release build.
