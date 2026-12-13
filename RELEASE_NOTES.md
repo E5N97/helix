@@ -1,45 +1,46 @@
-## Helix 3.0 (in progress)
+## Helix 3.0
 
-- **JIT over WireGuard:** LocalDevVPN is off the App Store, so built-in JIT can now use WireGuard instead (Settings → JIT → Use WireGuard). LocalDevVPN still works.
-
-
-Play Together: the groundwork for playing games together, nearby or over Tailscale.
+Play Together: play games with friends, nearby or over the internet. Plus a new landscape Library, JIT over
+WireGuard, and more control over how each game launches.
 
 ### Added
 
-- **Play Together.** Off until you turn it on in **Settings → Play Together**. iOS then asks once to let Helix use your
-  local network.
-  - **Nearby:** other Helixes with Play Together on show on the Library, with what they're playing:
-    "Sam is playing Tekken 3 · Join".
+- **Play Together (Beta).** Off until you turn it on in **Settings → Play Together**. iOS then asks once to let
+  Helix use your local network.
+  - **Stream mode:** in games that support it, the host's game streams to the other players, who **don't need the
+    game**. Their controllers come back to the host's game as players 2, 3 and 4, so local co-op becomes online
+    co-op. The guest's screen has its own Helix bar (picture size, sound, leave).
+  - **Nearby:** other players with Play Together on show on the Library with what they're playing, and a Join button.
   - **Tailscale:** with the Tailscale app on, join a friend on another network by their Tailscale name or 100.x
     address. Helix remembers who you've joined and lists them when they're online.
-  - **Hosting and joining:** the host gets an **Accept / Decline** prompt (in a game, on the Helix bar). Helix checks
-    you're both on the same version of Helix and says so if you're not.
-  - **In games:** a new **Play Together** button on the Helix bar opens Host, Nearby, Tailscale and Join by name. Switch
-    it off in **Settings → In game → Customise Helix bar**.
-  - **On the Library:** hold a game that supports Play Together and choose **Host Play Together** to open it already
-    hosting. Its card shows **Play Together · 2 players**.
-  - **Test session:** host one from Settings → Play Together (or the Helix bar in any game) and send a test ping to
-    check two devices can reach each other.
-  - **iPad cover flow:** a Nearby card at the bottom left shows who's around and who's hosting, with a Join button.
-  - **Log:** Settings → Play Together → **Share log** (or Copy log) sends what Play Together saw and did, to help find
-    problems.
-  - **The session follows the game:** host from Settings, then open a Play Together game, and everyone who joined
-    opens it too, already joining. A guest who opens the game while in a session, or near the host they last joined
-    while that host plays it, joins instead of starting a second copy with its own sound.
-  - **When a player leaves:** the host gets a popup in the game saying who left or lost the connection. Going back to
-    Helix from a game leaves the session properly, and a player who goes silent for 15 seconds counts as gone.
-  - **Ping in the overlay:** during a session the frame rate overlay shows the round trip to the other player. Turn it
-    off in **Customise overlay**.
-- **For game makers:** `Helix/Runtime/HelixPlayTogether.h`, a small C API: declare `HelixPlayTogether` in the game's
-  Info.plist, then send and receive bytes on a reliable control channel and a fast data channel. `HelixPlayRoundTrip` gives
-  the data channel's round trip, so a game can pick a starting quality. Streaming games
-  (players join without the game) are planned; their functions are placeholders for now.
+  - **Hosting:** hold a game in the Library and choose **Host Play Together**, or host from the Helix bar in a game.
+    The host gets an **Accept / Decline** prompt for each player.
+  - **Try any game:** a game's settings → **Play Together (Beta)** → **Stream to guests (test)** streams games that
+    don't declare support yet. Best for games with local co-op.
+  - **Log:** Settings → Play Together → **Share log**, to help find problems.
+- **Landscape Library styles** (Settings → Theme → **Landscape Library**):
+  - **Console:** a row of games along the top and a big hero card, like a games console home screen. On iPad,
+    swipe with two fingers over the games to move between them.
+  - **Cartridges:** details beside Cover Flow, with a cartridge shelf along the bottom.
+  - **Classic** (iPhone): the original Cover Flow.
+- **JIT over WireGuard:** LocalDevVPN is off the App Store, so built-in JIT can now use WireGuard instead
+  (Settings → JIT → **Use WireGuard**). It's free and carries only Helix's JIT connection. LocalDevVPN still works.
+- **Per-game launch options** (a game's card → Launch):
+  - **Run in compatibility mode:** for games that only work the way iOS runs older apps.
+  - **Always launch in safe mode:** every launch starts without the game's own tweaks. **Keep JIT in safe mode**
+    (on by default) keeps JIT working, for emulators like PPSSPP.
+- **Helix bar auto-hide:** the bar can tuck away to a sliver at the edge of the screen after 3 seconds. Tap the
+  sliver to bring it back.
+- **For game makers:** Play Together has an SDK. One Info.plist key turns on stream mode, with optional calls
+  for more control. Read the guide in `docs/PlayTogether.md` and the sample in `samples/PlayTogetherStream`.
 
 ### Changed
 
-- The Local Network prompt now says what Helix uses it for.
-- The Helix bar's sheets (Play Together, Leave) have a darker glass so they stay readable over bright scenes.
+- A game whose JIT can't run on iOS 26 and later (it runs code without asking Helix to prepare memory) no longer
+  freezes forever: Helix stops it and explains what to do. For **PPSSPP**, set **Settings → System → CPU core →
+  IR Interpreter**: PPSSPP's own JIT isn't supported on iOS 26 and later.
+- The new settings and Play Together are translated into all 10 languages.
+- The Helix bar's sheets have a darker glass so they stay readable over bright scenes.
 
 ### Fixed
 
@@ -53,6 +54,15 @@ Play Together: the groundwork for playing games together, nearby or over Tailsca
 - Inside a game, other players' Helix version showed as 1.0. It shows the real version now.
 - Coming back to Helix sometimes said to check Local Network when the system's network discovery had just restarted.
   Helix now starts listening again on its own.
+- Importing a JIT script for a game no longer asks to replace the game's data.
+
+### Updating
+
+Install `Helix.ipa` over the old one in SideStore (**My Apps → +**) and choose **Keep App Extensions (Use Main
+Profile)**. Your apps, data and certificate stay. If you added the Helix source in SideStore, the update shows up
+there.
+
+---
 
 ## Helix 2.0.20
 
