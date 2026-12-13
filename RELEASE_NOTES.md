@@ -3,6 +3,12 @@
 Play Together: play games with friends, nearby or over the internet. Plus a new landscape Library, JIT over
 WireGuard, and more control over how each game launches.
 
+> [!IMPORTANT]
+> **PPSSPP: JIT isn't supported.** PPSSPP's JIT (Dynarec) doesn't work on iOS 26 and later, and the PPSSPP
+> developer has confirmed they don't support it. It isn't something Helix can fix. Turn **Launch with JIT** off for
+> PPSSPP and use **Settings → System → CPU core → IR Interpreter** in PPSSPP, which runs well on recent iPhones
+> and iPads.
+
 ### Added
 
 - **Play Together (Beta).** Off until you turn it on in **Settings → Play Together**. iOS then asks once to let
