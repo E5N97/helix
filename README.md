@@ -91,11 +91,19 @@ for iOS and iPadOS 27 and later.
     <td align="center"><sub><b>Helix windows</b> · several games at once, minimised to the dock</sub></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/iphone-cartridges.jpg" alt="The Cartridges Library on iPhone, with the connected Backbone shown next to HELIX"></td>
+    <td><img src="docs/screenshots/iphone-play-together.jpg" alt="Cover Flow on iPhone, with a nearby iPad hosting Rayman Legends and a Join button"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Cartridges on iPhone</b> · your controller shown by name</sub></td>
+    <td align="center"><sub><b>Join from the Library</b> · nearby hosts show up with a Join button</sub></td>
+  </tr>
+  <tr>
     <td><img src="docs/screenshots/coverflow.jpg" alt="Cover Flow on iPhone: games as cartridges, with the connected Backbone shown next to HELIX"></td>
     <td><img src="docs/screenshots/controller-test.jpg" alt="The controller test, drawing the connected Backbone"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Cover Flow on iPhone</b> · your controller shown by name</sub></td>
+    <td align="center"><sub><b>Cover Flow on iPhone</b> · the Classic landscape style</sub></td>
     <td align="center"><sub><b>Controller test</b> · draws the pad you have and ticks off every input</sub></td>
   </tr>
   <tr>

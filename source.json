@@ -23,6 +23,16 @@
       "screenshots": {
         "iphone": [
           {
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/iphone-cartridges.jpg",
+            "width": 2000,
+            "height": 921
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/iphone-play-together.jpg",
+            "width": 2000,
+            "height": 921
+          },
+          {
             "imageURL": "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/coverflow.jpg",
             "width": 2000,
             "height": 920
@@ -85,6 +95,8 @@
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-console.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-cartridges.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/play-together.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/iphone-cartridges.jpg",
+        "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/iphone-play-together.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/ipad-card.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/coverflow.jpg",
         "https://raw.githubusercontent.com/E5N97/helix/main/docs/screenshots/controller-test.jpg",
