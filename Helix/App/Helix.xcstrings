@@ -42588,7 +42588,6215 @@
         }
       }
     },
-    "•": {}
+    "•": {},
+    " Landscape Library: Console has a row of games along the top; Cartridges has the cartridge shelf.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Querformat-Bibliothek: Konsole zeigt eine Spielereihe oben; Kassetten zeigt das Kassettenregal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Biblioteca horizontal: Consola tiene una fila de juegos arriba; Cartuchos tiene la estantería de cartuchos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Bibliothèque en paysage : Console affiche une rangée de jeux en haut ; Cartouches affiche l'étagère de cartouches."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Libreria orizzontale: Console ha una fila di giochi in alto; Cartucce ha lo scaffale delle cartucce."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 横向きライブラリ：コンソールは上部にゲームの列、カートリッジはカートリッジの棚を表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 가로 보관함: 콘솔은 위쪽에 게임 줄을, 카트리지는 카트리지 선반을 보여줍니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Biblioteca na horizontal: Console mostra uma fileira de jogos no topo; Cartuchos mostra a prateleira de cartuchos."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Библиотека в альбомной ориентации: «Консоль» — ряд игр сверху; «Картриджи» — полка с картриджами."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 横屏资料库：“主机”在顶部显示一排游戏；“卡带”显示卡带架。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 橫向資料庫：「主機」在頂部顯示一排遊戲；「卡帶」顯示卡帶架。"
+          }
+        }
+      }
+    },
+    " Landscape Library: Console has a row of games along the top; Cartridges has the cartridge shelf; Classic is the original Cover Flow.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Querformat-Bibliothek: Konsole zeigt eine Spielereihe oben; Kassetten zeigt das Kassettenregal; Klassisch ist das ursprüngliche Cover Flow."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Biblioteca horizontal: Consola tiene una fila de juegos arriba; Cartuchos tiene la estantería de cartuchos; Clásica es el Cover Flow original."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Bibliothèque en paysage : Console affiche une rangée de jeux en haut ; Cartouches affiche l'étagère de cartouches ; Classique est le Cover Flow d'origine."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Libreria orizzontale: Console ha una fila di giochi in alto; Cartucce ha lo scaffale delle cartucce; Classica è il Cover Flow originale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 横向きライブラリ：コンソールは上部にゲームの列、カートリッジはカートリッジの棚、クラシックは元の Cover Flow です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 가로 보관함: 콘솔은 위쪽에 게임 줄을, 카트리지는 카트리지 선반을, 클래식은 원래의 Cover Flow를 보여줍니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Biblioteca na horizontal: Console mostra uma fileira de jogos no topo; Cartuchos mostra a prateleira de cartuchos; Clássica é o Cover Flow original."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Библиотека в альбомной ориентации: «Консоль» — ряд игр сверху; «Картриджи» — полка с картриджами; «Классика» — исходный Cover Flow."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 横屏资料库：“主机”在顶部显示一排游戏；“卡带”显示卡带架；“经典”为原始 Cover Flow。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 橫向資料庫：「主機」在頂部顯示一排遊戲；「卡帶」顯示卡帶架；「經典」為原始 Cover Flow。"
+          }
+        }
+      }
+    },
+    " Safe mode: every launch starts without the game's own tweaks and without JIT. Your settings stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Abgesicherter Modus: Jeder Start erfolgt ohne die Tweaks des Spiels und ohne JIT. Deine Einstellungen bleiben unverändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modo seguro: cada inicio arranca sin los ajustes propios del juego y sin JIT. Tu configuración no cambia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Mode sans échec : chaque lancement démarre sans les tweaks du jeu et sans JIT. Vos réglages restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modalità provvisoria: ogni avvio parte senza i tweak del gioco e senza JIT. Le tue impostazioni restano invariate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " セーフモード：毎回、ゲーム独自の調整と JIT なしで起動します。設定はそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 안전 모드: 매번 게임 자체 트윅과 JIT 없이 실행됩니다. 설정은 그대로 유지됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modo seguro: cada abertura começa sem os ajustes do próprio jogo e sem JIT. Suas configurações continuam como estão."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Безопасный режим: каждый запуск без собственных твиков игры и без JIT. Ваши настройки не меняются."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 安全模式：每次启动都不加载游戏自身的调整，也不使用 JIT。你的设置保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 安全模式：每次啟動都不載入遊戲自身的調整，也不使用 JIT。你的設定保持不變。"
+          }
+        }
+      }
+    },
+    " Safe mode: every launch starts without the game's own tweaks; JIT stays as set below. Your settings stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Abgesicherter Modus: Jeder Start erfolgt ohne die Tweaks des Spiels; JIT bleibt wie unten eingestellt. Deine Einstellungen bleiben unverändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modo seguro: cada inicio arranca sin los ajustes propios del juego; JIT queda como se indica abajo. Tu configuración no cambia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Mode sans échec : chaque lancement démarre sans les tweaks du jeu ; le JIT reste comme réglé ci-dessous. Vos réglages restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modalità provvisoria: ogni avvio parte senza i tweak del gioco; il JIT resta come impostato sotto. Le tue impostazioni restano invariate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " セーフモード：毎回、ゲーム独自の調整なしで起動します。JIT は下の設定どおりです。設定はそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 안전 모드: 매번 게임 자체 트윅 없이 실행되며, JIT는 아래 설정대로 유지됩니다. 설정은 그대로 유지됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Modo seguro: cada abertura começa sem os ajustes do próprio jogo; o JIT fica como definido abaixo. Suas configurações continuam como estão."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Безопасный режим: каждый запуск без собственных твиков игры; JIT — как настроено ниже. Ваши настройки не меняются."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 安全模式：每次启动都不加载游戏自身的调整；JIT 按下方设置。你的设置保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 安全模式：每次啟動都不載入遊戲自身的調整；JIT 依下方設定。你的設定保持不變。"
+          }
+        }
+      }
+    },
+    "%@ couldn't join": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ konnte nicht beitreten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no pudo unirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'a pas pu rejoindre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non è riuscito a unirsi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は参加できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 님이 참가하지 못했습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não conseguiu entrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не удалось присоединиться"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 无法加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 無法加入"
+          }
+        }
+      }
+    },
+    "%@ is in Helix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist in Helix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está en Helix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est dans Helix"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è in Helix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は Helix にいます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 님이 Helix에 있습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está no Helix"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ в Helix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在 Helix 中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在 Helix 中"
+          }
+        }
+      }
+    },
+    "%@ is playing %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ spielt %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está jugando a %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ joue à %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sta giocando a %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が %2$@ をプレイ中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 님이 %2$@ 플레이 중"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está jogando %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ играет в %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 正在玩 %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 正在玩 %2$@"
+          }
+        }
+      }
+    },
+    "%@ wants to join": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ möchte beitreten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quiere unirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ veut rejoindre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vuole unirsi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が参加を希望しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 님이 참가하려고 합니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quer entrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ хочет присоединиться"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 想要加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 想要加入"
+          }
+        }
+      }
+    },
+    "%lld times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-mal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld veces"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld volte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld회"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vezes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld раз"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次"
+          }
+        }
+      }
+    },
+    "Accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accepter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accetta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수락"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceitar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接受"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接受"
+          }
+        }
+      }
+    },
+    "Add again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à nouveau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi di nuovo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 추가"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar novamente"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить снова"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加入"
+          }
+        }
+      }
+    },
+    "Add the Helix tunnel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix-Tunnel hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir el túnel de Helix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter le tunnel Helix"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi il tunnel Helix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix トンネルを追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 터널 추가"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar o túnel do Helix"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить туннель Helix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 Helix 隧道"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 Helix 通道"
+          }
+        }
+      }
+    },
+    "Add to WireGuard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu WireGuard hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a WireGuard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à WireGuard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi a WireGuard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard に追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard에 추가"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar ao WireGuard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в WireGuard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到 WireGuard"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 WireGuard"
+          }
+        }
+      }
+    },
+    "All set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles bereit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo listo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est prêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto pronto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 준비됨"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo pronto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё готово"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切就绪"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切就緒"
+          }
+        }
+      }
+    },
+    "Always launch in safe mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer im abgesicherten Modus starten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir siempre en modo seguro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours lancer en mode sans échec"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia sempre in modalità provvisoria"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常にセーフモードで起動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항상 안전 모드로 실행"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre abrir no modo seguro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда запускать в безопасном режиме"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终以安全模式启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一律以安全模式啟動"
+          }
+        }
+      }
+    },
+    "Auto-hide after 3 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach 3 Sekunden ausblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar tras 3 segundos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer après 3 secondes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi dopo 3 secondi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 秒後に自動で隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3초 후 자동 숨기기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar após 3 segundos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать через 3 секунды"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 秒后自动隐藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 秒後自動隱藏"
+          }
+        }
+      }
+    },
+    "Before playing a game that uses JIT, make sure the Helix tunnel is on in WireGuard. You can leave it on all the time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevor du ein Spiel mit JIT spielst, stelle sicher, dass der Helix-Tunnel in WireGuard aktiv ist. Du kannst ihn immer eingeschaltet lassen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de jugar a un juego que usa JIT, asegúrate de que el túnel de Helix esté activado en WireGuard. Puedes dejarlo siempre activado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant de jouer à un jeu qui utilise le JIT, vérifiez que le tunnel Helix est activé dans WireGuard. Vous pouvez le laisser activé en permanence."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima di giocare a un gioco che usa JIT, assicurati che il tunnel Helix sia attivo in WireGuard. Puoi lasciarlo sempre attivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT を使うゲームを遊ぶ前に、WireGuard で Helix トンネルがオンになっていることを確認してください。常にオンのままでも構いません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT를 사용하는 게임을 하기 전에 WireGuard에서 Helix 터널이 켜져 있는지 확인하세요. 항상 켜 두어도 됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de jogar um jogo que usa JIT, confira se o túnel do Helix está ativado no WireGuard. Você pode deixá-lo sempre ativado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед игрой, использующей JIT, убедитесь, что туннель Helix включён в WireGuard. Его можно не выключать."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩使用 JIT 的游戏前，请确保 WireGuard 中的 Helix 隧道已开启。可以一直保持开启。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩使用 JIT 的遊戲前，請確認 WireGuard 中的 Helix 通道已開啟。可以一直保持開啟。"
+          }
+        }
+      }
+    },
+    "Built-in JIT is based on StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) and, for WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes JIT basiert auf StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) und, für WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El JIT integrado se basa en StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) y, para WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le JIT intégré repose sur StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) et, pour WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il JIT integrato si basa su StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) e, per WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵 JIT は StikDebug（github.com/StikDebug/StikDebug、AGPL-3.0）、idevice（github.com/jkcoxson/idevice）、WireGuard 用の em_proxy（github.com/SideStore/em_proxy、AGPL-3.0）に基づいています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내장 JIT는 StikDebug(github.com/StikDebug/StikDebug, AGPL-3.0), idevice(github.com/jkcoxson/idevice), 그리고 WireGuard용 em_proxy(github.com/SideStore/em_proxy, AGPL-3.0)를 기반으로 합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O JIT integrado é baseado no StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) e, para o WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенный JIT основан на StikDebug (github.com/StikDebug/StikDebug, AGPL-3.0), idevice (github.com/jkcoxson/idevice) и, для WireGuard, em_proxy (github.com/SideStore/em_proxy, AGPL-3.0)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT 基于 StikDebug（github.com/StikDebug/StikDebug，AGPL-3.0）、idevice（github.com/jkcoxson/idevice），以及用于 WireGuard 的 em_proxy（github.com/SideStore/em_proxy，AGPL-3.0）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 JIT 以 StikDebug（github.com/StikDebug/StikDebug，AGPL-3.0）、idevice（github.com/jkcoxson/idevice），以及用於 WireGuard 的 em_proxy（github.com/SideStore/em_proxy，AGPL-3.0）為基礎。"
+          }
+        }
+      }
+    },
+    "Built-in JIT reaches this device through LocalDevVPN. If you don't have LocalDevVPN, turn on WireGuard instead: it's free on the App Store.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes JIT erreicht dieses Gerät über LocalDevVPN. Wenn du LocalDevVPN nicht hast, aktiviere stattdessen WireGuard: Es ist kostenlos im App Store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El JIT integrado llega a este dispositivo a través de LocalDevVPN. Si no tienes LocalDevVPN, activa WireGuard: es gratis en el App Store."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le JIT intégré atteint cet appareil via LocalDevVPN. Si vous n'avez pas LocalDevVPN, activez plutôt WireGuard : il est gratuit sur l'App Store."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il JIT integrato raggiunge questo dispositivo tramite LocalDevVPN. Se non hai LocalDevVPN, attiva invece WireGuard: è gratuito sull'App Store."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵 JIT は LocalDevVPN を通じてこのデバイスに接続します。LocalDevVPN がない場合は、代わりに WireGuard をオンにしてください。App Store で無料です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내장 JIT는 LocalDevVPN을 통해 이 기기에 연결됩니다. LocalDevVPN이 없으면 대신 WireGuard를 켜세요. App Store에서 무료입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O JIT integrado alcança este aparelho pelo LocalDevVPN. Se você não tem o LocalDevVPN, ative o WireGuard: é grátis na App Store."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенный JIT подключается к этому устройству через LocalDevVPN. Если у вас нет LocalDevVPN, включите WireGuard: он бесплатный в App Store."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT 通过 LocalDevVPN 连接此设备。如果你没有 LocalDevVPN，请改为开启 WireGuard：它在 App Store 上免费。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 JIT 透過 LocalDevVPN 連線此裝置。如果你沒有 LocalDevVPN，請改為開啟 WireGuard：它在 App Store 上免費。"
+          }
+        }
+      }
+    },
+    "Built-in JIT reaches this device through WireGuard and a loopback built into Helix. Keep the Helix tunnel on in WireGuard while you play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriertes JIT erreicht dieses Gerät über WireGuard und einen in Helix eingebauten Loopback. Lass den Helix-Tunnel in WireGuard beim Spielen aktiv."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El JIT integrado llega a este dispositivo a través de WireGuard y un loopback integrado en Helix. Mantén activado el túnel de Helix en WireGuard mientras juegas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le JIT intégré atteint cet appareil via WireGuard et une boucle locale intégrée à Helix. Gardez le tunnel Helix activé dans WireGuard pendant que vous jouez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il JIT integrato raggiunge questo dispositivo tramite WireGuard e un loopback integrato in Helix. Tieni attivo il tunnel Helix in WireGuard mentre giochi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵 JIT は WireGuard と Helix に組み込まれたループバックを通じてこのデバイスに接続します。プレイ中は WireGuard で Helix トンネルをオンのままにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내장 JIT는 WireGuard와 Helix에 내장된 루프백을 통해 이 기기에 연결됩니다. 플레이하는 동안 WireGuard에서 Helix 터널을 켜 두세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O JIT integrado alcança este aparelho pelo WireGuard e por um loopback embutido no Helix. Deixe o túnel do Helix ativado no WireGuard enquanto joga."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенный JIT подключается к этому устройству через WireGuard и встроенный в Helix loopback. Не выключайте туннель Helix в WireGuard во время игры."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置 JIT 通过 WireGuard 和 Helix 内置的回环连接此设备。游戏时请保持 WireGuard 中的 Helix 隧道开启。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建 JIT 透過 WireGuard 和 Helix 內建的回送連線此裝置。遊戲時請保持 WireGuard 中的 Helix 通道開啟。"
+          }
+        }
+      }
+    },
+    "Cartridges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kassetten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartuchos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartouches"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartucce"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カートリッジ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카트리지"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartuchos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картриджи"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡带"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡帶"
+          }
+        }
+      }
+    },
+    "Check connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung prüfen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier la connexion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica connessione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 확인"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificar conexão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить соединение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查連線"
+          }
+        }
+      }
+    },
+    "Checking the connection…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wird geprüft …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando la conexión…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification de la connexion…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica della connessione…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を確認中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 확인 중…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificando a conexão…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка соединения…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查连接…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查連線…"
+          }
+        }
+      }
+    },
+    "Clear log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll leeren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar registro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer le journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancella registro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログを消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그 지우기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar registro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить журнал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除記錄"
+          }
+        }
+      }
+    },
+    "Compatibility mode runs the game the way iOS runs older apps. It always opens full screen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kompatibilitätsmodus führt das Spiel so aus, wie iOS ältere Apps ausführt. Es öffnet sich immer im Vollbild."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo de compatibilidad ejecuta el juego como iOS ejecuta las apps antiguas. Siempre se abre a pantalla completa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mode compatibilité exécute le jeu comme iOS exécute les anciennes apps. Il s'ouvre toujours en plein écran."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modalità compatibilità esegue il gioco come iOS esegue le app meno recenti. Si apre sempre a schermo intero."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "互換モードでは、iOS が古いアプリを実行するのと同じ方法でゲームを実行します。常にフルスクリーンで開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "호환 모드는 iOS가 오래된 앱을 실행하는 방식으로 게임을 실행합니다. 항상 전체 화면으로 열립니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O modo de compatibilidade executa o jogo como o iOS executa apps antigos. Sempre abre em tela cheia."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим совместимости запускает игру так, как iOS запускает старые приложения. Игра всегда открывается на весь экран."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兼容模式会以 iOS 运行旧版 App 的方式运行游戏。始终以全屏打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相容模式會以 iOS 執行舊版 App 的方式執行遊戲。一律以全螢幕開啟。"
+          }
+        }
+      }
+    },
+    "Connected. Built-in JIT will use WireGuard.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden. Integriertes JIT nutzt WireGuard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado. El JIT integrado usará WireGuard."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté. Le JIT intégré utilisera WireGuard."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connesso. Il JIT integrato userà WireGuard."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続しました。内蔵 JIT は WireGuard を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결되었습니다. 내장 JIT가 WireGuard를 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado. O JIT integrado usará o WireGuard."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено. Встроенный JIT будет использовать WireGuard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接。内置 JIT 将使用 WireGuard。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連線。內建 JIT 將使用 WireGuard。"
+          }
+        }
+      }
+    },
+    "Console": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konsole"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンソール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "콘솔"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Консоль"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主機"
+          }
+        }
+      }
+    },
+    "Decline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refuser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rifiuta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "거절"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recusar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒絕"
+          }
+        }
+      }
+    },
+    "Different Helix versions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschiedliche Helix-Versionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versiones de Helix distintas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versions de Helix différentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versioni di Helix diverse"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix のバージョンが異なります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 버전이 다릅니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versões diferentes do Helix"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разные версии Helix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 版本不同"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 版本不同"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "End session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer la session"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina sessione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションを終了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션 종료"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encerrar sessão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить сеанс"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束会话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束工作階段"
+          }
+        }
+      }
+    },
+    "Favourite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favori"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preferito"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorito"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Избранное"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        }
+      }
+    },
+    "Forget": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergessen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dimentica"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지우기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquecer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забыть"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘記"
+          }
+        }
+      }
+    },
+    "Free on the App Store. Already have it? Go to step 2.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlos im App Store. Schon installiert? Weiter mit Schritt 2."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratis en el App Store. ¿Ya lo tienes? Ve al paso 2."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratuit sur l'App Store. Vous l'avez déjà ? Passez à l'étape 2."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratuito sull'App Store. Ce l'hai già? Vai al passaggio 2."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store で無料。すでにお持ちの場合はステップ 2 へ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store에서 무료. 이미 있나요? 2단계로 가세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grátis na App Store. Já tem? Vá para o passo 2."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бесплатно в App Store. Уже установлено? Переходите к шагу 2."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 免费。已安装？前往第 2 步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 免費。已安裝？前往第 2 步。"
+          }
+        }
+      }
+    },
+    "Friends join you with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde treten dir mit %@ bei"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus amigos se unen con %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos amis vous rejoignent avec %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli amici si uniscono a te con %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "友達は %@ で参加します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구가 %@(으)로 참가합니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amigos entram com você em %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Друзья присоединяются к вам через %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友通过 %@ 加入你"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友透過 %@ 加入你"
+          }
+        }
+      }
+    },
+    "Get WireGuard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener WireGuard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir WireGuard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica WireGuard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard を入手"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard 받기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obter WireGuard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установить WireGuard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 WireGuard"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得 WireGuard"
+          }
+        }
+      }
+    },
+    "Helix Play Together log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix-Play-Together-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de Helix Play Together"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal Helix Play Together"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro di Helix Play Together"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix Play Together のログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix Play Together 로그"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro do Helix Play Together"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал Helix Play Together"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix Play Together 日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix Play Together 記錄"
+          }
+        }
+      }
+    },
+    "Helix doesn't need these for JIT.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix braucht diese nicht für JIT."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix no los necesita para JIT."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix n'en a pas besoin pour le JIT."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix non ne ha bisogno per il JIT."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix の JIT にはこれらは不要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix의 JIT에는 필요하지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Helix não precisa disso para o JIT."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для JIT в Helix это не нужно."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 的 JIT 不需要这些。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 的 JIT 不需要這些。"
+          }
+        }
+      }
+    },
+    "Helix sends this game's picture and sound to the players who join, and their controllers come back to the game as extra controllers. Guests don't need the game. Best for games with local co-op. For testing: tell us on Discord how it goes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix sendet Bild und Ton dieses Spiels an die Spieler, die beitreten, und ihre Controller kommen als zusätzliche Controller im Spiel an. Gäste brauchen das Spiel nicht. Am besten für Spiele mit lokalem Koop. Zum Testen: Erzähl uns auf Discord, wie es läuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix envía la imagen y el sonido de este juego a quienes se unen, y sus mandos llegan al juego como mandos adicionales. Los invitados no necesitan el juego. Ideal para juegos con cooperativo local. En pruebas: cuéntanos en Discord qué tal va."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix envoie l'image et le son de ce jeu aux joueurs qui rejoignent, et leurs manettes arrivent dans le jeu comme manettes supplémentaires. Les invités n'ont pas besoin du jeu. Idéal pour les jeux en coop locale. En test : dites-nous sur Discord comment ça se passe."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix invia immagine e audio di questo gioco ai giocatori che si uniscono, e i loro controller arrivano nel gioco come controller aggiuntivi. Gli ospiti non hanno bisogno del gioco. Ideale per i giochi con co-op locale. In prova: raccontaci su Discord come va."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix はこのゲームの映像と音声を参加したプレイヤーに送り、相手のコントローラはゲームに追加のコントローラとして届きます。ゲストはゲームを持っていなくても大丈夫です。ローカル協力プレイ対応のゲームに最適です。テスト中：結果を Discord で教えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix는 이 게임의 화면과 소리를 참가한 플레이어에게 보내고, 그들의 컨트롤러는 게임에 추가 컨트롤러로 들어옵니다. 게스트는 게임이 없어도 됩니다. 로컬 협동을 지원하는 게임에 가장 좋습니다. 테스트 중: 결과를 Discord로 알려 주세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Helix envia a imagem e o som deste jogo para quem entrar, e os controles deles chegam ao jogo como controles extras. Convidados não precisam do jogo. Ideal para jogos com cooperativo local. Em teste: conte no Discord como foi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix передаёт изображение и звук этой игры подключившимся игрокам, а их контроллеры приходят в игру как дополнительные. Гостям игра не нужна. Лучше всего для игр с локальным кооперативом. Тестирование: расскажите в Discord, как всё прошло."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 会把这款游戏的画面和声音发送给加入的玩家，他们的手柄会作为额外手柄回到游戏中。访客不需要拥有该游戏。最适合支持本地合作的游戏。测试中：请在 Discord 告诉我们效果如何。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix 會把這款遊戲的畫面和聲音傳送給加入的玩家，他們的控制器會作為額外控制器回到遊戲中。訪客不需要擁有該遊戲。最適合支援本機合作的遊戲。測試中：請在 Discord 告訴我們效果如何。"
+          }
+        }
+      }
+    },
+    "Hold the game in the Library and choose Host Play Together.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte das Spiel in der Bibliothek gedrückt und wähle „Play Together hosten“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado el juego en la Biblioteca y elige Organizar Play Together."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez le jeu dans la Bibliothèque et choisissez Héberger Play Together."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto il gioco nella Libreria e scegli Ospita Play Together."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブラリでゲームを長押しして「Play Together をホスト」を選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함에서 게임을 길게 누르고 Play Together 호스트를 선택하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha o jogo pressionado na Biblioteca e escolha Hospedar Play Together."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте игру в Библиотеке и выберите «Создать Play Together»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在资料库中按住游戏，然后选择“主持 Play Together”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在資料庫中按住遊戲，然後選擇「主持 Play Together」。"
+          }
+        }
+      }
+    },
+    "Host": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfitrión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "호스트"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfitrião"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хост"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持人"
+          }
+        }
+      }
+    },
+    "Host Play Together": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together hosten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar Play Together"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Héberger Play Together"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ospita Play Together"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together をホスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 호스트"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hospedar Play Together"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать Play Together"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持 Play Together"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持 Play Together"
+          }
+        }
+      }
+    },
+    "Host a test session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testsitzung hosten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizar una sesión de prueba"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Héberger une session de test"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ospita una sessione di prova"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テストセッションをホスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테스트 세션 호스트"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hospedar uma sessão de teste"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать тестовый сеанс"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持测试会话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主持測試工作階段"
+          }
+        }
+      }
+    },
+    "In WireGuard, switch the Helix tunnel on. Then tap ◀ Helix at the top left of the screen. Helix checks the connection when you're back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte in WireGuard den Helix-Tunnel ein. Tippe dann oben links auf ◀ Helix. Helix prüft die Verbindung, wenn du zurück bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En WireGuard, activa el túnel de Helix. Luego toca ◀ Helix arriba a la izquierda. Helix comprobará la conexión al volver."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans WireGuard, activez le tunnel Helix. Touchez ensuite ◀ Helix en haut à gauche. Helix vérifie la connexion à votre retour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In WireGuard, attiva il tunnel Helix. Poi tocca ◀ Helix in alto a sinistra. Helix verifica la connessione al tuo ritorno."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard で Helix トンネルをオンにします。次に画面左上の ◀ Helix をタップします。戻ると Helix が接続を確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard에서 Helix 터널을 켜세요. 그런 다음 화면 왼쪽 위의 ◀ Helix를 탭하세요. 돌아오면 Helix가 연결을 확인합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No WireGuard, ative o túnel do Helix. Depois toque em ◀ Helix no canto superior esquerdo. O Helix verifica a conexão quando você voltar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В WireGuard включите туннель Helix. Затем нажмите ◀ Helix в левом верхнем углу. Helix проверит соединение, когда вы вернётесь."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 WireGuard 中开启 Helix 隧道，然后轻点屏幕左上角的 ◀ Helix。返回后 Helix 会检查连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 WireGuard 中開啟 Helix 通道，然後點一下螢幕左上角的 ◀ Helix。返回後 Helix 會檢查連線。"
+          }
+        }
+      }
+    },
+    "It ran JIT code without asking Helix to prepare the memory first, which iOS 26 and later require, so it froze and Helix stopped it. Turn off Launch with JIT for it, or use its own non-JIT option (in PPSSPP: Settings, System, CPU core, IR Interpreter). Settings → JIT shows the last JIT log to send to the game's developer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es hat JIT-Code ausgeführt, ohne Helix vorher den Speicher vorbereiten zu lassen, was ab iOS 26 nötig ist. Daher ist es eingefroren und Helix hat es beendet. Deaktiviere „Mit JIT starten“ dafür oder nutze die eigene Nicht-JIT-Option des Spiels (in PPSSPP: Einstellungen, System, CPU-Kern, IR-Interpreter). Unter Einstellungen → JIT findest du das letzte JIT-Protokoll für den Entwickler des Spiels."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutó código JIT sin pedir antes a Helix que preparara la memoria, algo que iOS 26 y posteriores exigen, así que se congeló y Helix lo detuvo. Desactiva Abrir con JIT para este juego o usa su propia opción sin JIT (en PPSSPP: Ajustes, Sistema, Núcleo de CPU, IR Interpreter). En Ajustes → JIT está el último registro de JIT para enviar al desarrollador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il a exécuté du code JIT sans demander d'abord à Helix de préparer la mémoire, ce qu'exigent iOS 26 et ultérieur ; il s'est donc figé et Helix l'a arrêté. Désactivez Lancer avec le JIT pour ce jeu ou utilisez son option sans JIT (dans PPSSPP : Paramètres, Système, Cœur CPU, IR Interpreter). Réglages → JIT affiche le dernier journal JIT à envoyer au développeur du jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha eseguito codice JIT senza chiedere prima a Helix di preparare la memoria, cosa richiesta da iOS 26 e successivi, quindi si è bloccato e Helix l'ha fermato. Disattiva Avvia con JIT per questo gioco o usa la sua opzione senza JIT (in PPSSPP: Impostazioni, Sistema, Core CPU, IR Interpreter). Impostazioni → JIT mostra l'ultimo registro JIT da inviare allo sviluppatore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 26 以降で必要な、Helix へのメモリ準備の依頼をせずに JIT コードを実行したため、フリーズし Helix が停止しました。このゲームの「JIT で起動」をオフにするか、ゲーム独自の非 JIT オプション（PPSSPP の場合：設定、システム、CPU コア、IR Interpreter）を使ってください。設定 → JIT に、ゲームの開発者に送るための最新の JIT ログがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 26 이상에서 필요한, Helix에 메모리 준비를 먼저 요청하는 과정 없이 JIT 코드를 실행해 멈췄고 Helix가 중지했습니다. 이 게임의 JIT로 실행을 끄거나, 게임 자체의 비 JIT 옵션(PPSSPP: 설정, 시스템, CPU 코어, IR Interpreter)을 사용하세요. 설정 → JIT에서 게임 개발자에게 보낼 최근 JIT 로그를 볼 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele executou código JIT sem pedir antes ao Helix para preparar a memória, o que o iOS 26 e posteriores exigem, então travou e o Helix o encerrou. Desative Abrir com JIT para ele ou use a opção sem JIT do próprio jogo (no PPSSPP: Configurações, Sistema, Núcleo da CPU, IR Interpreter). Ajustes → JIT mostra o último registro de JIT para enviar ao desenvolvedor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игра выполнила JIT-код, не попросив Helix сначала подготовить память, что требуется в iOS 26 и новее, поэтому зависла, и Helix её остановил. Выключите для неё «Запуск с JIT» или используйте её собственный режим без JIT (в PPSSPP: Настройки, Система, Ядро ЦП, IR Interpreter). В Настройках → JIT есть последний журнал JIT для разработчика игры."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该游戏在未先请求 Helix 准备内存的情况下运行了 JIT 代码（iOS 26 及更高版本要求这样做），因此卡死并被 Helix 停止。请为它关闭“使用 JIT 启动”，或使用游戏自身的非 JIT 选项（PPSSPP：设置、系统、CPU 核心、IR Interpreter）。设置 → JIT 中有最近的 JIT 日志，可发送给游戏开发者。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該遊戲在未先要求 Helix 準備記憶體的情況下執行了 JIT 程式碼（iOS 26 及更新版本要求這樣做），因此當住並被 Helix 停止。請為它關閉「使用 JIT 啟動」，或使用遊戲自身的非 JIT 選項（PPSSPP：設定、系統、CPU 核心、IR Interpreter）。設定 → JIT 中有最近的 JIT 記錄，可傳送給遊戲開發者。"
+          }
+        }
+      }
+    },
+    "Join": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beitreten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejoindre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unisciti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "참가"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Присоединиться"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
+          }
+        }
+      }
+    },
+    "Keep JIT in safe mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT im abgesicherten Modus behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener JIT en modo seguro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder le JIT en mode sans échec"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantieni JIT in modalità provvisoria"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セーフモードでも JIT を使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전 모드에서도 JIT 유지"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter JIT no modo seguro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранять JIT в безопасном режиме"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全模式下保留 JIT"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全模式下保留 JIT"
+          }
+        }
+      }
+    },
+    "Landscape Library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Querformat-Bibliothek"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca horizontal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliothèque en paysage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libreria orizzontale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向きライブラリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가로 보관함"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca na horizontal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Библиотека (альбомная)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横屏资料库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橫向資料庫"
+          }
+        }
+      }
+    },
+    "Leave": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esci"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나가기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開"
+          }
+        }
+      }
+    },
+    "LocalDevVPN is no longer on the App Store. WireGuard does the same job for Helix: it's free, and it only carries Helix's JIT connection, not the rest of your internet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN ist nicht mehr im App Store. WireGuard erledigt dasselbe für Helix: Es ist kostenlos und überträgt nur die JIT-Verbindung von Helix, nicht den Rest deines Internets."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN ya no está en el App Store. WireGuard hace lo mismo para Helix: es gratis y solo lleva la conexión JIT de Helix, no el resto de tu internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN n'est plus sur l'App Store. WireGuard fait la même chose pour Helix : il est gratuit et ne transporte que la connexion JIT de Helix, pas le reste de votre trafic Internet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN non è più sull'App Store. WireGuard fa lo stesso lavoro per Helix: è gratuito e trasporta solo la connessione JIT di Helix, non il resto del tuo traffico internet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN は App Store から削除されました。WireGuard が Helix のために同じ役割を果たします。無料で、Helix の JIT 接続だけを通し、他のインターネット通信は通しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN은 더 이상 App Store에 없습니다. WireGuard가 Helix를 위해 같은 일을 합니다. 무료이며 Helix의 JIT 연결만 전달하고 나머지 인터넷은 전달하지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O LocalDevVPN não está mais na App Store. O WireGuard faz o mesmo para o Helix: é grátis e só leva a conexão JIT do Helix, não o resto da sua internet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN больше нет в App Store. WireGuard делает то же самое для Helix: он бесплатный и передаёт только JIT-соединение Helix, а не весь ваш интернет."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 已不在 App Store 上架。WireGuard 可为 Helix 完成相同的工作：它免费，并且只承载 Helix 的 JIT 连接，不影响你的其他网络流量。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 已不在 App Store 上架。WireGuard 可為 Helix 完成相同的工作：它免費，而且只承載 Helix 的 JIT 連線，不影響你的其他網路流量。"
+          }
+        }
+      }
+    },
+    "Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄"
+          }
+        }
+      }
+    },
+    "Name or 100.x address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name oder 100.x-Adresse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre o dirección 100.x"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom ou adresse 100.x"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome o indirizzo 100.x"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前または 100.x アドレス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름 또는 100.x 주소"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome ou endereço 100.x"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имя или адрес 100.x"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称或 100.x 地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱或 100.x 位址"
+          }
+        }
+      }
+    },
+    "Needed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necessario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필요"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necessário"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要"
+          }
+        }
+      }
+    },
+    "Needs iOS or iPadOS 27 and LocalDevVPN or WireGuard (see VPN below). On iPad, put Settings and Helix side by side so you can see the code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfordert iOS oder iPadOS 27 und LocalDevVPN oder WireGuard (siehe VPN unten). Lege auf dem iPad Einstellungen und Helix nebeneinander, damit du den Code sehen kannst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere iOS o iPadOS 27 y LocalDevVPN o WireGuard (ver VPN abajo). En iPad, pon Ajustes y Helix uno al lado del otro para ver el código."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite iOS ou iPadOS 27 et LocalDevVPN ou WireGuard (voir VPN ci-dessous). Sur iPad, placez Réglages et Helix côte à côte pour voir le code."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiede iOS o iPadOS 27 e LocalDevVPN o WireGuard (vedi VPN sotto). Su iPad, affianca Impostazioni e Helix per vedere il codice."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS または iPadOS 27 と、LocalDevVPN または WireGuard（下の VPN を参照）が必要です。iPad では、コードが見えるように設定と Helix を横に並べてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 또는 iPadOS 27과 LocalDevVPN 또는 WireGuard(아래 VPN 참고)가 필요합니다. iPad에서는 코드가 보이도록 설정과 Helix를 나란히 두세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requer iOS ou iPadOS 27 e LocalDevVPN ou WireGuard (veja VPN abaixo). No iPad, deixe Ajustes e Helix lado a lado para ver o código."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется iOS или iPadOS 27 и LocalDevVPN или WireGuard (см. VPN ниже). На iPad расположите Настройки и Helix рядом, чтобы видеть код."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 iOS 或 iPadOS 27，以及 LocalDevVPN 或 WireGuard（见下方 VPN）。在 iPad 上，请将设置和 Helix 并排放置以便看到代码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 iOS 或 iPadOS 27，以及 LocalDevVPN 或 WireGuard（見下方 VPN）。在 iPad 上，請將設定和 Helix 並排放置以便看到代碼。"
+          }
+        }
+      }
+    },
+    "No answer yet. Open WireGuard, make sure the Helix tunnel is switched on, then come back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Antwort. Öffne WireGuard, prüfe, ob der Helix-Tunnel eingeschaltet ist, und komm dann zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay respuesta. Abre WireGuard, comprueba que el túnel de Helix está activado y vuelve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de réponse. Ouvrez WireGuard, vérifiez que le tunnel Helix est activé, puis revenez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna risposta. Apri WireGuard, assicurati che il tunnel Helix sia attivo, poi torna qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ応答がありません。WireGuard を開き、Helix トンネルがオンになっていることを確認してから戻ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 응답이 없습니다. WireGuard를 열어 Helix 터널이 켜져 있는지 확인한 후 돌아오세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda sem resposta. Abra o WireGuard, confira se o túnel do Helix está ativado e volte."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет ответа. Откройте WireGuard, убедитесь, что туннель Helix включён, и вернитесь."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无响应。打开 WireGuard，确认 Helix 隧道已开启，然后返回。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無回應。打開 WireGuard，確認 Helix 通道已開啟，然後返回。"
+          }
+        }
+      }
+    },
+    "No answer yet. SideStore is also running a WireGuard proxy: open SideStore once so it can answer, then check again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Antwort. SideStore betreibt ebenfalls einen WireGuard-Proxy: Öffne SideStore einmal, damit er antworten kann, und prüfe dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay respuesta. SideStore también ejecuta un proxy de WireGuard: abre SideStore una vez para que pueda responder y vuelve a comprobarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de réponse. SideStore fait aussi tourner un proxy WireGuard : ouvrez SideStore une fois pour qu'il puisse répondre, puis vérifiez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna risposta. Anche SideStore usa un proxy WireGuard: apri SideStore una volta perché possa rispondere, poi verifica di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ応答がありません。SideStore も WireGuard プロキシを実行しています。応答できるよう SideStore を一度開いてから、もう一度確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 응답이 없습니다. SideStore도 WireGuard 프록시를 실행 중입니다. 응답할 수 있도록 SideStore를 한 번 연 다음 다시 확인하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda sem resposta. O SideStore também usa um proxy do WireGuard: abra o SideStore uma vez para que ele responda e verifique de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет ответа. SideStore тоже запускает прокси WireGuard: откройте SideStore один раз, чтобы он ответил, затем проверьте снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无响应。SideStore 也在运行 WireGuard 代理：打开一次 SideStore 让它响应，然后再次检查。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無回應。SideStore 也在執行 WireGuard 代理：打開一次 SideStore 讓它回應，然後再次檢查。"
+          }
+        }
+      }
+    },
+    "Once": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une fois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una volta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1회"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma vez"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один раз"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次"
+          }
+        }
+      }
+    },
+    "Only for apps that need JIT, such as emulators. You need WireGuard (or LocalDevVPN) from the App Store. Skip this for now if you're not sure.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für Apps, die JIT brauchen, etwa Emulatoren. Du brauchst WireGuard (oder LocalDevVPN) aus dem App Store. Überspringe das vorerst, wenn du unsicher bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para apps que necesitan JIT, como emuladores. Necesitas WireGuard (o LocalDevVPN) del App Store. Si no estás seguro, omítelo por ahora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniquement pour les apps qui ont besoin du JIT, comme les émulateurs. Il vous faut WireGuard (ou LocalDevVPN) depuis l'App Store. Passez cette étape si vous n'êtes pas sûr."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo per le app che richiedono JIT, come gli emulatori. Ti serve WireGuard (o LocalDevVPN) dall'App Store. Salta per ora se non sei sicuro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エミュレータなど JIT が必要なアプリのみ。App Store の WireGuard（または LocalDevVPN）が必要です。よくわからない場合は今はスキップしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에뮬레이터처럼 JIT가 필요한 앱에만 해당됩니다. App Store의 WireGuard(또는 LocalDevVPN)가 필요합니다. 잘 모르겠으면 지금은 건너뛰세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só para apps que precisam de JIT, como emuladores. Você precisa do WireGuard (ou LocalDevVPN) da App Store. Pule por enquanto se não tiver certeza."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только для приложений, которым нужен JIT, например эмуляторов. Нужен WireGuard (или LocalDevVPN) из App Store. Если не уверены, пропустите пока."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅适用于需要 JIT 的 App，例如模拟器。你需要 App Store 中的 WireGuard（或 LocalDevVPN）。如果不确定，可以先跳过。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅適用於需要 JIT 的 App，例如模擬器。你需要 App Store 中的 WireGuard（或 LocalDevVPN）。如果不確定，可以先略過。"
+          }
+        }
+      }
+    },
+    "Open now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri ora"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 열기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir agora"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть сейчас"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即打開"
+          }
+        }
+      }
+    },
+    "Open the App Store": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el App Store"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir l'App Store"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri l'App Store"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 열기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir a App Store"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть App Store"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 App Store"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 App Store"
+          }
+        }
+      }
+    },
+    "Others with Play Together on see you under Nearby, with the game you're playing. Games that support it can be hosted and joined; in other games, a test session checks the connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere mit aktiviertem Play Together sehen dich unter „In der Nähe“, mit dem Spiel, das du spielst. Unterstützte Spiele kannst du hosten und ihnen beitreten; bei anderen Spielen prüft eine Testsitzung die Verbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quienes tengan Play Together activado te verán en Cerca, con el juego al que juegas. Los juegos compatibles se pueden organizar y unirse a ellos; en otros juegos, una sesión de prueba comprueba la conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres utilisateurs de Play Together vous voient dans À proximité, avec le jeu auquel vous jouez. Les jeux compatibles peuvent être hébergés et rejoints ; pour les autres, une session de test vérifie la connexion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi ha Play Together attivo ti vede in Nelle vicinanze, con il gioco a cui stai giocando. I giochi compatibili si possono ospitare e raggiungere; negli altri, una sessione di prova verifica la connessione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together をオンにしている人には、近くにいる人としてプレイ中のゲームと一緒に表示されます。対応ゲームはホストや参加ができます。その他のゲームでは、テストセッションで接続を確認できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together를 켠 다른 사람에게 근처 항목에 플레이 중인 게임과 함께 표시됩니다. 지원하는 게임은 호스트하고 참가할 수 있으며, 다른 게임에서는 테스트 세션으로 연결을 확인합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem estiver com o Play Together ativado vê você em Por perto, com o jogo que você está jogando. Jogos compatíveis podem ser hospedados e acessados; em outros jogos, uma sessão de teste verifica a conexão."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие пользователи с включённым Play Together видят вас в разделе «Рядом» вместе с игрой, в которую вы играете. Поддерживаемые игры можно создавать и присоединяться к ним; в других играх тестовый сеанс проверяет соединение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启 Play Together 的其他人会在“附近”看到你及你正在玩的游戏。支持的游戏可以主持和加入；在其他游戏中，测试会话会检查连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Play Together 的其他人會在「附近」看到你及你正在玩的遊戲。支援的遊戲可以主持和加入；在其他遊戲中，測試工作階段會檢查連線。"
+          }
+        }
+      }
+    },
+    "Play Together (Beta)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (Beta)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (beta)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (bêta)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (beta)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together（ベータ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (베타)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (Beta)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together (бета)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together（测试版）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together（測試版）"
+          }
+        }
+      }
+    },
+    "Play Together ping": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play-Together-Ping"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping de Play Together"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping Play Together"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping di Play Together"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together の ping"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 핑"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping do Play Together"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пинг Play Together"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 延迟测试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 延遲測試"
+          }
+        }
+      }
+    },
+    "Play Together · %lld players": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld Spieler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld jugadores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld joueurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld giocatori"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld 人"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld명"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld jogadores"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · игроков: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld 名玩家"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together · %lld 名玩家"
+          }
+        }
+      }
+    },
+    "Play games together with friends nearby, or anywhere over Tailscale. When you turn this on, iOS asks to let Helix use your local network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele mit Freunden in der Nähe oder überall über Tailscale. Wenn du dies aktivierst, fragt iOS, ob Helix dein lokales Netzwerk verwenden darf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con amigos cercanos o desde cualquier lugar con Tailscale. Al activarlo, iOS pedirá permiso para que Helix use tu red local."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouez avec des amis à proximité, ou n'importe où via Tailscale. Quand vous activez cette option, iOS demande d'autoriser Helix à utiliser votre réseau local."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gioca con amici vicini o ovunque tramite Tailscale. Quando lo attivi, iOS chiede di consentire a Helix di usare la rete locale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの友達と、または Tailscale でどこからでも一緒に遊べます。オンにすると、iOS が Helix によるローカルネットワークの使用許可を求めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "근처 친구와 함께, 또는 Tailscale로 어디서나 함께 플레이하세요. 켜면 iOS가 Helix의 로컬 네트워크 사용 허용을 요청합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogue com amigos por perto ou de qualquer lugar pelo Tailscale. Ao ativar, o iOS pede permissão para o Helix usar sua rede local."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Играйте с друзьями поблизости или откуда угодно через Tailscale. При включении iOS попросит разрешить Helix использовать локальную сеть."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与附近的好友一起玩，或通过 Tailscale 随时随地一起玩。开启后，iOS 会请求允许 Helix 使用你的本地网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與附近的好友一起玩，或透過 Tailscale 隨時隨地一起玩。開啟後，iOS 會要求允許 Helix 使用你的區域網路。"
+          }
+        }
+      }
+    },
+    "Play games together with friends nearby, or over Tailscale. Play Together is in beta: tell us on Discord if something goes wrong.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele mit Freunden in der Nähe oder über Tailscale. Play Together ist in der Beta: Sag uns auf Discord Bescheid, wenn etwas schiefgeht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con amigos cercanos o por Tailscale. Play Together está en beta: avísanos en Discord si algo falla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouez avec des amis à proximité ou via Tailscale. Play Together est en bêta : dites-le-nous sur Discord si quelque chose ne va pas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gioca con amici vicini o tramite Tailscale. Play Together è in beta: faccelo sapere su Discord se qualcosa non va."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの友達と、または Tailscale で一緒に遊べます。Play Together はベータ版です。問題があれば Discord でお知らせください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "근처 친구와 함께, 또는 Tailscale로 함께 플레이하세요. Play Together는 베타입니다. 문제가 있으면 Discord로 알려 주세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogue com amigos por perto ou pelo Tailscale. O Play Together está em beta: avise-nos no Discord se algo der errado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Играйте с друзьями поблизости или через Tailscale. Play Together в бета-версии: сообщите нам в Discord, если что-то пойдёт не так."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与附近的好友或通过 Tailscale 一起玩。Play Together 处于测试阶段：如有问题，请在 Discord 告诉我们。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與附近的好友或透過 Tailscale 一起玩。Play Together 處於測試階段：如有問題，請在 Discord 告訴我們。"
+          }
+        }
+      }
+    },
+    "Play with friends on other networks: both turn on the Tailscale app (free) on the same tailnet, then one joins the other by their Tailscale name or 100.x address. Helix remembers who you've joined and lists them here when they're online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele mit Freunden in anderen Netzwerken: Beide aktivieren die Tailscale-App (kostenlos) im selben Tailnet, dann tritt einer dem anderen über dessen Tailscale-Namen oder 100.x-Adresse bei. Helix merkt sich, wem du beigetreten bist, und zeigt diese Personen hier, wenn sie online sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con amigos en otras redes: ambos activan la app Tailscale (gratis) en la misma tailnet y uno se une al otro con su nombre de Tailscale o su dirección 100.x. Helix recuerda a quién te has unido y lo muestra aquí cuando está conectado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouez avec des amis sur d'autres réseaux : activez tous deux l'app Tailscale (gratuite) sur le même tailnet, puis l'un rejoint l'autre via son nom Tailscale ou son adresse 100.x. Helix se souvient de qui vous avez rejoint et l'affiche ici quand il est en ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gioca con amici su altre reti: entrambi attivate l'app Tailscale (gratuita) sulla stessa tailnet, poi uno si unisce all'altro tramite il nome Tailscale o l'indirizzo 100.x. Helix ricorda a chi ti sei unito e lo elenca qui quando è online."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のネットワークの友達と遊ぶには：両方が同じ tailnet で Tailscale アプリ（無料）をオンにし、一方が相手の Tailscale 名または 100.x アドレスで参加します。Helix は参加した相手を記憶し、オンラインのときにここに表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 네트워크의 친구와 플레이: 둘 다 같은 tailnet에서 Tailscale 앱(무료)을 켜고, 한 명이 상대의 Tailscale 이름이나 100.x 주소로 참가합니다. Helix는 참가했던 상대를 기억해 온라인일 때 여기에 표시합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogue com amigos em outras redes: ambos ativam o app Tailscale (grátis) na mesma tailnet e um entra no outro pelo nome do Tailscale ou endereço 100.x. O Helix lembra com quem você jogou e mostra aqui quando estiverem online."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Играйте с друзьями из других сетей: оба включают приложение Tailscale (бесплатно) в одной tailnet, затем один присоединяется к другому по имени в Tailscale или адресу 100.x. Helix запоминает, к кому вы присоединялись, и показывает их здесь, когда они в сети."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与其他网络上的好友一起玩：双方在同一 tailnet 上打开 Tailscale App（免费），然后一方通过对方的 Tailscale 名称或 100.x 地址加入。Helix 会记住你加入过的人，并在其在线时显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與其他網路上的好友一起玩：雙方在同一 tailnet 上開啟 Tailscale App（免費），然後一方透過對方的 Tailscale 名稱或 100.x 位址加入。Helix 會記住你加入過的人，並在其上線時顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Played": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespielt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joué"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giocato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイ時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сыграно"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已玩"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已玩"
+          }
+        }
+      }
+    },
+    "Player %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spieler %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugador %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joueur %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giocatore %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイヤー %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이어 %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogador %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игрок %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 %lld"
+          }
+        }
+      }
+    },
+    "RUNNING": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LÄUFT"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN CURSO"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN COURS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IN ESECUZIONE"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EM EXECUÇÃO"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЗАПУЩЕНО"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行中"
+          }
+        }
+      }
+    },
+    "Run in compatibility mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Kompatibilitätsmodus ausführen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar en modo de compatibilidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécuter en mode compatibilité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esegui in modalità compatibilità"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "互換モードで実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "호환 모드로 실행"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Executar no modo de compatibilidade"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускать в режиме совместимости"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以兼容模式运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以相容模式執行"
+          }
+        }
+      }
+    },
+    "Send test ping": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testping senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ping de prueba"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un ping de test"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia ping di prova"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テスト ping を送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테스트 핑 보내기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ping de teste"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить тестовый пинг"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送测试 ping"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送測試 ping"
+          }
+        }
+      }
+    },
+    "Session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段"
+          }
+        }
+      }
+    },
+    "Set up WireGuard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard einrichten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar WireGuard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurer WireGuard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura WireGuard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard を設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard 설정"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar WireGuard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить WireGuard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置 WireGuard"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 WireGuard"
+          }
+        }
+      }
+    },
+    "Settings → Connection config: turn on Local VPN, then under User configuration enter Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 and Bind port 51820.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: Aktiviere Local VPN und gib dann unter User configuration Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 und Bind port 51820 ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: activa Local VPN y, en User configuration, introduce Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 y Bind port 51820."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config : activez Local VPN, puis sous User configuration saisissez Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 et Bind port 51820."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: attiva Local VPN, poi in User configuration inserisci Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 e Bind port 51820."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config：Local VPN をオンにし、User configuration で Device IP 10.7.0.1、Remote pair port 59152、Bind host 127.0.0.1、Bind port 51820 を入力します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: Local VPN을 켠 다음 User configuration에서 Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1, Bind port 51820을 입력하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: ative Local VPN e, em User configuration, digite Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 e Bind port 51820."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config: включите Local VPN, затем в User configuration укажите Device IP 10.7.0.1, Remote pair port 59152, Bind host 127.0.0.1 и Bind port 51820."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config：开启 Local VPN，然后在 User configuration 中输入 Device IP 10.7.0.1、Remote pair port 59152、Bind host 127.0.0.1 和 Bind port 51820。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Connection config：開啟 Local VPN，然後在 User configuration 中輸入 Device IP 10.7.0.1、Remote pair port 59152、Bind host 127.0.0.1 和 Bind port 51820。"
+          }
+        }
+      }
+    },
+    "Settings → User customisations: turn on EMI WireGuard proxy server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: Aktiviere EMI WireGuard proxy server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: activa EMI WireGuard proxy server."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations : activez EMI WireGuard proxy server."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: attiva EMI WireGuard proxy server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations：EMI WireGuard proxy server をオンにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: EMI WireGuard proxy server를 켜세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: ative EMI WireGuard proxy server."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations: включите EMI WireGuard proxy server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations：开启 EMI WireGuard proxy server。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → User customisations：開啟 EMI WireGuard proxy server。"
+          }
+        }
+      }
+    },
+    "Share log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir registro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi registro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログを共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그 공유"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar registro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться журналом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享記錄"
+          }
+        }
+      }
+    },
+    "Shared": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geteilt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partagé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condiviso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유됨"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общее"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享"
+          }
+        }
+      }
+    },
+    "SideStore can refresh apps through the same Helix tunnel. In SideStore:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore kann Apps über denselben Helix-Tunnel aktualisieren. In SideStore:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore puede renovar apps por el mismo túnel de Helix. En SideStore:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore peut actualiser les apps via le même tunnel Helix. Dans SideStore :"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore può aggiornare le app tramite lo stesso tunnel Helix. In SideStore:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore も同じ Helix トンネルでアプリを更新できます。SideStore で："
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore도 같은 Helix 터널로 앱을 새로 고칠 수 있습니다. SideStore에서:"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SideStore pode renovar apps pelo mesmo túnel do Helix. No SideStore:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore может обновлять приложения через тот же туннель Helix. В SideStore:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 可以通过同一个 Helix 隧道刷新 App。在 SideStore 中："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 可以透過同一個 Helix 通道重新整理 App。在 SideStore 中："
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dimensione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamanho"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        }
+      }
+    },
+    "Stream to guests (test)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Gäste streamen (Test)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transmitir a invitados (prueba)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diffuser aux invités (test)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasmetti agli ospiti (prova)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに配信（テスト）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게스트에게 스트리밍(테스트)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transmitir para convidados (teste)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трансляция гостям (тест)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "串流给访客（测试）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "串流給訪客（測試）"
+          }
+        }
+      }
+    },
+    "Tailscale connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale verbunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale conectado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale connecté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale connesso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale に接続済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 연결됨"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale conectado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale подключён"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 已连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 已連線"
+          }
+        }
+      }
+    },
+    "Tailscale off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale aus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale desactivado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale désactivé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale disattivato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale オフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 꺼짐"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale desligado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale выключен"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 已关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale 已關閉"
+          }
+        }
+      }
+    },
+    "Tap below, then choose WireGuard. If WireGuard isn't in the row, tap More. WireGuard opens and adds a tunnel called Helix: tap Allow when iOS asks to add a VPN configuration.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe unten und wähle dann WireGuard. Wenn WireGuard nicht in der Reihe ist, tippe auf „Mehr“. WireGuard öffnet sich und fügt einen Tunnel namens Helix hinzu: Tippe auf „Erlauben“, wenn iOS fragt, ob eine VPN-Konfiguration hinzugefügt werden soll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca abajo y elige WireGuard. Si WireGuard no aparece en la fila, toca Más. WireGuard se abre y añade un túnel llamado Helix: toca Permitir cuando iOS pida añadir una configuración VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez ci-dessous, puis choisissez WireGuard. Si WireGuard n'est pas dans la rangée, touchez Plus. WireGuard s'ouvre et ajoute un tunnel nommé Helix : touchez Autoriser quand iOS demande d'ajouter une configuration VPN."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca qui sotto, poi scegli WireGuard. Se WireGuard non è nella fila, tocca Altro. WireGuard si apre e aggiunge un tunnel chiamato Helix: tocca Consenti quando iOS chiede di aggiungere una configurazione VPN."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下をタップして WireGuard を選びます。一覧に WireGuard がない場合は「その他」をタップします。WireGuard が開き、Helix というトンネルを追加します。iOS が VPN 構成の追加を求めたら「許可」をタップしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아래를 탭한 다음 WireGuard를 선택하세요. 목록에 WireGuard가 없으면 더 보기를 탭하세요. WireGuard가 열리고 Helix라는 터널을 추가합니다. iOS가 VPN 구성 추가를 요청하면 허용을 탭하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque abaixo e escolha WireGuard. Se o WireGuard não estiver na fileira, toque em Mais. O WireGuard abre e adiciona um túnel chamado Helix: toque em Permitir quando o iOS pedir para adicionar uma configuração de VPN."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ниже и выберите WireGuard. Если WireGuard нет в ряду, нажмите «Ещё». WireGuard откроется и добавит туннель Helix: нажмите «Разрешить», когда iOS попросит добавить конфигурацию VPN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点下方，然后选择 WireGuard。如果这一行中没有 WireGuard，请轻点“更多”。WireGuard 会打开并添加名为 Helix 的隧道：当 iOS 请求添加 VPN 配置时，轻点“允许”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下下方，然後選擇 WireGuard。如果這一列中沒有 WireGuard，請點一下「更多」。WireGuard 會打開並加入名為 Helix 的通道：當 iOS 要求加入 VPN 設定時，點一下「允許」。"
+          }
+        }
+      }
+    },
+    "This game's JIT doesn't work on this iOS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das JIT dieses Spiels funktioniert unter diesem iOS nicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El JIT de este juego no funciona en este iOS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le JIT de ce jeu ne fonctionne pas sur cette version d'iOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il JIT di questo gioco non funziona su questo iOS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームの JIT はこの iOS では動作しません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 게임의 JIT는 이 iOS에서 작동하지 않습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O JIT deste jogo não funciona neste iOS"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT этой игры не работает на этой версии iOS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此游戏的 JIT 无法在此 iOS 上运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此遊戲的 JIT 無法在此 iOS 上運作"
+          }
+        }
+      }
+    },
+    "To play a game together, hold it in the Library and choose Host Play Together, or start hosting from the Helix bar in the game. A test session from here checks that two devices can reach each other.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um ein Spiel gemeinsam zu spielen, halte es in der Bibliothek gedrückt und wähle „Play Together hosten“, oder starte das Hosting über die Helix-Leiste im Spiel. Eine Testsitzung von hier aus prüft, ob sich zwei Geräte erreichen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para jugar juntos, mantén pulsado el juego en la Biblioteca y elige Organizar Play Together, o empieza a organizar desde la barra de Helix en el juego. Una sesión de prueba desde aquí comprueba que dos dispositivos se conectan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour jouer ensemble, maintenez le jeu dans la Bibliothèque et choisissez Héberger Play Together, ou lancez l'hébergement depuis la barre Helix dans le jeu. Une session de test depuis ici vérifie que deux appareils se joignent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per giocare insieme, tieni premuto il gioco nella Libreria e scegli Ospita Play Together, oppure inizia a ospitare dalla barra di Helix nel gioco. Una sessione di prova da qui verifica che due dispositivi si raggiungano."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一緒に遊ぶには、ライブラリでゲームを長押しして「Play Together をホスト」を選ぶか、ゲーム内の Helix バーからホストを開始します。ここからのテストセッションで 2 台のデバイスがつながるか確認できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "함께 플레이하려면 보관함에서 게임을 길게 누르고 Play Together 호스트를 선택하거나, 게임 내 Helix 바에서 호스트를 시작하세요. 여기서 테스트 세션을 열면 두 기기가 서로 연결되는지 확인합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para jogar juntos, mantenha o jogo pressionado na Biblioteca e escolha Hospedar Play Together, ou comece a hospedar pela barra do Helix no jogo. Uma sessão de teste daqui verifica se dois aparelhos se alcançam."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы играть вместе, удерживайте игру в Библиотеке и выберите «Создать Play Together» или начните из панели Helix в игре. Тестовый сеанс отсюда проверяет, что два устройства видят друг друга."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要一起玩游戏，请在资料库中按住游戏并选择“主持 Play Together”，或在游戏内的 Helix 栏开始主持。从这里发起的测试会话可检查两台设备能否互相连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要一起玩遊戲，請在資料庫中按住遊戲並選擇「主持 Play Together」，或在遊戲內的 Helix 列開始主持。從這裡發起的測試工作階段可檢查兩台裝置能否互相連線。"
+          }
+        }
+      }
+    },
+    "Turn it on and come back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten und zurückkommen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalo y vuelve"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez-le et revenez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivalo e torna qui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにして戻る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜고 돌아오기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative e volte"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите и вернитесь"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后返回"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後返回"
+          }
+        }
+      }
+    },
+    "Turn on Play Together in Settings to host or join.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviere Play Together in den Einstellungen, um zu hosten oder beizutreten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa Play Together en Ajustes para organizar o unirte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez Play Together dans Réglages pour héberger ou rejoindre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva Play Together nelle Impostazioni per ospitare o unirti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホストや参加をするには、設定で Play Together をオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "호스트하거나 참가하려면 설정에서 Play Together를 켜세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o Play Together nos Ajustes para hospedar ou entrar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите Play Together в Настройках, чтобы создавать или присоединяться."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在设置中开启 Play Together 以主持或加入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在設定中開啟 Play Together 以主持或加入。"
+          }
+        }
+      }
+    },
+    "Use WireGuard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar WireGuard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser WireGuard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa WireGuard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard を使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar WireGuard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать WireGuard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 WireGuard"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 WireGuard"
+          }
+        }
+      }
+    },
+    "Uses JIT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt JIT"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa JIT"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise le JIT"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa JIT"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT を使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa JIT"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использует JIT"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 JIT"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 JIT"
+          }
+        }
+      }
+    },
+    "Using SideStore too?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt du auch SideStore?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿También usas SideStore?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous utilisez aussi SideStore ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usi anche SideStore?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore も使っていますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore도 사용하나요?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Também usa o SideStore?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используете и SideStore?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也在用 SideStore？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也在用 SideStore？"
+          }
+        }
+      }
+    },
+    "Wants to join": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Möchte beitreten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiere unirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veut rejoindre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuole unirsi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参加を希望"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "참가 요청"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quer entrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хочет присоединиться"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要加入"
+          }
+        }
+      }
+    },
+    "What Play Together did, in Helix and in games: finding others, joining, pings and how much data went each way. Clear it before a test, then share it to iCloud or paste it in a message.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Play Together in Helix und in Spielen getan hat: andere finden, beitreten, Pings und wie viele Daten in jede Richtung gingen. Leere es vor einem Test und teile es dann in iCloud oder füge es in eine Nachricht ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que hizo Play Together en Helix y en los juegos: encontrar a otros, unirse, pings y cuántos datos fueron en cada sentido. Bórralo antes de una prueba y luego compártelo en iCloud o pégalo en un mensaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que Play Together a fait, dans Helix et dans les jeux : trouver les autres, rejoindre, pings et volume de données dans chaque sens. Effacez-le avant un test, puis partagez-le sur iCloud ou collez-le dans un message."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa ha fatto Play Together, in Helix e nei giochi: trovare altri, unirsi, ping e quanti dati sono passati in ogni direzione. Cancellalo prima di una prova, poi condividilo su iCloud o incollalo in un messaggio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix とゲーム内で Play Together が行ったこと（他のプレイヤーの検索、参加、ping、送受信したデータ量）。テスト前に消去し、その後 iCloud に共有するかメッセージに貼り付けてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helix와 게임에서 Play Together가 한 일: 다른 사람 찾기, 참가, 핑, 주고받은 데이터 양. 테스트 전에 지우고, 이후 iCloud에 공유하거나 메시지에 붙여 넣으세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que o Play Together fez no Helix e nos jogos: encontrar outros, entrar, pings e quantos dados foram em cada direção. Limpe antes de um teste e depois compartilhe no iCloud ou cole em uma mensagem."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что делал Play Together в Helix и играх: поиск других, подключение, пинги и объём данных в каждую сторону. Очистите перед тестом, затем поделитесь в iCloud или вставьте в сообщение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 在 Helix 和游戏中所做的事：查找他人、加入、延迟测试以及双向传输的数据量。测试前先清除，然后共享到 iCloud 或粘贴到消息中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Together 在 Helix 和遊戲中所做的事：尋找他人、加入、延遲測試以及雙向傳輸的資料量。測試前先清除，然後分享到 iCloud 或貼到訊息中。"
+          }
+        }
+      }
+    },
+    "WireGuard isn't installed yet. Get it, then come back here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard ist noch nicht installiert. Lade es und komm dann hierher zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard aún no está instalado. Consíguelo y vuelve aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard n'est pas encore installé. Installez-le, puis revenez ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard non è ancora installato. Scaricalo, poi torna qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard がまだインストールされていません。入手してからここに戻ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard가 아직 설치되지 않았습니다. 받은 후 여기로 돌아오세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O WireGuard ainda não está instalado. Baixe e volte aqui."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WireGuard ещё не установлен. Установите его и вернитесь сюда."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未安装 WireGuard。请先获取，然后回到这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未安裝 WireGuard。請先取得，然後回到這裡。"
+          }
+        }
+      }
+    },
+    "With auto-hide, the bar waits as a sliver at the edge of the screen: tap it to bring the bar out. In a game, hold the Helix logo to move the bar up or down, and hold the frame rate button to move the overlay. Re-enable JIT only shows in games opened with built-in JIT, and Play Together when it's on in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit automatischem Ausblenden wartet die Leiste als schmaler Streifen am Bildschirmrand: Tippe darauf, um sie herauszuholen. Halte im Spiel das Helix-Logo, um die Leiste nach oben oder unten zu verschieben, und die Bildrate-Taste, um die Anzeige zu verschieben. „JIT erneut aktivieren“ erscheint nur in Spielen, die mit integriertem JIT geöffnet wurden, und Play Together nur, wenn es in den Einstellungen aktiviert ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con ocultación automática, la barra espera como una franja en el borde de la pantalla: tócala para mostrarla. En un juego, mantén pulsado el logo de Helix para mover la barra arriba o abajo, y el botón de fotogramas para mover el indicador. Reactivar JIT solo aparece en juegos abiertos con JIT integrado, y Play Together cuando está activado en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec le masquage automatique, la barre attend sous forme de fine bande au bord de l'écran : touchez-la pour la faire apparaître. Dans un jeu, maintenez le logo Helix pour déplacer la barre vers le haut ou le bas, et le bouton de fréquence d'images pour déplacer l'affichage. Réactiver le JIT n'apparaît que dans les jeux ouverts avec le JIT intégré, et Play Together quand il est activé dans Réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con l'occultamento automatico, la barra resta come una sottile striscia sul bordo dello schermo: toccala per farla uscire. In un gioco, tieni premuto il logo Helix per spostare la barra su o giù, e il pulsante della frequenza fotogrammi per spostare l'indicatore. Riattiva JIT appare solo nei giochi aperti con JIT integrato, e Play Together quando è attivo nelle Impostazioni."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動で隠す場合、バーは画面の端に細く待機します。タップするとバーが出てきます。ゲーム中は Helix ロゴを長押しするとバーを上下に移動でき、フレームレートボタンを長押しすると表示を移動できます。「JIT を再有効化」は内蔵 JIT で開いたゲームでのみ、Play Together は設定でオンのときのみ表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 숨기기를 켜면 바가 화면 가장자리에 얇게 대기합니다. 탭하면 바가 나옵니다. 게임에서 Helix 로고를 길게 눌러 바를 위아래로 옮기고, 프레임 속도 버튼을 길게 눌러 표시를 옮길 수 있습니다. JIT 다시 켜기는 내장 JIT로 연 게임에서만, Play Together는 설정에서 켰을 때만 표시됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com a ocultação automática, a barra fica como uma faixa fina na borda da tela: toque nela para trazê-la. Em um jogo, mantenha pressionado o logo do Helix para mover a barra para cima ou para baixo, e o botão de taxa de quadros para mover o indicador. Reativar JIT só aparece em jogos abertos com JIT integrado, e Play Together quando está ativado nos Ajustes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При автоскрытии панель ждёт узкой полоской у края экрана: коснитесь её, чтобы вызвать. В игре удерживайте логотип Helix, чтобы сдвинуть панель вверх или вниз, и кнопку частоты кадров, чтобы сдвинуть индикатор. «Снова включить JIT» показывается только в играх, открытых со встроенным JIT, а Play Together — когда он включён в Настройках."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启自动隐藏后，Helix 栏会以细条形式停在屏幕边缘：轻点即可调出。在游戏中，按住 Helix 标志可上下移动该栏，按住帧率按钮可移动显示。“重新启用 JIT”仅在使用内置 JIT 打开的游戏中显示，Play Together 仅在设置中开启时显示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟自動隱藏後，Helix 列會以細條形式停在螢幕邊緣：點一下即可叫出。在遊戲中，按住 Helix 標誌可上下移動該列，按住影格速率按鈕可移動顯示。「重新啟用 JIT」僅在使用內建 JIT 開啟的遊戲中顯示，Play Together 僅在設定中開啟時顯示。"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oui"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sì"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はい"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sim"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Да"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre nom"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo nome"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの名前"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 이름"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu nome"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваше имя"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的名字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的名字"
+          }
+        }
+      }
+    }
   },
   "version": "1.0"
 }
