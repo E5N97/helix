@@ -1,3 +1,19 @@
+## Helix 3.0.1
+
+A quick fix for Helix 3.0.
+
+### Fixed
+
+- **Screenshots from the Helix bar are no longer black in Photos.** Helix now saves an ordinary copy of the
+  picture, and if iOS hands it a blank screen it captures the game another way.
+
+### Updating
+
+With the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose **Keep App
+Extensions (Use Main Profile)**. Your games, saves and settings stay.
+
+---
+
 ## Helix 3.0
 
 Play Together: play games with friends, nearby or over the internet. Plus a new landscape Library, JIT over

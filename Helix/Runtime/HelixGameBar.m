@@ -422,6 +422,37 @@ static void helixBarTouched(void) {
 }
 @end
 
+/// A plain 8-bit copy of `image` that doesn't depend on the display's memory.
+static UIImage *helixBarFlatten(UIImage *image) {
+    if (!image || image.size.width < 1 || image.size.height < 1) return nil;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+    format.scale = image.scale;
+    format.opaque = YES;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:image.size format:format];
+    return [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) { [image drawAtPoint:CGPointZero]; }];
+}
+
+/// True when the picture is (almost) entirely black: checked on a 24×24 thumbnail.
+static BOOL helixBarLooksBlack(UIImage *image) {
+    CGImageRef cg = image.CGImage;
+    if (!cg) return YES;
+    enum { n = 24 };
+    uint8_t px[n * n * 4];
+    memset(px, 0, sizeof px);
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(px, n, n, 8, n * 4, space, (CGBitmapInfo)kCGImageAlphaNoneSkipLast);
+    CGColorSpaceRelease(space);
+    if (!ctx) return NO;
+    CGContextDrawImage(ctx, CGRectMake(0, 0, n, n), cg);
+    CGContextRelease(ctx);
+    size_t bright = 0;
+    for (size_t i = 0; i < (size_t)(n * n); i++) {
+        if (px[i * 4] > 12 || px[i * 4 + 1] > 12 || px[i * 4 + 2] > 12) bright++;
+    }
+    return bright < 6;   // a few lit pixels out of 576 is still a black screen
+}
+
 static void helixBarScreenshot(void) {
     UIWindow *window = helixBarRoot.window;
     if (!window) return;
@@ -434,12 +465,18 @@ static void helixBarScreenshot(void) {
         static CFTypeRef (*screenImage)(void);   // "Create": returns a retained UIImage
         static dispatch_once_t once;
         dispatch_once(&once, ^{ screenImage = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage"); });
-        UIImage *image = screenImage ? (__bridge_transfer UIImage *)screenImage() : nil;
-        if (!image) {
-            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithBounds:window.bounds];
-            image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        // The screen image is backed by the display's own memory and can be an extended-range format: copy it
+        // into an ordinary 8-bit picture now, or Photos can end up with a black image. If the copy is still black
+        // (iOS gave us a blank screen), draw the game's views instead, as Helix did before 3.0.
+        UIImage *image = screenImage ? helixBarFlatten((__bridge_transfer UIImage *)screenImage()) : nil;
+        if (!image || helixBarLooksBlack(image)) {
+            UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+            format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithBounds:window.bounds format:format];
+            UIImage *drawn = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
                 [window drawViewHierarchyInRect:window.bounds afterScreenUpdates:NO];
             }];
+            if (drawn && (!image || !helixBarLooksBlack(drawn))) image = drawn;
         }
         helixBarRoot.hidden = NO;
         helixBarToast.hidden = NO;
