@@ -5,6 +5,8 @@
 #import "../LiveContainer/FoundationPrivate.h"
 
 BOOL fixFilePicker;
+static BOOL helixHostIdAlways;      // Helix: "Fix file picker" is on (or this is SideStore)
+static BOOL helixFolderPickerOpen;  // Helix: the picker being set up is folder-only
 __attribute__((constructor))
 static void NSFMGuestHooksInit() {
     if(!NSUserDefaults.lcGuestAppId) return;
@@ -18,15 +20,25 @@ static void NSFMGuestHooksInit() {
         swizzle(NSURL.class, @selector(startAccessingSecurityScopedResource), @selector(hook_startAccessingSecurityScopedResource));
         swizzle(UIDocumentPickerViewController.class, @selector(setAllowsMultipleSelection:), @selector(hook_setAllowsMultipleSelection:));
     }
-    if ([NSUserDefaults.guestAppInfo[@"fixFilePickerNew"] boolValue] || NSUserDefaults.isSideStore) {
-        swizzle(DOCConfiguration.class, @selector(setHostIdentifier:), @selector(hook_setHostIdentifier:));
-    }
+    // Helix: the host-identifier fix also turns on by itself for folder pickers, so a folder on an external drive
+    // is granted in place without the user having to find the "Fix file picker" setting.
+    helixHostIdAlways = [NSUserDefaults.guestAppInfo[@"fixFilePickerNew"] boolValue] || NSUserDefaults.isSideStore;
+    swizzle(DOCConfiguration.class, @selector(setHostIdentifier:), @selector(hook_setHostIdentifier:));
 
 }
 
 @implementation UIDocumentPickerViewController(LiveContainerHook)
 
 - (instancetype)hook_initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes asCopy:(BOOL)asCopy {
+    
+    // Helix: a folder-only request is left as it is. iOS only opens the picker in folder mode when the types are
+    // exactly [UTTypeFolder], and a copy of a folder on an external drive lands in the temporary Inbox, which iOS
+    // empties. (UTTypeFolder is a system type, so it never needs replacing.)
+    BOOL folderOnly = [contentTypes count] == 1 && [contentTypes[0] isEqual:UTTypeFolder];
+    helixFolderPickerOpen = folderOnly;
+    if (folderOnly) {
+        return [self hook_initForOpeningContentTypes:contentTypes asCopy:asCopy];
+    }
     
     // prevent crash when selecting only folder
     BOOL shouldMultiselect = NO;
@@ -67,6 +79,10 @@ static void NSFMGuestHooksInit() {
 @implementation UIDocumentBrowserViewController(LiveContainerHook)
 
 - (instancetype)hook_initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes {
+    helixFolderPickerOpen = [contentTypes count] == 1 && [contentTypes[0] isEqual:UTTypeFolder];
+    if (helixFolderPickerOpen) {   // Helix: keep folder mode
+        return [self hook_initForOpeningContentTypes:contentTypes];
+    }
     NSArray<UTType *> * contentTypesNew = @[UTTypeItem, UTTypeFolder];
     return [self hook_initForOpeningContentTypes:contentTypesNew];
 }
@@ -103,6 +119,10 @@ static void NSFMGuestHooksInit() {
 @implementation DOCConfiguration(LiveContainerHook)
 
 - (void)hook_setHostIdentifier:(NSString *)ignored {
+    if (!helixHostIdAlways && !helixFolderPickerOpen) {   // Helix: the hook is always installed, but only acts when asked
+        [self hook_setHostIdentifier:ignored];
+        return;
+    }
     CFErrorRef error = NULL;
     void* taskSelf = SecTaskCreateFromSelf(NULL);
     CFTypeRef value = SecTaskCopyValueForEntitlement(taskSelf, CFSTR("application-identifier"), &error);
