@@ -27,6 +27,22 @@ static void NSFMGuestHooksInit() {
 
 }
 
+// Helix: YES when an app asks for folders only. Covers UTType objects (initForOpeningContentTypes, SwiftUI's
+// fileImporter) and the identifier strings the older initWithDocumentTypes:inMode: passes, for both
+// public.folder and public.directory.
+static BOOL helixIsFolderOnly(NSArray *types) {
+    if ([types count] != 1) return NO;
+    id t = types[0];
+    NSString *ident = [t isKindOfClass:UTType.class] ? [(UTType *)t identifier] : ([t isKindOfClass:NSString.class] ? t : nil);
+    return [ident isEqualToString:UTTypeFolder.identifier] || [ident isEqualToString:UTTypeDirectory.identifier];
+}
+
+// Helix: the same request as UTType objects, which initForOpeningContentTypes needs.
+static NSArray<UTType *> *helixAsTypes(NSArray *types) {
+    id t = types[0];
+    return [t isKindOfClass:UTType.class] ? types : @[[UTType typeWithIdentifier:t] ?: UTTypeFolder];
+}
+
 @implementation UIDocumentPickerViewController(LiveContainerHook)
 
 - (instancetype)hook_initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes asCopy:(BOOL)asCopy {
@@ -34,10 +50,10 @@ static void NSFMGuestHooksInit() {
     // Helix: a folder-only request is left as it is. iOS only opens the picker in folder mode when the types are
     // exactly [UTTypeFolder], and a copy of a folder on an external drive lands in the temporary Inbox, which iOS
     // empties. (UTTypeFolder is a system type, so it never needs replacing.)
-    BOOL folderOnly = [contentTypes count] == 1 && [contentTypes[0] isEqual:UTTypeFolder];
+    BOOL folderOnly = helixIsFolderOnly(contentTypes);
     helixFolderPickerOpen = folderOnly;
     if (folderOnly) {
-        return [self hook_initForOpeningContentTypes:contentTypes asCopy:asCopy];
+        return [self hook_initForOpeningContentTypes:helixAsTypes(contentTypes) asCopy:asCopy];
     }
     
     // prevent crash when selecting only folder
@@ -79,9 +95,9 @@ static void NSFMGuestHooksInit() {
 @implementation UIDocumentBrowserViewController(LiveContainerHook)
 
 - (instancetype)hook_initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes {
-    helixFolderPickerOpen = [contentTypes count] == 1 && [contentTypes[0] isEqual:UTTypeFolder];
+    helixFolderPickerOpen = helixIsFolderOnly(contentTypes);
     if (helixFolderPickerOpen) {   // Helix: keep folder mode
-        return [self hook_initForOpeningContentTypes:contentTypes];
+        return [self hook_initForOpeningContentTypes:helixAsTypes(contentTypes)];
     }
     NSArray<UTType *> * contentTypesNew = @[UTTypeItem, UTTypeFolder];
     return [self hook_initForOpeningContentTypes:contentTypesNew];
