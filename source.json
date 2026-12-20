@@ -147,22 +147,22 @@
       },
       "versions": [
         {
-          "version": "3.0.1",
-          "date": "2026-12-17T13:16:41Z",
-          "localizedDescription": "A quick fix for Helix 3.0.\n\nFixed\n\n• Screenshots from the Helix bar are no longer black in Photos. Helix now saves an ordinary copy of the picture, and if iOS hands it a blank screen it captures the game another way.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.1/Helix.ipa",
-          "size": 16231520,
-          "md5": "803680b1567b2a196099925700284ff4",
-          "sha256": "d000163e01e99503ba0bf9d3ba1599969eaa59dcb58e1a4890bcfc2a845de600",
+          "version": "3.0.2",
+          "date": "2026-12-20T12:20:09Z",
+          "localizedDescription": "External drives for games.\n\nAdded\n\n• Folders on an external SSD or USB drive. Games that let you choose a folder, like BCD's External SSD option, can now use one on a drive plugged into your iPhone or iPad. The folder is used where it is, not copied, and the game remembers it after you close Helix. There's nothing to set up. Tested with BCD: adding the drive, installing a game to it and playing from it. Thanks to the BCD developer for tracking down the cause.\n\nFixed\n\n• Choosing a folder in a game opens the proper folder picker again, and the folder is no longer copied to a temporary place iOS empties.\n\nGood to know\n\n• If a game loses a drive after you unplug it or restart your device, choose the folder again. That's an iOS limit.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.2/Helix.ipa",
+          "size": 16232049,
+          "md5": "bee043de832f8b78913385832ddbac9c",
+          "sha256": "c484f9dbd51fa5c563fd1d683cc049fff20bcbb3591b2a8503935ddd1724c44b",
           "minOSVersion": "27.0",
-          "buildVersion": "1157"
+          "buildVersion": "1162"
         }
       ],
-      "version": "3.0.1",
-      "versionDescription": "A quick fix for Helix 3.0.\n\nFixed\n\n• Screenshots from the Helix bar are no longer black in Photos. Helix now saves an ordinary copy of the picture, and if iOS hands it a blank screen it captures the game another way.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.1/Helix.ipa",
-      "size": 16231520,
-      "versionDate": "2026-12-17T13:16:41Z"
+      "version": "3.0.2",
+      "versionDescription": "External drives for games.\n\nAdded\n\n• Folders on an external SSD or USB drive. Games that let you choose a folder, like BCD's External SSD option, can now use one on a drive plugged into your iPhone or iPad. The folder is used where it is, not copied, and the game remembers it after you close Helix. There's nothing to set up. Tested with BCD: adding the drive, installing a game to it and playing from it. Thanks to the BCD developer for tracking down the cause.\n\nFixed\n\n• Choosing a folder in a game opens the proper folder picker again, and the folder is no longer copied to a temporary place iOS empties.\n\nGood to know\n\n• If a game loses a drive after you unplug it or restart your device, choose the folder again. That's an iOS limit.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.2/Helix.ipa",
+      "size": 16232049,
+      "versionDate": "2026-12-20T12:20:09Z"
     }
   ],
   "news": [
