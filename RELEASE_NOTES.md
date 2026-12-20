@@ -1,3 +1,20 @@
+## Helix 3.0.3
+
+The file picker's Recents and Shared tabs work.
+
+### Fixed
+
+- **Recents and Shared load in the file picker.** They used to spin forever, both in Helix (installing or updating
+  an IPA, imports) and in games. They take a few seconds to fill in, as they do in the Files app. There's nothing to
+  set up, and **Fix file picker** is no longer needed for this.
+
+### Updating
+
+With the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose **Keep App
+Extensions (Use Main Profile)**. Your games, saves and settings stay.
+
+---
+
 ## Helix 3.0.2
 
 External drives for games.
