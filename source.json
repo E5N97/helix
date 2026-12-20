@@ -147,22 +147,22 @@
       },
       "versions": [
         {
-          "version": "3.0.2",
-          "date": "2026-12-20T12:20:09Z",
-          "localizedDescription": "External drives for games.\n\nAdded\n\n• Folders on an external SSD or USB drive. Games that let you choose a folder, like BCD's External SSD option, can now use one on a drive plugged into your iPhone or iPad. The folder is used where it is, not copied, and the game remembers it after you close Helix. There's nothing to set up. Tested with BCD: adding the drive, installing a game to it and playing from it. Thanks to the BCD developer for tracking down the cause.\n\nFixed\n\n• Choosing a folder in a game opens the proper folder picker again, and the folder is no longer copied to a temporary place iOS empties.\n\nGood to know\n\n• If a game loses a drive after you unplug it or restart your device, choose the folder again. That's an iOS limit.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
-          "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.2/Helix.ipa",
-          "size": 16232049,
-          "md5": "bee043de832f8b78913385832ddbac9c",
-          "sha256": "c484f9dbd51fa5c563fd1d683cc049fff20bcbb3591b2a8503935ddd1724c44b",
+          "version": "3.0.3",
+          "date": "2026-12-20T12:41:55Z",
+          "localizedDescription": "The file picker's Recents and Shared tabs work.\n\nFixed\n\n• Recents and Shared load in the file picker. They used to spin forever, both in Helix (installing or updating an IPA, imports) and in games. They take a few seconds to fill in, as they do in the Files app. There's nothing to set up, and Fix file picker is no longer needed for this.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
+          "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.3/Helix.ipa",
+          "size": 16230552,
+          "md5": "21d6a75dc38a466df3849396c8f70370",
+          "sha256": "8e242a27d9e6a1a8296fc1c4b878006bcb85bb0c463766722c387be76af6bfe4",
           "minOSVersion": "27.0",
-          "buildVersion": "1162"
+          "buildVersion": "1166"
         }
       ],
-      "version": "3.0.2",
-      "versionDescription": "External drives for games.\n\nAdded\n\n• Folders on an external SSD or USB drive. Games that let you choose a folder, like BCD's External SSD option, can now use one on a drive plugged into your iPhone or iPad. The folder is used where it is, not copied, and the game remembers it after you close Helix. There's nothing to set up. Tested with BCD: adding the drive, installing a game to it and playing from it. Thanks to the BCD developer for tracking down the cause.\n\nFixed\n\n• Choosing a folder in a game opens the proper folder picker again, and the folder is no longer copied to a temporary place iOS empties.\n\nGood to know\n\n• If a game loses a drive after you unplug it or restart your device, choose the folder again. That's an iOS limit.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
-      "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.2/Helix.ipa",
-      "size": 16232049,
-      "versionDate": "2026-12-20T12:20:09Z"
+      "version": "3.0.3",
+      "versionDescription": "The file picker's Recents and Shared tabs work.\n\nFixed\n\n• Recents and Shared load in the file picker. They used to spin forever, both in Helix (installing or updating an IPA, imports) and in games. They take a few seconds to fill in, as they do in the Files app. There's nothing to set up, and Fix file picker is no longer needed for this.\n\nUpdating\n\nWith the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose Keep App Extensions (Use Main Profile). Your games, saves and settings stay.",
+      "downloadURL": "https://github.com/E5N97/helix/releases/download/v3.0.3/Helix.ipa",
+      "size": 16230552,
+      "versionDate": "2026-12-20T12:41:55Z"
     }
   ],
   "news": [
