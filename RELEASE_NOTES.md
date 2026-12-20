@@ -1,3 +1,31 @@
+## Helix 3.0.2
+
+External drives for games.
+
+### Added
+
+- **Folders on an external SSD or USB drive.** Games that let you choose a folder, like BCD's External SSD option,
+  can now use one on a drive plugged into your iPhone or iPad. The folder is used where it is, not copied, and the
+  game remembers it after you close Helix. There's nothing to set up. Tested with BCD: adding the drive, installing
+  a game to it and playing from it. Thanks to the BCD developer for tracking down the cause.
+
+### Fixed
+
+- **Choosing a folder in a game opens the proper folder picker again**, and the folder is no longer copied to a
+  temporary place iOS empties.
+
+### Good to know
+
+- If a game loses a drive after you unplug it or restart your device, choose the folder again. That's an iOS
+  limit.
+
+### Updating
+
+With the Helix source added, update in SideStore. Otherwise install the new IPA over the old one and choose **Keep App
+Extensions (Use Main Profile)**. Your games, saves and settings stay.
+
+---
+
 ## Helix 3.0.1
 
 A quick fix for Helix 3.0.
