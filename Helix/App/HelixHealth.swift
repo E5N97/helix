@@ -675,6 +675,8 @@ final class HelixHealth: ObservableObject {
         }
         lines.append("")
         lines.append(String(localized: "Certificate: \(certificateNote.isEmpty ? "not checked" : certificateNote)"))
+        // Test build: whether the file picker's app ID matched the signed one (the Recents tab needs them to match).
+        lines.append("File picker identity: \(UserDefaults.standard.string(forKey: "helix.pickerIdentity") ?? "not checked")")
         lines.append("")
         lines.append(String(localized: "Entitlements"))
         let keys = ["com.apple.security.application-groups", "get-task-allow"] + HelixDevice.memoryEntitlements.map(\.0)

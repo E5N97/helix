@@ -5,7 +5,7 @@
 #import "../LiveContainer/FoundationPrivate.h"
 
 BOOL fixFilePicker;
-static BOOL helixHostIdAlways;      // Helix: "Fix file picker" is on (or this is SideStore)
+static BOOL helixHostIdAlways;      // Helix: correct the host id for every picker, not only folder pickers
 static BOOL helixFolderPickerOpen;  // Helix: the picker being set up is folder-only
 __attribute__((constructor))
 static void NSFMGuestHooksInit() {
@@ -20,9 +20,10 @@ static void NSFMGuestHooksInit() {
         swizzle(NSURL.class, @selector(startAccessingSecurityScopedResource), @selector(hook_startAccessingSecurityScopedResource));
         swizzle(UIDocumentPickerViewController.class, @selector(setAllowsMultipleSelection:), @selector(hook_setAllowsMultipleSelection:));
     }
-    // Helix: the host-identifier fix also turns on by itself for folder pickers, so a folder on an external drive
-    // is granted in place without the user having to find the "Fix file picker" setting.
-    helixHostIdAlways = [NSUserDefaults.guestAppInfo[@"fixFilePickerNew"] boolValue] || NSUserDefaults.isSideStore;
+    // Helix: the host-identifier fix is on for every picker. A game always runs under Helix's signature with its own
+    // bundle ID, so without it iOS can't match the two: folders on external drives are refused and the Recents tab
+    // never loads. ("Fix file picker" used to be needed for this.)
+    helixHostIdAlways = YES;
     swizzle(DOCConfiguration.class, @selector(setHostIdentifier:), @selector(hook_setHostIdentifier:));
 
 }
