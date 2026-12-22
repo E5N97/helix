@@ -11,6 +11,7 @@ import UIKit
 import WidgetKit
 import SwiftUI
 import HelixCore
+import CryptoKit
 
 struct HelixWidgetSnapshot: Codable {
     struct Game: Codable {
@@ -71,12 +72,16 @@ enum HelixWidgetData {
         var games: [HelixWidgetSnapshot.Game] = []
         var keepIcons = Set<String>()
         for (app, key, played) in ranked {
-            let iconName = key.replacingOccurrences(of: "/", with: "_") + ".png"
-            let iconURL = folder.appendingPathComponent(iconName)
-            if !FileManager.default.fileExists(atPath: iconURL.path), let png = small(app.icon)?.pngData() {
-                try? png.write(to: iconURL, options: .atomic)
+            // The file name carries a short fingerprint of the picture, so a new icon (after an update or a change of
+            // icon) gets a new file, changes the snapshot and makes the widget redraw with it.
+            var iconName: String?
+            if let png = iconPNG(for: app) {
+                let name = key.replacingOccurrences(of: "/", with: "_") + "-" + fingerprint(png) + ".png"
+                let iconURL = folder.appendingPathComponent(name)
+                if !FileManager.default.fileExists(atPath: iconURL.path) { try? png.write(to: iconURL, options: .atomic) }
+                keepIcons.insert(name)
+                iconName = name
             }
-            keepIcons.insert(iconName)
             games.append(.init(id: key, name: app.name, lastPlayed: played,
                                totalSeconds: total[key] ?? 0, weekSeconds: week[key] ?? 0, icon: iconName))
         }
@@ -106,6 +111,20 @@ enum HelixWidgetData {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
         return [r, g, b].map(Double.init)
+    }
+
+    /// The widget-size PNG of a game's icon, made again only when its picture changes.
+    private static var iconCache: [String: (source: UIImage, png: Data)] = [:]
+    private static func iconPNG(for app: HelixGame) -> Data? {
+        let source = app.icon
+        if let hit = iconCache[app.key], hit.source === source { return hit.png }
+        guard let png = small(source)?.pngData() else { return nil }
+        iconCache[app.key] = (source, png)
+        return png
+    }
+
+    private static func fingerprint(_ data: Data) -> String {
+        Insecure.MD5.hash(data: data).prefix(4).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Icons at widget size (the full 540 px ones are far bigger than a widget needs).

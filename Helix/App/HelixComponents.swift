@@ -93,9 +93,10 @@ enum HelixIcons {
     static func icon(for info: LCAppInfo) -> UIImage {
         if let cover = HelixCovers.image(for: HelixCovers.key(info)) { return cover }
         guard let bundle = info.bundlePath() else { return info.iconIsDarkIcon(false) ?? UIImage() }
-        if let cached = memory[bundle] { return cached }
         let folder = URL(fileURLWithPath: bundle)
         let file = folder.appendingPathComponent(fileName)
+        // An update replaces the app's folder, taking the saved icon with it: then make it again from the new app.
+        if let cached = memory[bundle], FileManager.default.fileExists(atPath: file.path) { return cached }
         if let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
             memory[bundle] = image
             return image
