@@ -39,7 +39,7 @@ enum HelixFix {
 
     var title: String {
         switch self {
-        case .importCertificate: String(localized: "Import from SideStore")
+        case .importCertificate: HelixHubLink.isAvailable ? String(localized: "Open HelixHub") : String(localized: "Import from SideStore")
         case .setUpJIT: String(localized: "Set up JIT")
         case .getStikDebug: String(localized: "Get StikDebug")
         case .openSideStore: String(localized: "Open SideStore")
@@ -50,10 +50,13 @@ enum HelixFix {
     @MainActor func perform() {
         switch self {
         case .importCertificate:
-            if UserDefaults.sideStoreExist() {
-                // SideStore built into Helix: Settings reads it from the keychain, with a confirmation.
+            if HelixHubLink.isAvailable {
+                // HelixHub built in: Helix takes its certificate by itself; HelixHub makes it when it signs in.
                 DataManager.shared.model.panel = nil
-                DataManager.shared.model.selectedTab = .settings
+                Task { @MainActor in
+                    await HelixHubLink.adoptCertificate()
+                    if LCUtils.certificateData() == nil { HelixHubLink.open(delegate: nil) }
+                }
             } else {
                 // Ask SideStore directly; the certificate comes back through helix://certificate.
                 Task { _ = await HelixCertificateImport.requestFromStore() }
@@ -484,8 +487,10 @@ final class HelixHealth: ObservableObject {
         let certificate = certificateFacts()
         certificateNote = certificate.note
         if !hasData || !hasPassword {
-            list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,
-                                   detail: String(localized: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back."),
+            list.append(HelixCheck(id: "cert", title: HelixHubLink.isAvailable ? String(localized: "Certificate") : String(localized: "SideStore certificate"), status: .fail,
+                                   detail: HelixHubLink.isAvailable
+                                       ? String(localized: "Not here yet. Games need it to run. Open HelixHub, sign in and refresh Helix once: Helix takes the certificate by itself.")
+                                       : String(localized: "Not imported yet. Games need it to run. Tap Import from SideStore: SideStore opens for a moment and sends you back."),
                                    fix: .importCertificate))
         } else if !certificate.signerLoaded {
             list.append(HelixCheck(id: "cert", title: String(localized: "SideStore certificate"), status: .fail,

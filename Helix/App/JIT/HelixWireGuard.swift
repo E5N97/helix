@@ -11,6 +11,7 @@
 //
 
 import Foundation
+import Darwin
 import SwiftUI
 import UIKit
 #if !targetEnvironment(simulator)
@@ -53,10 +54,32 @@ PersistentKeepalive = 25
     private static var startedAt: Date?
     private static var lastResult: Int32 = 0
 
-    /// Starts em_proxy when WireGuard is the loopback. Cheap to call before every connection.
+    /// The address Helix.conf gives the tunnel: an interface with it means WireGuard's Helix tunnel is switched on.
+    static let tunnelAddress = "10.7.0.10"
+
+    /// WireGuard's Helix tunnel is on right now (whatever the setting says).
+    static var tunnelIsUp: Bool {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0, let first = list else { return false }
+        defer { freeifaddrs(list) }
+        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let entry = pointer.pointee
+            guard let addr = entry.ifa_addr, addr.pointee.sa_family == sa_family_t(AF_INET) else { continue }
+            let name = String(cString: entry.ifa_name)
+            guard name.hasPrefix("utun") || name.hasPrefix("ipsec") else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(addr, socklen_t(addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            if String(cString: host) == tunnelAddress { return true }
+        }
+        return false
+    }
+
+    /// Starts em_proxy when WireGuard is the loopback, or when WireGuard's Helix tunnel is on even though WireGuard
+    /// was never picked (it's found automatically now; LocalDevVPN needs nothing). Cheap to call before every
+    /// connection.
     static func ensureProxy() {
 #if !targetEnvironment(simulator)
-        guard isEnabled else { return }
+        guard isEnabled || (enabledOverride == nil && tunnelIsUp) else { return }
         // Helix itself (not the JIT helper): if a loopback already answers (the helper's, or SideStore's), leave
         // it be. A second one would take WireGuard's traffic over and make it shake hands again.
         if enabledOverride == nil, !isRunning, HelixVPN.connectOnce(timeout: 0.4) { return }
@@ -76,6 +99,11 @@ PersistentKeepalive = 25
         }
         lastResult = result
         if result == 0 { running = true; startedAt = Date() }
+        // Found by itself: remember WireGuard is the loopback, so the JIT helper and Helix's messages use it.
+        if enabledOverride == nil, !UserDefaults.standard.bool(forKey: key), result == 0 || result == -4 {
+            UserDefaults.standard.set(true, forKey: key)
+            HelixDebugger.log("WireGuard: the Helix tunnel is on, so Helix uses WireGuard for JIT.")
+        }
 #endif
     }
 

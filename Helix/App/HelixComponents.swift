@@ -154,8 +154,9 @@ struct HelixRoundLabel: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 38, height: 38)
-            .background(.black.opacity(0.45), in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.14)))
+            .helixGlass(Circle()) {
+                Circle().fill(.black.opacity(0.45)).overlay(Circle().strokeBorder(.white.opacity(0.14)))
+            }
     }
 }
 
@@ -171,12 +172,87 @@ struct HelixRoundButton: View {
 struct HelixSectionBar: View {
     @Binding var tab: LCTabIdentifier
     @Namespace private var ns
+    /// A finger is on the bar: the pill grows into a lens over the option under it.
+    @State private var pressing = false
+    /// The section under the finger while it slides along the bar.
+    @State private var hovered: LCTabIdentifier?
+    @State private var frames: [LCTabIdentifier: CGRect] = [:]
 
     private static let items: [(LCTabIdentifier, String)] = [
         (.library, String(localized: "Library")), (.settings, String(localized: "Settings"))
     ]
 
     var body: some View {
+        if HelixGlass.isOn { glassBar } else { flatBar }
+    }
+
+    /// Liquid Glass: the sections in a small glass capsule with a tinted pill on the open one. Slide a finger along
+    /// it to switch; holding magnifies the option under the finger, like Apple's tab bars.
+    private var glassBar: some View {
+        HStack {
+            HStack(spacing: 1) {
+                ForEach(Self.items, id: \.0) { item in
+                    let lit = (hovered ?? tab) == item.0
+                    // Never "Settin…": each label keeps its full width, sized for bold so it doesn't jump when picked.
+                    ZStack {
+                        Text(item.1).font(.system(size: 12, weight: .bold)).hidden()
+                        Text(item.1)
+                            .font(.system(size: 12, weight: lit ? .bold : .medium))
+                            .foregroundStyle(lit ? .white : .white.opacity(0.65))
+                    }
+                        .lineLimit(1)
+                        .fixedSize()
+                        .scaleEffect(pressing && lit ? 1.14 : 1)
+                        .padding(.horizontal, 11).frame(minHeight: 25)
+                        .background {
+                            if lit {
+                                Capsule()
+                                    .fill(LinearGradient(colors: [Helix.cream.opacity(pressing ? 0.28 : 0.42), HelixGlass.amethyst.opacity(pressing ? 0.2 : 0.3)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .overlay(Capsule().strokeBorder(.white.opacity(pressing ? 0.45 : 0.25), lineWidth: pressing ? 1.2 : 1))
+                                    .shadow(color: Helix.cream.opacity(0.3), radius: pressing ? 10 : 6)
+                                    .matchedGeometryEffect(id: "pill", in: ns)
+                                    .scaleEffect(x: pressing ? 1.1 : 1, y: pressing ? 1.34 : 1)
+                            }
+                        }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("helixSections")) } action: { frames[item.0] = $0 }
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(item.1))
+                        .accessibilityAddTraits(tab == item.0 ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { select(item.0) }
+                }
+            }
+            .padding(2.5)
+            .coordinateSpace(.named("helixSections"))
+            .contentShape(Capsule())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .named("helixSections"))
+                    .onChanged { value in
+                        if !pressing { withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) { pressing = true } }
+                        let under = frames.min { abs($0.value.midX - value.location.x) < abs($1.value.midX - value.location.x) }?.key
+                        if let under, under != hovered {
+                            if hovered != nil { UISelectionFeedbackGenerator().selectionChanged() }
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { hovered = under }
+                        }
+                    }
+                    .onEnded { _ in
+                        let target = hovered
+                        withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) { pressing = false; hovered = nil }
+                        if let target { select(target) }
+                    }
+            )
+            .glassEffect(.regular.interactive(), in: Capsule())
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func select(_ section: LCTabIdentifier) {
+        guard tab != section else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) { tab = section }
+    }
+
+    private var flatBar: some View {
         HStack(spacing: 22) {
             ForEach(Self.items, id: \.0) { item in
                 Button {
@@ -1871,6 +1947,8 @@ struct HelixPanelCard<Content: View>: View {
     @State private var shown = false
     @State private var drag: CGFloat = 0
     private static var panelColor: Color { Color(red: 0.085, green: 0.08, blue: 0.075) }
+    /// Behind the page itself: clear over Liquid Glass so the glass shows through, the panel colour otherwise.
+    private static var contentColor: Color { HelixGlass.isOn ? .clear : panelColor }
 
     var body: some View {
         GeometryReader { g in
@@ -1886,7 +1964,7 @@ struct HelixPanelCard<Content: View>: View {
                             }
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12).frame(height: 32)
-                            .background(.white.opacity(0.1), in: Capsule())
+                            .helixGlass(Capsule()) { Capsule().fill(.white.opacity(0.1)) }
                         }
                         .buttonStyle(HelixPressStyle())
                         Spacer()
@@ -1901,14 +1979,14 @@ struct HelixPanelCard<Content: View>: View {
                                 .toolbar(removing: .title)
                                 .toolbarBackground(.hidden, for: .navigationBar)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Self.panelColor)
-                                .containerBackground(Self.panelColor, for: .navigation)
+                                .background(Self.contentColor)
+                                .containerBackground(Self.contentColor, for: .navigation)
                         } else {
                             content
                                 .toolbar(.hidden, for: .navigationBar)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Self.panelColor)
-                                .containerBackground(Self.panelColor, for: .navigation)
+                                .background(Self.contentColor)
+                                .containerBackground(Self.contentColor, for: .navigation)
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -1917,7 +1995,15 @@ struct HelixPanelCard<Content: View>: View {
                 .padding(.trailing, HelixSafe.trailing)
                 .frame(width: width)
                 .frame(maxHeight: .infinity)
-                .background(Self.panelColor)
+                .background {
+                    if HelixGlass.isOn {
+                        // Stained glass: the panel's own dark colour as a strong tint, so lists stay easy to read.
+                        Color.clear.glassEffect(.regular.tint(Self.panelColor.opacity(0.82)),
+                                                in: UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous))
+                    } else {
+                        Self.panelColor
+                    }
+                }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous))
                 .overlay { UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.1)) }
                 .shadow(color: .black.opacity(0.6), radius: 30, x: -8)

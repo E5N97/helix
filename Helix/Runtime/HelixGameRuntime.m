@@ -996,6 +996,8 @@ void HelixReenableJITFromBar(void) { helixManualReattach(@"Helix bar JIT button"
 
 NSString *HelixGameWillStart(NSString *selectedApp, NSString *selectedContainer, BOOL (*jitEnabled)(void)) {
     helixJITCheck = jitEnabled;
+    // HelixHub (the built-in SideStore) isn't a game: no Helix bar, performance pill, Play Together or JIT helper.
+    if (NSUserDefaults.isSideStore) return nil;
     // Which game is running, so a JIT request from it can relaunch the same game.
     [lcUserDefaults setObject:selectedApp forKey:@"helix.running.app"];
     if (selectedContainer) [lcUserDefaults setObject:selectedContainer forKey:@"helix.running.container"];

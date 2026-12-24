@@ -830,7 +830,11 @@ int LiveContainerMain(int argc, char *argv[]) {
         sideStoreExist = [NSFileManager.defaultManager fileExistsAtPath:[lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreApp.framework"]];
     }
 
-    if([lcUserDefaults boolForKey:@"LCOpenSideStore"] || [selectedApp isEqualToString:@"builtinSideStore"]) {
+    // Helix: closed while HelixHub was open, so it opens again on HelixHub. A game or anything else asked for wins
+    // (and means Helix itself opens next time).
+    BOOL helixResumeHub = !isLiveProcess && !selectedApp && [lcUserDefaults boolForKey:@"helix.hub.resume"];
+    if (selectedApp && ![selectedApp isEqualToString:@"builtinSideStore"]) [lcUserDefaults removeObjectForKey:@"helix.hub.resume"];
+    if([lcUserDefaults boolForKey:@"LCOpenSideStore"] || helixResumeHub || [selectedApp isEqualToString:@"builtinSideStore"]) {
         if(sideStoreExist) {
             isSideStore = true;
         } else {

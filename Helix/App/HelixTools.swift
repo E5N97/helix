@@ -256,11 +256,20 @@ struct HelixWelcomeView: View {
 
                 if !installProblems.isEmpty { installCard }
 
-                step(1, String(localized: "Import your SideStore certificate"), done: certOK,
-                     text: certFailed ? (check("cert")?.detail ?? String(localized: "The certificate needs importing again."))
-                                      : note ?? String(localized: "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here."),
-                     button: certOK ? nil : (requesting ? String(localized: "Waiting for SideStore…") : (certFailed ? String(localized: "Import again") : String(localized: "Import from SideStore")))) {
-                    Task { await importCertificate() }
+                if HelixHubLink.isAvailable {
+                    // HelixHub built in: its certificate comes over by itself once HelixHub has signed Helix.
+                    step(1, String(localized: "Sign in to HelixHub"), done: certOK,
+                         text: String(localized: "Games need the certificate HelixHub signs with. Open HelixHub, sign in and refresh Helix once: Helix picks the certificate up by itself."),
+                         button: certOK ? nil : String(localized: "Open HelixHub")) {
+                        HelixHubLink.open(delegate: nil)
+                    }
+                } else {
+                    step(1, String(localized: "Import your SideStore certificate"), done: certOK,
+                         text: certFailed ? (check("cert")?.detail ?? String(localized: "The certificate needs importing again."))
+                                          : note ?? String(localized: "Games need it to run. Helix asks SideStore for it: SideStore opens for a moment and sends you back here."),
+                         button: certOK ? nil : (requesting ? String(localized: "Waiting for SideStore…") : (certFailed ? String(localized: "Import again") : String(localized: "Import from SideStore")))) {
+                        Task { await importCertificate() }
+                    }
                 }
                 step(2, String(localized: "Set up JIT (optional)"), done: HelixDebugger.isReady,
                      text: String(localized: "Only for apps that need JIT, such as emulators. You need WireGuard (or LocalDevVPN) from the App Store. Skip this for now if you're not sure."),

@@ -432,9 +432,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
             Text("It didn't open the last two times. Safe mode starts it once with its own tweaks and JIT switched off; your settings come back afterwards.")
         }
         .modifier(HelixVPNAlert(app: $vpnOffer) { launchApp($0, skipSafeCheck: true, skipVPNCheck: true) })
-        .task { HelixStartup.libraryAppeared(); await installFromInbox() }
+        .task { HelixStartup.libraryAppeared(); await HelixHubLink.adoptCertificate(); await installFromInbox() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await installFromInbox() } }
+            if phase == .active { Task { await HelixHubLink.adoptCertificate(); await installFromInbox() } }
         }
         .alert("New collection", isPresented: Binding(get: { collectionForApp != nil }, set: { if !$0 { collectionForApp = nil } })) {
             TextField("Name", text: $collectionText)
@@ -653,6 +653,9 @@ struct HelixHomeView : View, LCAppModelDelegate {
 
     @ViewBuilder
     private var helixBarActions: some View {
+        if HelixHubLink.isAvailable {
+            HelixHubBubble { HelixHubLink.open(delegate: self) }
+        }
         if installprogressVisible {
             ProgressView().tint(.white).frame(width: 38, height: 38)
         } else {
@@ -1098,6 +1101,7 @@ struct HelixHomeView : View, LCAppModelDelegate {
         guard queueTotal == 0, !installprogressVisible else { return }
         let files = HelixInbox.pending()
         if !files.isEmpty { await startInstallQueue(files) }
+        if let link = HelixHubLink.takePendingInstall() { await installFromUrl(urlStr: link) }
     }
 
     func startInstallQueue(_ urls: [URL]) async {
