@@ -61,7 +61,7 @@ def hero():
              '<text x="340" y="190" class="s" font-size="21" font-weight="550" fill="#ffe9e1">A console-style home for your iOS games.</text>'
              '<text x="340" y="217" class="s" font-size="14.5" fill="#e3a9b4">For iPhone and iPad, built on LiveContainer. No accounts, no tracking.</text>')
     x = 340
-    for t, w in (("iOS & iPadOS 27", 128), ("Built-in JIT", 104), ("Play Together", 114), ("Open source", 102)):
+    for t, w in (("iOS &amp; iPadOS 27", 128), ("Built-in JIT", 104), ("Play Together", 114), ("Open source", 102)):
         b.append(f'<rect x="{x}" y="242" width="{w}" height="30" rx="15" fill="#fff" fill-opacity=".08" stroke="#ff9a8a" stroke-opacity=".4"/>'
                  f'<text x="{x + w / 2}" y="262" text-anchor="middle" class="s" font-size="13" font-weight="600" fill="#ffe9e1">{t}</text>')
         x += w + 9
