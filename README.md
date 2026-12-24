@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" width="128" alt="Helix icon">
+<img src="docs/assets/hero.svg" width="900" alt="Helix: a console-style home for your iOS games. iOS and iPadOS 27, built-in JIT, Play Together, open source.">
 
 # Helix
 
@@ -15,7 +15,7 @@ Games as cartridges · Play Together with friends · floating game windows · bu
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/vtvraWMEdE)
 
 **[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
-**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What's new](#new-in-30) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
+**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What it does](#what-it-does) · [What's new](#new-in-30) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
 
@@ -70,6 +70,16 @@ for iOS and iPadOS 27 and later.
 > The IPA contains **no apps and no games**: you install your own. Every release is built from this repository by
 > GitHub Actions, with a check that nothing personal is inside. Only install Helix from this page's
 > [Releases](https://github.com/E5N97/helix/releases/latest).
+
+## What it does
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/cards-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/cards-light.svg">
+  <img src="docs/assets/cards-dark.svg" width="900" alt="What Helix does: games as cartridges that drop into a slot, Play Together streaming the host's game to friends, built-in JIT with a JIT on bubble, a controller or keyboard that moves focus everywhere, Helix windows that shrink to a dock, and save copies you can roll back to">
+</picture>
+
+More in [Everything Helix does](#everything-helix-does).
 
 ## Screenshots
 
