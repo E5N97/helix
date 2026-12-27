@@ -12,6 +12,12 @@ You need:
   it up first with [SideStore's own guide](https://docs.sidestore.io). Helix can't be installed without it (or AltStore).
 - **Your own games or apps** as `.ipa` files. Helix doesn't come with any.
 
+> [!NOTE]
+> **Coming next: HelixHub.** The next Helix update builds SideStore into Helix as **HelixHub**, opened from a bubble
+> in Helix's top bar, with sign-in fixes, a **Check everything** helper, app offloading and a countdown widget. It's in
+> testing now. Until it arrives, follow the steps below with SideStore as usual. See
+> [Coming next: HelixHub](../README.md#coming-next-helixhub).
+
 ## 1. Add the Helix source to SideStore
 
 This is the easiest way to install Helix, and SideStore then tells you about every update.
@@ -91,6 +97,14 @@ without needing the game themselves. Both of you need the same Helix version.
 
 With the source added, updates appear in SideStore: update Helix there. Otherwise install the new IPA over the old one
 and choose **Keep App Extensions (Use Main Profile)** again. Your games, saves and certificate stay either way.
+
+### After the next update: HelixHub
+
+Once HelixHub arrives, refreshing and installing move inside Helix: tap the HelixHub bubble in Helix's top bar.
+Every install then asks whether to **play inside Helix** (no app slot used) or **install as its own app** (uses one of
+your free account's 3 app slots; Helix always holds one). If something doesn't work, HelixHub's **Check everything**
+looks at your internet, Apple's sign-in, the sign-in server, the pairing file, the VPN and the iPhone connection, and
+fixes what it can.
 
 ## Stuck?
 

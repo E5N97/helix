@@ -15,7 +15,7 @@ Games as cartridges · Play Together with friends · floating game windows · bu
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/vtvraWMEdE)
 
 **[⬇︎ Download Helix.ipa](https://github.com/E5N97/helix/releases/latest)** ·
-**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What it does](#what-it-does) · [What's new](#new-in-30) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
+**[First time? Start here](docs/GETTING_STARTED.md)** · **[Join the Discord](https://discord.gg/vtvraWMEdE)** · [What it does](#what-it-does) · [What's new](#new-in-30) · [Coming next: HelixHub](#coming-next-helixhub) · [Install](#install) · [Controls](#controls) · [Architecture](#architecture)
 
 <br>
 
@@ -33,6 +33,9 @@ Helix is designed to make the existing sideloading ecosystem more approachable a
 > **Helix is still in development.** It's made by one developer, with updates roughly every two weeks.
 > This is a beta, so expect some bugs, and please [report anything that goes wrong](https://github.com/E5N97/helix/issues).
 > For help, update news and requests, [join the Helix Discord](https://discord.gg/vtvraWMEdE).
+>
+> **Coming next: [HelixHub](#coming-next-helixhub).** SideStore, built into Helix and restyled to match it. It's in
+> testing now and arrives in the next Helix update.
 >
 > **On iOS 26?** Try the [experimental iOS 26 build](https://github.com/E5N97/helix/releases/tag/ios26-experimental) and tell us how it goes ([testers wanted](https://github.com/E5N97/helix/discussions/17)).
 
@@ -131,6 +134,72 @@ More in [Everything Helix does](#everything-helix-does).
   <img src="docs/screenshots/card.png" width="30%" alt="A game's card: storage, launch profile, options">
   <img src="docs/screenshots/settings.png" width="30%" alt="Settings, in iOS style">
 </p>
+
+## Coming next: HelixHub
+
+> [!NOTE]
+> **HelixHub is in testing** and comes in the next Helix update. Until then, keep using SideStore as described in
+> [Install](#install).
+
+HelixHub is SideStore, stripped down to what Helix players need, restyled to look like Helix and **built into Helix**.
+Tap the HelixHub bubble in Helix's top bar to open it; tap back to return to your games. It replaces the separate
+SideStore app, and Helix reopens on HelixHub if that's where you left it.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>🔑 Sign-in that fixes itself</h4>
+      Apple's 503 errors, the anisette server choice and sync, and -29004 errors are retried and sorted out for you,
+      instead of ending up as an error message.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🩺 Check everything</h4>
+      One button checks the internet, Apple's sign-in, the sign-in server, the pairing file, the VPN and the iPhone
+      connection, and fixes what it can.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🔐 VPN without the faff</h4>
+      WireGuard's Helix tunnel with em_proxy started automatically, or LocalDevVPN. HelixHub picks up the pairing
+      file and certificate Helix's built-in JIT already has.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>📦 Every install asks</h4>
+      <b>Play inside Helix</b> (no app slot used) or <b>install as its own app</b> (uses one of a free account's 3
+      app slots; Helix always holds one).
+    </td>
+    <td valign="top">
+      <h4>💤 Offload and App IDs</h4>
+      Offload an app to free its slot, with its data backed up, and turn it back on later. The App ID list shows which
+      app or extension uses each ID and when it frees up.
+    </td>
+    <td valign="top">
+      <h4>🎨 Settings and Appearance</h4>
+      Refresh when HelixHub opens, expiry reminders, recommended sources, and Appearance: theme, accent colour, moving
+      light, and a Liquid Glass switch shared with Helix.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🎮 Controller and keyboard</h4>
+      Every screen works with a controller or keyboard on iPhone and iPad, with on-screen hints in your controller's
+      own button symbols.
+    </td>
+    <td valign="top">
+      <h4>⚡ Shortcuts</h4>
+      <b>Refresh All Apps</b> in the Shortcuts app, ready for automations: refresh everything on a schedule or when
+      you plug in.
+    </td>
+    <td valign="top">
+      <h4>⏳ Widget and Control</h4>
+      A Lock Screen and Home Screen widget counting down each app's days, with a refresh button, plus a refresh
+      control for Control Center and the Lock Screen.
+    </td>
+  </tr>
+</table>
+
+How it fits into Helix is in [Architecture](#helixhub-inside-helix).
 
 ## New in 3.0
 
@@ -322,7 +391,8 @@ hints), and the performance overlay now works in Helix windows.
 ## What you need
 
 - An iPhone or iPad on **iOS or iPadOS 27 or later**. On iOS 26, there's an [experimental build](https://github.com/E5N97/helix/releases/tag/ios26-experimental) to test.
-- **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID.
+- **[SideStore](https://github.com/SideStore/SideStore)** (or AltStore) to install Helix with your own Apple ID. From
+  the next update, [HelixHub](#coming-next-helixhub) inside Helix takes over refreshing and installing.
 - For games that need JIT (emulators, mostly): **WireGuard** (free on the App Store) or **LocalDevVPN**, and Developer
   Mode on.
 - For Play Together over the internet: the free **Tailscale** app on both devices. On the same Wi-Fi you need nothing
@@ -397,6 +467,28 @@ the public `HelixPlayTogether.h` for more control: see the [Play Together guide]
 **Built-in JIT** pairs once with the device, then attaches an invisible helper debugger when a game launches. It
 reaches the device's own debug services through a loopback tunnel: **WireGuard** (new in 3.0, set up from Helix) or
 LocalDevVPN. Nothing leaves the device.
+
+### HelixHub inside Helix
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/helixhub-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/helixhub-light.svg">
+  <img src="docs/assets/helixhub-dark.svg" width="900" alt="HelixHub inside Helix: a bubble in Helix's top bar opens HelixHub, a stripped-down SideStore bundled as a framework. They share an app group and keychain. A LiveProcess runs HelixHub for the Shortcuts refresh, the widget reads Helix/Widget/hub.json, and pairing goes over WireGuard with built-in em_proxy, or LocalDevVPN">
+</picture>
+
+**HelixHub** (in testing, coming in the next update) is a stripped-down fork of SideStore, bundled inside Helix as
+`Frameworks/SideStoreApp.framework` and run as a guest, the way Helix runs games. Helix opens it from a bubble in its
+top bar, and HelixHub hands back to Helix the same way. SideStore's own code stays as close to upstream as possible,
+so new SideStore releases merge cleanly; the Helix look, the fixes and the extras sit on top.
+
+- **Shared app group and keychain.** Helix and HelixHub share the pairing file, the certificate and the Liquid Glass
+  setting, so built-in JIT and HelixHub never need setting up twice.
+- **Built-in em_proxy.** With WireGuard, HelixHub starts em_proxy itself behind Helix's tunnel; LocalDevVPN works
+  too. Like JIT, the connection only ever goes to your own device.
+- **A LiveProcess for Shortcuts.** **Refresh All Apps** runs HelixHub in Helix's LiveProcess, without opening a
+  screen, so automations can refresh everything in the background.
+- **The widget** reads `Helix/Widget/hub.json` in the shared app group, which HelixHub keeps up to date, for its
+  countdowns. Its refresh button and the Control Center control start the same refresh.
 
 The logic that doesn't need a device (version comparison, source updates, storage sums, focus movement, play history)
 lives in the **Helix Core** Swift package (`Helix/Core/`), with tests that run on every release build.
