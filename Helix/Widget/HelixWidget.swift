@@ -48,6 +48,9 @@ enum HelixWidgetStore {
         return nil
     }
 
+    /// The app groups this extension can open.
+    static var groups: [String] { appGroups() }
+
     private static func appGroups() -> [String] {
         typealias CreateSelf = @convention(c) (CFAllocator?) -> UnsafeMutableRawPointer?
         typealias CopyValue = @convention(c) (UnsafeMutableRawPointer?, CFString, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFTypeRef>?
@@ -509,5 +512,7 @@ struct HelixRecentGamesWidget: Widget {
 struct HelixWidgets: WidgetBundle {
     var body: some Widget {
         HelixRecentGamesWidget()
+        HelixHubAppsWidget()
+        HelixHubRefreshControl()
     }
 }

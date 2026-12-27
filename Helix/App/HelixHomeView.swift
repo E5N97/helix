@@ -1764,6 +1764,13 @@ struct HelixHomeView : View, LCAppModelDelegate {
             return
         }
         
+        // helix://hub/refresh (the HelixHub widget and Lock Screen control): open HelixHub, which takes it from there.
+        if url.host == "hub" && HelixHubLink.isAvailable {
+            let action = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            LCUtils.openSideStore(delegate: self, urlStr: action.isEmpty ? nil : "sidestore://helixhub-\(action)")
+            return
+        }
+
         if url.scheme == "sidestore" && UserDefaults.sideStoreExist() {
             UserDefaults.standard.setValue(url.absoluteString, forKey: "launchAppUrlScheme")
             LCUtils.openSideStore(delegate: self)

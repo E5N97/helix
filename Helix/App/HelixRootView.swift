@@ -227,7 +227,7 @@ struct HelixRootView: View {
             }
             
             switch host {
-            case "livecontainer-launch", "install", "open-web-page", "open-url":
+            case "livecontainer-launch", "install", "open-web-page", "open-url", "hub":
                 sharedModel.selectedTab = .library
             case "certificate":
                 sharedModel.selectedTab = .settings
