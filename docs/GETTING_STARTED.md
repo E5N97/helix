@@ -13,10 +13,11 @@ You need:
 - **Your own games or apps** as `.ipa` files. Helix doesn't come with any.
 
 > [!NOTE]
-> **Coming next: HelixHub.** The next Helix update builds SideStore into Helix as **HelixHub**, opened from a bubble
-> in Helix's top bar, with sign-in fixes, a **Check everything** helper, app offloading and a countdown widget. It's in
-> testing now. Until it arrives, follow the steps below with SideStore as usual. See
-> [Coming next: HelixHub](../README.md#coming-next-helixhub).
+> **Try the HelixHub beta.** It builds SideStore into Helix as **HelixHub**, opened from a bubble in Helix's top bar,
+> with sign-in fixes, a **Check everything** helper, app offloading and a countdown widget. It's a separate
+> [pre-release](https://github.com/E5N97/helix/releases/tag/helixhub-beta), installed with iloader: follow the
+> [HelixHub guide](HelixHub.md) instead of the steps below. For the normal release, follow the steps below with
+> SideStore as usual.
 
 ## 1. Add the Helix source to SideStore
 
@@ -98,13 +99,15 @@ without needing the game themselves. Both of you need the same Helix version.
 With the source added, updates appear in SideStore: update Helix there. Otherwise install the new IPA over the old one
 and choose **Keep App Extensions (Use Main Profile)** again. Your games, saves and certificate stay either way.
 
-### After the next update: HelixHub
+### With the HelixHub beta
 
-Once HelixHub arrives, refreshing and installing move inside Helix: tap the HelixHub bubble in Helix's top bar.
+With the [HelixHub beta](HelixHub.md), refreshing and installing move inside Helix: tap the HelixHub bubble in
+Helix's top bar.
 Every install then asks whether to **play inside Helix** (no app slot used) or **install as its own app** (uses one of
 your free account's 3 app slots; Helix always holds one). If something doesn't work, HelixHub's **Check everything**
 looks at your internet, Apple's sign-in, the sign-in server, the pairing file, the VPN and the iPhone connection, and
-fixes what it can.
+fixes what it can. Its [pairing file steps](HelixHub.md#pairing-file) and
+[errors you may see](HelixHub.md#errors-you-may-see) are in the HelixHub guide.
 
 ## Stuck?
 
