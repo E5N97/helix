@@ -164,13 +164,15 @@ struct HelixHubAppsWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
-            Link(destination: refreshURL) {
+            // Runs the same refresh as the "Refresh HelixHub Apps" Shortcuts action and the Lock Screen control.
+            Button(intent: OpenURLIntent(refreshURL)) {
                 Label("Refresh", systemImage: "arrow.clockwise")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color.black)
                     .frame(maxWidth: .infinity, minHeight: 30)
                     .background(Capsule().fill(entry.accent))
             }
+            .buttonStyle(.plain)
         }
     }
 
