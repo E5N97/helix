@@ -20,6 +20,11 @@ enum HelixHubClientInfo {
     /// the server's own description out (the same identity iloader 2.4.7 sends).
     static let currentMac = "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
     static let currentMacUserAgent = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"
+    /// Since about 20 December 2026 Apple refuses most new identities whose anisette carries no Mac serial number
+    /// (-29004), and never takes one it has refused; with a serial number of a Mac's shape it takes the first one
+    /// (SideInstaller 2.7.3; iloader 2.4.7 sends the same one in the sign-in header, as SideSign here does). New
+    /// identities carry it in every anisette request: provisioning, then the headers and the sign-in body.
+    static let serialNumber = "C02000000000"
     /// Bumped when the identity above changes, so provisioning made under the old one is started afresh.
     static let identityVersion = 2
     private static let identityVersionKey = "helixhub.clientInfo.identityVersion"

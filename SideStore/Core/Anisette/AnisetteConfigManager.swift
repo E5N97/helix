@@ -47,13 +47,13 @@ public actor AnisetteConfigManager {
     public static let shared = AnisetteConfigManager()
     
     public nonisolated var anisetteIdentifier: String? {
-        get { Keychain.shared.identifier }
-        set { Keychain.shared.identifier = newValue }
+        get { HelixHub.isEnabled ? HelixHubDeviceKeychain.identifier : Keychain.shared.identifier } // HelixHub
+        set { if HelixHub.isEnabled { HelixHubDeviceKeychain.identifier = newValue } else { Keychain.shared.identifier = newValue } } // HelixHub
     }
     
     public nonisolated var anisetteAdiBlob: String? {
-        get { Keychain.shared.adiPb }
-        set { Keychain.shared.adiPb = newValue }
+        get { HelixHub.isEnabled ? HelixHubDeviceKeychain.adiPb : Keychain.shared.adiPb } // HelixHub
+        set { if HelixHub.isEnabled { HelixHubDeviceKeychain.adiPb = newValue } else { Keychain.shared.adiPb = newValue } } // HelixHub
     }
     
     public func resolveDeviceIdentifier() -> UUID {

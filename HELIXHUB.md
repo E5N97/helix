@@ -12,6 +12,7 @@ hooks below, each marked `// HelixHub`, so updates from SideStore can be merged 
 | `AltStore/LaunchViewController.swift` | splash, root view, post-launch prompts (3 lines) | Shows HelixHub's screens instead of SideStore's tab bar |
 | `SideStore/Core/Anisette/AnisetteProvider.swift` | `fetch` hands over to `HelixHubAnisette.fetch` | Automatic server choice, header sync, adi.pb resets, on-device fallback |
 | `SideStore/Core/Anisette/AnisetteConfigManager.swift` | client info passes through `HelixHubClientInfo.sanitize` | Apple's 503 for `macOS;` in X-Mme-Client-Info (SideStore issue #1745) |
+| `SideStore/Core/Anisette/AnisetteConfigManager.swift` | anisette identifier and adi.pb read and written through `HelixHubDeviceKeychain` (4 lines) | SideStore's keychain items sync through iCloud, so two devices on one account shared one identity and kept replacing each other's |
 | `SideStore/DeepLinks/URLHandler.swift` | `HelixHub.handle(url)` first | `helix://hub/refresh` from Helix's widget, Lock Screen control and links |
 | `SideStore/Core/Auth/AuthManager.swift` | sign-in request wrapped in `HelixHubSignInRecovery.run`; HelixHub's sign-in handler | Retries 503, -29004 and provisioning errors with fixes; HelixHub's sign-in screen; device registration errors go to the VPN fix instead of SideStore's alert |
 

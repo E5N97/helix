@@ -157,7 +157,7 @@ enum HelixHubMessages {
             "HelixHub \(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))",
             "Helix \(helixInfo["CFBundleShortVersionString"] as? String ?? "?") (\(helixInfo["CFBundleVersion"] as? String ?? "?"))",
             "iOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
-            "Sign-in helper: \(HelixHubAnisette.currentSourceName), client info \"\(HelixHubClientInfo.osLabel);\"",
+            "Sign-in helper: \(HelixHubAnisette.currentSourceName), client info \"\(HelixHubClientInfo.osLabel);\", serial number \(HelixHubAnisette.identityHasSerialNumber ? "yes" : "no")",
             "Pairing file: \(HelixPairing.hasPairingFile ? "yes" : "no")",
         ]
         if let error {
