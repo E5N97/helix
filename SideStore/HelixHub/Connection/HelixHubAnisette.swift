@@ -11,13 +11,16 @@
 //    left is put aside rather than thrown away;
 //  - when Apple refuses the provisioning, it clears adi.pb once and tries again (what "Reset adi.pb" did);
 //  - when servers fail it falls back to on-device anisette, and the other way round, and remembers which worked;
-//  - when Apple's own provisioning service answers 5xx, it stops: the device asks Apple itself whichever helper is
-//    used, so other helpers would only send Apple more of the same. It waits a few minutes before asking again.
+//  - when Apple's own provisioning service answers 5xx, it doesn't try other helpers: the device asks Apple itself
+//    whichever helper is used. It asks Apple once with a throwaway identity: if Apple answers that one, Apple is
+//    turning away only this device's identity, so HelixHub moves to that new identity; if not, Apple is busy for
+//    everyone and HelixHub waits a few minutes before asking again.
 //
 //  AnisetteProvider.fetch hands over to this (one hook, see HELIXHUB.md).
 //
 
 import Foundation
+import AnisetteKit
 import SideSign
 
 enum HelixHubAnisette {
@@ -36,6 +39,7 @@ enum HelixHubAnisette {
         static let serverBlob = "helixhub.anisette.serverBlob"
         static let deviceBlob = "helixhub.anisette.deviceBlob"
         static let appleBusyUntil = "helixhub.anisette.appleBusyUntil"
+        static let refusedTrustedIdentity = "helixhub.anisette.refusedTrustedIdentity"
     }
 
     // MARK: - Apple busy
@@ -78,9 +82,12 @@ enum HelixHubAnisette {
     // MARK: - Fetch
 
     static func fetch(handler: AnisetteServerHandler?) async throws -> ALTAnisetteData {
+        try await fetch(mayChangeIdentity: true)
+    }
+
+    private static func fetch(mayChangeIdentity: Bool) async throws -> ALTAnisetteData {
         HelixHubClientInfo.migrateIfNeeded()
         await HelixHubClientInfo.refreshIfNeeded()
-        let onDeviceFirst = UserDefaults.standard.useOnDeviceAnisette
         if mustWaitForApple {
             HelixHubLog.note("Not asking Apple for provisioning yet: it was busy a moment ago")
             throw AppleBusy()
@@ -88,21 +95,36 @@ enum HelixHubAnisette {
 
         var data: ALTAnisetteData
         do {
-            data = onDeviceFirst ? try await fetchOnDevice() : try await fetchRemote()
-        } catch let firstError {
-            if HelixHubFailure.classify(firstError) == .appleBusy { throw noteAppleBusy(firstError) }
-            guard HelixHubFailure.classify(firstError) != .network else { throw firstError }
-            HelixHubLog.note("\(onDeviceFirst ? "On-device anisette" : "Anisette servers") failed (\(short(firstError))), trying \(onDeviceFirst ? "servers" : "on-device anisette")")
-            do {
-                data = onDeviceFirst ? try await fetchRemote() : try await fetchOnDevice()
-            } catch {
-                if HelixHubFailure.classify(error) == .appleBusy { throw noteAppleBusy(error) }
-                throw firstError
-            }
+            data = try await fetchFromSources(onDeviceFirst: UserDefaults.standard.useOnDeviceAnisette)
+        } catch let error where HelixHubFailure.classify(error) == .appleBusy {
+            // Once per fetch: if the new identity is turned away too, it's Apple being busy after all.
+            guard mayChangeIdentity, let fresh = await identityAppleAccepts(after: error) else { throw noteAppleBusy(error) }
+            newIdentity(reason: "Apple turned away only this identity (\(short(error)))", counted: true, identifier: fresh)
+            return try await fetch(mayChangeIdentity: false)
         }
+        UserDefaults.standard.removeObject(forKey: Keys.refusedTrustedIdentity)
         data.clientInfo = HelixHubClientInfo.sanitize(data.clientInfo)
         data.userAgent = HelixHubClientInfo.currentMacUserAgent
         return data
+    }
+
+    /// The source in use, then the other kind (servers or on-device anisette). Apple being busy is passed straight
+    /// on: the other kind would ask Apple the same thing.
+    private static func fetchFromSources(onDeviceFirst: Bool) async throws -> ALTAnisetteData {
+        do {
+            return onDeviceFirst ? try await fetchOnDevice() : try await fetchRemote()
+        } catch let firstError {
+            let kind = HelixHubFailure.classify(firstError)
+            guard kind != .appleBusy, kind != .network else { throw firstError }
+            HelixHubLog.note("\(onDeviceFirst ? "On-device anisette" : "Anisette servers") failed (\(short(firstError))), trying \(onDeviceFirst ? "servers" : "on-device anisette")")
+            do {
+                return onDeviceFirst ? try await fetchRemote() : try await fetchOnDevice()
+            } catch let error where HelixHubFailure.classify(error) == .appleBusy {
+                throw error
+            } catch {
+                throw firstError
+            }
+        }
     }
 
     /// Called when Apple turned the sign-in away even with fresh provisioning: moves to another source (the next
@@ -187,6 +209,7 @@ enum HelixHubAnisette {
         defaults.removeObject(forKey: Keys.headersFrom)
         defaults.removeObject(forKey: Keys.trustedIdentity)
         defaults.removeObject(forKey: Keys.appleBusyUntil)
+        defaults.removeObject(forKey: Keys.refusedTrustedIdentity)
         forgetSavedProvisioning()
         resetProvisioning(reason: "reset from HelixHub settings")
         Task { await HelixHubClientInfo.refreshIfNeeded(force: true) }
@@ -310,6 +333,79 @@ enum HelixHubAnisette {
         if changed { HelixHubLog.note("Using a current Mac's client info with \(server.host ?? "server")") }
     }
 
+    // MARK: - Apple turning away one identity
+
+    /// Apple answered 5xx while provisioning this identity. Apple can do that to one device identifier while
+    /// answering every other (29 December 2026: a phone got 503 for an hour while a Mac on the same Wi-Fi, sending
+    /// the same headers with a new identifier, got through; "Start afresh" keeps the identifier, so it didn't help).
+    /// Asks Apple once with a new identifier and returns it if Apple answered, so HelixHub can move to it; nil
+    /// means Apple is busy for everyone, or HelixHub shouldn't leave this identity yet.
+    private static func identityAppleAccepts(after error: Error) async -> UUID? {
+        if let wait = freshIdentityWait {
+            HelixHubLog.note("Apple turned this identity away, but HelixHub made enough new ones this hour (next in \(Int(wait / 60) + 1) min)")
+            return nil
+        }
+        let current = AnisetteConfigManager.shared.anisetteIdentifier
+        let defaults = UserDefaults.standard
+        if identityIsTrusted, defaults.string(forKey: Keys.refusedTrustedIdentity) != current {
+            // Apple has signed this identity in before: give it one more go after the pause before leaving it.
+            defaults.set(current, forKey: Keys.refusedTrustedIdentity)
+            HelixHubLog.note("Apple turned away an identity it has accepted before, so HelixHub keeps it and tries it once more after the pause")
+            return nil
+        }
+        let candidate = UUID()
+        guard await appleStartsProvisioning(for: candidate) else {
+            HelixHubLog.note("Apple was busy for a new identity too, so it's Apple's service, not this device")
+            return nil
+        }
+        HelixHubLog.note("Apple answered a new identity straight away, so it was turning away only this one: moving to the new one")
+        return candidate
+    }
+
+    /// Asks Apple to start provisioning `identifier` with the headers a real fetch sends: the lookup, then start
+    /// provisioning. Nothing is finished or kept. True if Apple answered with provisioning to start from.
+    private static func appleStartsProvisioning(for identifier: UUID) async -> Bool {
+        let custom = await AnisetteConfigManager.shared.makeRequestHeaders()
+        func request(_ url: URL, method: String, routingInfo: String?) -> URLRequest {
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+            request.httpMethod = method
+            // As AnisetteKit's AnisetteClient builds them, with the identifier being checked.
+            let headers = AnisetteRequestHeaders.defaultHeaders.applyingOverrides(custom).with {
+                $0.deviceID = identifier.uuidString.uppercased()
+                if let routingInfo { $0.routingInfo = routingInfo }
+                if $0.date == nil && $0.clientTime == nil { $0.date = Date() }
+            }
+            for (name, value) in AnisetteHeadersDTO.toDictionary(from: headers) {
+                request.setValue(value, forHTTPHeaderField: name)
+            }
+            return request
+        }
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let (lookupData, lookupResponse) = try await session.data(for: request(AnisetteConstants.URLs.grandSlamLookup, method: "GET", routingInfo: nil))
+            guard let lookup = lookupResponse as? HTTPURLResponse, lookup.statusCode == 200,
+                  let plist = try PropertyListSerialization.propertyList(from: lookupData, options: [], format: nil) as? [String: Any],
+                  let start = ((plist["urls"] as? [String: String])?["midStartProvisioning"]).flatMap(URL.init(string:)) else {
+                return false
+            }
+            let routingInfo = lookup.value(forHTTPHeaderField: AnisetteConstants.Headers.routingInfo).flatMap { $0.isEmpty ? nil : $0 }
+                ?? custom.routingInfo
+            var startRequest = request(start, method: "POST", routingInfo: routingInfo)
+            startRequest.httpBody = try PropertyListSerialization.data(fromPropertyList: ["Header": [String: Any](), "Request": [String: Any]()],
+                                                                       format: .xml, options: 0)
+            let (data, response) = try await session.data(for: startRequest)
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                  let answer = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+                  (answer["Response"] as? [String: Any])?["spim"] is String else {
+                return false
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Provisioning (adi.pb)
 
     /// Every server gets the same current-Mac headers, so provisioning made with one server's help is kept when
@@ -359,11 +455,11 @@ enum HelixHubAnisette {
 
     /// A new sign-in identity: a new device identifier and no provisioning, so the next fetch provisions a fresh
     /// one. Used when Apple refuses the current identity (-29004); remote servers and on-device anisette share it.
-    static func newIdentity(reason: String, counted: Bool = false) {
+    static func newIdentity(reason: String, counted: Bool = false, identifier: UUID = UUID()) {
         if counted { recordFreshIdentity() }
         UserDefaults.standard.removeObject(forKey: Keys.trustedIdentity)
         forgetSavedProvisioning()
-        AnisetteConfigManager.shared.anisetteIdentifier = UUID().uuidString
+        AnisetteConfigManager.shared.anisetteIdentifier = identifier.uuidString
         AnisetteConfigManager.shared.anisetteAdiBlob = nil
         SideSign.AnisetteDataManager.shared.clearCache()
         HelixHubLog.note("New sign-in identity after: \(reason)")
