@@ -54,6 +54,11 @@ enum HelixHubMessages {
             return HelixHubMessage(title: String(localized: "Apple is turning sign-ins away"),
                                    message: String(localized: "Apple refused \(HelixHubSignInRecovery.maxFreshIdentities) new sign-ins. This is happening to every sideloading tool right now, and your password wasn't the problem. Try again in a few minutes."),
                                    fix: .tryAgain)
+        case .appleBusy:
+            let minutes = max(1, Int(((HelixHubAnisette.appleBusyWait ?? HelixHubAnisette.appleBusyPause) / 60).rounded(.up)))
+            return HelixHubMessage(title: String(localized: "Apple is busy"),
+                                   message: String(localized: "Apple's sign-in service said it's busy. Nothing on this device needs changing, and HelixHub has stopped asking so it doesn't make things worse. Try again in about \(minutes) min."),
+                                   fix: .tryAgain)
         case .provisioning, .anisetteServer:
             return HelixHubMessage(title: String(localized: "Couldn't reach Apple's sign-in"),
                                    message: String(localized: "HelixHub tried several sign-in helpers and none worked just now. Try again in a few minutes."),

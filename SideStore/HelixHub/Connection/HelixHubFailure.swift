@@ -18,6 +18,9 @@ enum HelixHubFailure: Equatable {
     /// environment mismatch". Since about 22 December 2026 Apple refuses a share of generated identities this way;
     /// a refused one stays refused, and a fresh one often gets through.
     case identityRefused
+    /// Apple's own provisioning service (gsa.apple.com lookup, start or finish provisioning) answered 5xx. The
+    /// device asks Apple itself whichever helper is used, so moving to another helper doesn't help: wait instead.
+    case appleBusy
     /// The anisette server couldn't be reached or gave nothing usable.
     case anisetteServer
     /// No internet, or Apple didn't answer in time.
@@ -34,6 +37,7 @@ enum HelixHubFailure: Equatable {
     static let identityRefusedCode = -29004
 
     static func classify(_ error: Error) -> HelixHubFailure {
+        if isAppleBusy(error) { return .appleBusy }
         for candidate in chain(of: error) {
             if let kind = classifyOne(candidate) { return kind }
         }
@@ -108,6 +112,14 @@ enum HelixHubFailure: Equatable {
         }
         if text.localizedCaseInsensitiveContains("anisette") { return .anisetteServer }
         return .other
+    }
+
+    /// AnisetteKit's "HTTP error (503): Apple SPIM endpoint returned HTTP 503", or HelixHub's own AppleBusy.
+    private static func isAppleBusy(_ error: Error) -> Bool {
+        let errors = chain(of: error)
+        if errors.contains(where: { ($0 as NSError).domain == HelixHubAnisette.AppleBusy.errorDomain }) { return true }
+        let text = errors.map { "\($0) \($0.localizedDescription)" }.joined(separator: " | ")
+        return text.range(of: #"Apple (lookup|SPIM|PTM/TK) endpoint returned HTTP 5[0-9]{2}"#, options: .regularExpression) != nil
     }
 
     private static func looksLike503(_ text: String) -> Bool {

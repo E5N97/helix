@@ -6,10 +6,13 @@
 //  - stays on the source that last worked (no rotation mid-sign-in);
 //  - before using a server for the first time it takes that server's client info and user agent, with the OS
 //    spelling fixed (what "Remote Server Sync, save as overrides" did by hand);
-//  - the provisioning data (adi.pb) belongs to the source that made it, so moving to another source starts it
-//    afresh rather than mixing one server's provisioning with another's headers;
+//  - every server gets the same current-Mac headers, so the provisioning data (adi.pb) is kept when moving between
+//    servers; servers and on-device anisette describe different Macs, so each keeps its own, and the one being
+//    left is put aside rather than thrown away;
 //  - when Apple refuses the provisioning, it clears adi.pb once and tries again (what "Reset adi.pb" did);
-//  - when servers fail it falls back to on-device anisette, and the other way round, and remembers which worked.
+//  - when servers fail it falls back to on-device anisette, and the other way round, and remembers which worked;
+//  - when Apple's own provisioning service answers 5xx, it stops: the device asks Apple itself whichever helper is
+//    used, so other helpers would only send Apple more of the same. It waits a few minutes before asking again.
 //
 //  AnisetteProvider.fetch hands over to this (one hook, see HELIXHUB.md).
 //
@@ -30,6 +33,46 @@ enum HelixHubAnisette {
         static let lastWorked = "helixhub.anisette.lastWorked"
         static let trustedIdentity = "helixhub.anisette.trustedIdentity"
         static let freshIdentityTimes = "helixhub.anisette.freshIdentityTimes"
+        static let serverBlob = "helixhub.anisette.serverBlob"
+        static let deviceBlob = "helixhub.anisette.deviceBlob"
+        static let appleBusyUntil = "helixhub.anisette.appleBusyUntil"
+    }
+
+    // MARK: - Apple busy
+
+    /// Apple's provisioning service (gsa.apple.com lookup, start or finish provisioning) answered 5xx. Kept as its
+    /// own error domain so it is still recognised after SideStore wraps it for an operation.
+    struct AppleBusy: LocalizedError, CustomNSError {
+        static let errorDomain = "HelixHub.AppleBusy"
+        var errorCode: Int { 503 }
+        var errorDescription: String? {
+            String(localized: "Apple's sign-in service is busy. Try again in a few minutes.")
+        }
+        var errorUserInfo: [String: Any] { [NSLocalizedDescriptionKey: errorDescription ?? ""] }
+    }
+
+    /// How long HelixHub leaves Apple's provisioning service alone after it answered 5xx.
+    static let appleBusyPause: TimeInterval = 3 * 60
+
+    /// Seconds left before HelixHub asks Apple for provisioning again, or nil if it may ask now.
+    static var appleBusyWait: TimeInterval? {
+        guard let until = UserDefaults.standard.object(forKey: Keys.appleBusyUntil) as? Date else { return nil }
+        let left = until.timeIntervalSinceNow
+        return left > 0 ? left : nil
+    }
+
+    private static func noteAppleBusy(_ error: Error) -> AppleBusy {
+        if appleBusyWait == nil {
+            UserDefaults.standard.set(Date().addingTimeInterval(appleBusyPause), forKey: Keys.appleBusyUntil)
+            HelixHubLog.note("Apple's provisioning service is busy (\(short(error))): every helper goes through it, so HelixHub stops and waits \(Int(appleBusyPause / 60)) min")
+        }
+        return AppleBusy()
+    }
+
+    /// True while Apple asked to be left alone and this device has no provisioning, so a fetch would have to ask
+    /// Apple for some.
+    private static var mustWaitForApple: Bool {
+        appleBusyWait != nil && AnisetteConfigManager.shared.anisetteAdiBlob == nil
     }
 
     // MARK: - Fetch
@@ -38,16 +81,22 @@ enum HelixHubAnisette {
         HelixHubClientInfo.migrateIfNeeded()
         await HelixHubClientInfo.refreshIfNeeded()
         let onDeviceFirst = UserDefaults.standard.useOnDeviceAnisette
+        if mustWaitForApple {
+            HelixHubLog.note("Not asking Apple for provisioning yet: it was busy a moment ago")
+            throw AppleBusy()
+        }
 
         var data: ALTAnisetteData
         do {
             data = onDeviceFirst ? try await fetchOnDevice() : try await fetchRemote()
         } catch let firstError {
+            if HelixHubFailure.classify(firstError) == .appleBusy { throw noteAppleBusy(firstError) }
             guard HelixHubFailure.classify(firstError) != .network else { throw firstError }
             HelixHubLog.note("\(onDeviceFirst ? "On-device anisette" : "Anisette servers") failed (\(short(firstError))), trying \(onDeviceFirst ? "servers" : "on-device anisette")")
             do {
                 data = onDeviceFirst ? try await fetchRemote() : try await fetchOnDevice()
             } catch {
+                if HelixHubFailure.classify(error) == .appleBusy { throw noteAppleBusy(error) }
                 throw firstError
             }
         }
@@ -59,6 +108,8 @@ enum HelixHubAnisette {
     /// Called when Apple turned the sign-in away even with fresh provisioning: moves to another source (the next
     /// server, or between servers and on-device anisette) and fetches from there.
     static func fetchFromAnotherSource(after error: Error) async throws -> ALTAnisetteData {
+        // Apple itself was busy: another source would ask Apple the same thing.
+        if HelixHubFailure.classify(error) == .appleBusy { throw noteAppleBusy(error) }
         let defaults = UserDefaults.standard
         if defaults.useOnDeviceAnisette {
             HelixHubLog.note("Apple refused on-device anisette (\(short(error))), moving to anisette servers")
@@ -135,6 +186,8 @@ enum HelixHubAnisette {
         defaults.customAnisetteUserAgent = nil
         defaults.removeObject(forKey: Keys.headersFrom)
         defaults.removeObject(forKey: Keys.trustedIdentity)
+        defaults.removeObject(forKey: Keys.appleBusyUntil)
+        forgetSavedProvisioning()
         resetProvisioning(reason: "reset from HelixHub settings")
         Task { await HelixHubClientInfo.refreshIfNeeded(force: true) }
     }
@@ -178,6 +231,8 @@ enum HelixHubAnisette {
                     throw error
                 }
                 HelixHubLog.note("Anisette server \(server.host ?? server.absoluteString) failed: \(short(error))")
+                // The device asked Apple itself and Apple was busy: the next server would ask Apple again.
+                if HelixHubFailure.classify(error) == .appleBusy { throw error }
             }
         }
         throw lastError
@@ -245,33 +300,48 @@ enum HelixHubAnisette {
     /// overrides", done for the user.
     static func adoptHeaders(from server: URL) async {
         let defaults = UserDefaults.standard
-        defaults.customAnisetteClientInfo = HelixHubClientInfo.sanitize(HelixHubClientInfo.currentMac)
+        let clientInfo = HelixHubClientInfo.sanitize(HelixHubClientInfo.currentMac)
+        let changed = defaults.customAnisetteClientInfo != clientInfo
+            || defaults.customAnisetteUserAgent != HelixHubClientInfo.currentMacUserAgent
+        defaults.customAnisetteClientInfo = clientInfo
         defaults.customAnisetteUserAgent = HelixHubClientInfo.currentMacUserAgent
         defaults.set(server.absoluteString, forKey: Keys.headersFrom)
         SideSign.AnisetteDataManager.shared.clearCache()
-        HelixHubLog.note("Using a current Mac's client info with \(server.host ?? "server")")
+        if changed { HelixHubLog.note("Using a current Mac's client info with \(server.host ?? "server")") }
     }
 
     // MARK: - Provisioning (adi.pb)
 
-    /// Provisioning made by one source isn't reused by another: start it afresh when the source changes.
+    /// Every server gets the same current-Mac headers, so provisioning made with one server's help is kept when
+    /// moving to another: a server being down used to throw away a working sign-in and send the device to Apple for
+    /// fresh provisioning (29 December 2026). If Apple refuses it there, shouldResetProvisioning starts it afresh.
+    /// Servers and on-device anisette describe different Macs, so each keeps its own provisioning; the one being
+    /// left is put aside and comes back when HelixHub returns to it.
     private static func claimProvisioning(for source: String) {
         let defaults = UserDefaults.standard
         let owner = defaults.string(forKey: Keys.blobSource)
         guard owner != source else { return }
-        // An identity Apple accepted is kept when moving between servers: starting afresh would be a new Mac to
-        // Apple. If the new source can't use it, the provisioning error resets it there (shouldResetProvisioning).
-        if identityIsTrusted, owner != nil, owner != onDeviceSource, source != onDeviceSource {
-            defaults.set(source, forKey: Keys.blobSource)
-            HelixHubLog.note("Keeping the accepted sign-in identity with \(URL(string: source)?.host ?? source)")
-            return
-        }
-        if owner != nil, AnisetteConfigManager.shared.anisetteAdiBlob != nil {
-            AnisetteConfigManager.shared.anisetteAdiBlob = nil
-            SideSign.AnisetteDataManager.shared.clearCache()
-            HelixHubLog.note("Started provisioning afresh for \(source == onDeviceSource ? "on-device anisette" : URL(string: source)?.host ?? source)")
-        }
-        defaults.set(source, forKey: Keys.blobSource)
+        defer { defaults.set(source, forKey: Keys.blobSource) }
+        guard let owner else { return }
+        let leavingDevice = owner == onDeviceSource
+        let goingToDevice = source == onDeviceSource
+        if !leavingDevice && !goingToDevice { return }
+
+        let config = AnisetteConfigManager.shared
+        // Nil when Apple refused it there: then nothing is put aside.
+        defaults.set(config.anisetteAdiBlob, forKey: leavingDevice ? Keys.deviceBlob : Keys.serverBlob)
+        let saved = defaults.string(forKey: goingToDevice ? Keys.deviceBlob : Keys.serverBlob)
+        guard saved != nil || config.anisetteAdiBlob != nil else { return }
+        config.anisetteAdiBlob = saved
+        SideSign.AnisetteDataManager.shared.clearCache()
+        let name = goingToDevice ? "on-device anisette" : URL(string: source)?.host ?? source
+        HelixHubLog.note(saved != nil ? "Back to the provisioning \(name) had before" : "Started provisioning afresh for \(name)")
+    }
+
+    /// Forgets provisioning put aside for the other kind of source (it belongs to an identity being replaced).
+    private static func forgetSavedProvisioning() {
+        UserDefaults.standard.removeObject(forKey: Keys.serverBlob)
+        UserDefaults.standard.removeObject(forKey: Keys.deviceBlob)
     }
 
     private static func shouldResetProvisioning(after error: Error) -> Bool {
@@ -292,6 +362,7 @@ enum HelixHubAnisette {
     static func newIdentity(reason: String, counted: Bool = false) {
         if counted { recordFreshIdentity() }
         UserDefaults.standard.removeObject(forKey: Keys.trustedIdentity)
+        forgetSavedProvisioning()
         AnisetteConfigManager.shared.anisetteIdentifier = UUID().uuidString
         AnisetteConfigManager.shared.anisetteAdiBlob = nil
         SideSign.AnisetteDataManager.shared.clearCache()

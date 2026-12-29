@@ -115,7 +115,7 @@ final class HelixHubDoctor: ObservableObject {
     static func checks(after error: Error) -> [Check]? {
         if HelixHubLoopback.isConnectionError(error) { return [.pairingFile, .vpn, .device] }
         switch HelixHubFailure.classify(error) {
-        case .signInBlocked, .provisioning, .anisetteServer, .identityRefused: return [.internet, .appleSignIn, .signInHelper]
+        case .signInBlocked, .provisioning, .anisetteServer, .identityRefused, .appleBusy: return [.internet, .appleSignIn, .signInHelper]
         case .network: return [.internet]
         default: break
         }
@@ -184,13 +184,20 @@ final class HelixHubDoctor: ObservableObject {
             _ = try await HelixHubAnisette.fetch(handler: nil)
             return .ok(HelixHubAnisette.currentSourceName)
         } catch {
+            if HelixHubFailure.classify(error) == .appleBusy { return appleBusyState }
             do {
                 _ = try await HelixHubAnisette.fetchFromAnotherSource(after: error)
                 return .fixed(String(localized: "Moved to \(HelixHubAnisette.currentSourceName)"))
             } catch {
+                if HelixHubFailure.classify(error) == .appleBusy { return appleBusyState }
                 return .failed(String(localized: "None of the sign-in helpers answered. Try again in a few minutes."))
             }
         }
+    }
+
+    private var appleBusyState: State {
+        let minutes = max(1, Int(((HelixHubAnisette.appleBusyWait ?? HelixHubAnisette.appleBusyPause) / 60).rounded(.up)))
+        return .failed(String(localized: "Apple's sign-in service is busy. The helpers are fine. Try again in about \(minutes) min."))
     }
 
     private func checkPairingFile() -> State {
