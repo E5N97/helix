@@ -39,11 +39,13 @@ need a new pairing file.
 </picture>
 
 To sign in, every sideloading tool shows Apple a made-up Mac, called a **sign-in identity**. Since December 2026
-Apple turns some new identities away (error -29004), and which ones it accepts looks random from outside.
+Apple turns away most new identities that don't carry a Mac serial number (error -29004). HelixHub gives each new
+identity one, so Apple usually accepts the first.
 
 You only tap **Sign in** once. While it says **"Getting Apple to accept this device…"**, HelixHub is trying new
 identities, a few seconds apart. When Apple accepts one, HelixHub keeps it for good, so later sign-ins and refreshes
-don't go through this again. It only happens the first time on each device.
+don't go through this again. It only happens the first time on each device. Each device keeps its own identity,
+even when your iPhone and iPad use the same iCloud account.
 
 ## Pairing file
 
@@ -83,8 +85,9 @@ Keep the pairing file private: it lets apps talk to your device's developer serv
 | **"Apple is turning sign-ins away"** after it used to work | Apple refused the identity it accepted before. Usually brief. | Try again in a few minutes. If it keeps happening for a day, tap **Start afresh** in **HelixHub → Settings → Sign-in helper**. |
 | **-29004** "possible environment mismatch" | The same refusal, if shown as a raw error. | As above. Don't keep tapping Sign in. |
 | **-20970** "account information was entered incorrectly" | Apple's sign-in change of 25 December 2026. This beta has the fix. | Check you're on the HelixHub beta. If your password really is right and you still see it, report it. |
-| **"There was a bad response from the server"** in Copy details | A sign-in server didn't answer properly. | Nothing. HelixHub moves to the next server, including iloader's. |
-| **"Apple is busy"**, or **"Apple SPIM endpoint returned HTTP 503"** in Copy details | Apple's own sign-in service is busy. Every sign-in server goes through it, so another server can't help. HelixHub first checks whether Apple is turning away only this device's sign-in identity; if so, it moves to a new identity by itself and you won't see this. | Wait the few minutes it shows (HelixHub pauses by itself), then try again. If you see this for over an hour on a download from before the evening of 29 December, download the beta again: older builds didn't check, and kept asking with the identity Apple was refusing. |
+| **"There was a bad response from the server"** in Copy details | A sign-in server didn't answer properly. | Nothing. HelixHub moves to the next server, including iloader's. Before Apple sets up a new identity, HelixHub checks the server is ready, and skips it if not. |
+| **"Apple is busy"**, or **"Apple SPIM endpoint returned HTTP 503"** in Copy details | Apple sets up each sign-in identity only once, and refuses to set up the same one again soon after (503). HelixHub moves to a new identity by itself; you see this only if Apple refused that one too, which means Apple's service really is busy. | Wait the few minutes it shows (HelixHub pauses by itself), then try again. If the first lines of **Copy details** don't mention "serial number", you have an older download: download the beta again. |
+| Signed in on one device, and your other device on the same iCloud account keeps asking you to sign in, or both fail | Older downloads shared one sign-in identity between devices on the same iCloud account, so each replaced the other's. | Download the beta again and install it on both. Sign in once on each, one device at a time. Each then keeps its own. |
 | **"SideBackup could not start"** when offloading | An early test build couldn't back up the app. Fixed in this beta. | If an app got stuck, find it in HelixHub: tap **Refresh** on it, or **Turn on** if it's under Offloaded. Its data is still on the device. |
 | Can't reach the device / pairing problems | The VPN is off, or the pairing file is missing or out of date. | Run **Check everything** in HelixHub. Turn on WireGuard's Helix tunnel (or LocalDevVPN). If the pairing file is refused, make a new one ([above](#pairing-file)). |
 
