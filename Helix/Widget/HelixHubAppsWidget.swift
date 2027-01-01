@@ -164,15 +164,15 @@ struct HelixHubAppsWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
-            // Runs the same refresh as the "Refresh HelixHub Apps" Shortcuts action and the Lock Screen control.
-            Button(intent: OpenURLIntent(refreshURL)) {
+            // Runs the same refresh as the "Refresh HelixHub Apps" Shortcuts action and the Lock Screen control. A
+            // Link, not Button(intent: OpenURLIntent): a widget button doesn't open a helix:// link, so it did nothing.
+            Link(destination: refreshURL) {
                 Label("Refresh", systemImage: "arrow.clockwise")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color.black)
                     .frame(maxWidth: .infinity, minHeight: 30)
                     .background(Capsule().fill(entry.accent))
             }
-            .buttonStyle(.plain)
         }
     }
 
@@ -199,7 +199,7 @@ struct HelixHubAppsWidget: Widget {
             HelixHubAppsWidgetView(entry: entry)
         }
         .configurationDisplayName("HelixHub apps")
-        .description("Days left on each app HelixHub keeps signed. Tap to refresh them all (with the VPN on).")
+        .description("Days left on each app HelixHub keeps signed. Tap to open HelixHub and refresh them all (with the VPN on).")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall, .systemMedium])
     }
 }
