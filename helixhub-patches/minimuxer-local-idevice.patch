@@ -1,0 +1,23 @@
+diff --git a/DeviceGateway/Package.swift b/DeviceGateway/Package.swift
+index e71fb03..5abafa5 100644
+--- a/DeviceGateway/Package.swift
++++ b/DeviceGateway/Package.swift
+@@ -38,11 +38,13 @@ let package = Package(
+ //        .package(path: "../../../../local/RemotePairingKit")
+     ],
+     targets: [
+-         .binaryTarget(
+-             name: "IDevice",
+-             url: "https://github.com/SideStore/idevice/releases/download/v0.1.68-ss-3e55c84/idevice-xcframework-v0.1.68-ss-3e55c84.zip#DeviceGateway",
+-             checksum: "445702d53942597deb4cdec2c4122d16a3f4ac124ce26cd75b68dab3dad92416"
+-         ),
++        // HelixHub: idevice v0.1.68-ss-3e55c84 with misagent's refusal code kept in the error (iOS 27.2 answers a
++        // refused profile with a negative Status, which idevice reported only as "not an unsigned integer").
++        // Built by ~/Work/.helix-build/idevice-src (see HELIXHUB.md); the other slices are the release's own.
++        .binaryTarget(
++            name: "IDevice",
++            path: "../../../../.helix-build/idevice-xcframework/IDevice.xcframework"
++        ),
+ //        .binaryTarget(
+ //            name: "IDevice",
+ //            path: "../../../../local/idevice/swift/IDevice.xcframework"

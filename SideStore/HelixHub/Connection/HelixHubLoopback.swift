@@ -107,6 +107,8 @@ enum HelixHubLoopback {
 
     /// Is this error SideStore (or minimuxer) saying it couldn't reach the device through the VPN?
     static func isConnectionError(_ error: Error) -> Bool {
+        // iOS answered (and refused the profile), so the connection is fine: restarting it only makes things worse.
+        if HelixHubFailure.isProfileRefused(error) { return false }
         for candidate in HelixHubFailure.chain(of: error) {
             if let muxer = candidate as? MinimuxerError {
                 switch muxer {
@@ -121,7 +123,8 @@ enum HelixHubLoopback {
                 }
             }
         }
-        let text = HelixHubFailure.describe(error)
+        // Every Minimuxer error's domain says "Minimuxer.MinimuxerError", so only the words after it count.
+        let text = HelixHubFailure.describe(error).replacingOccurrences(of: "Minimuxer.MinimuxerError", with: "")
         return ["VPN", "utun", "tunnel peer", "DeviceEndpoint", "LocalDevVPN", "minimuxer"].contains { text.localizedCaseInsensitiveContains($0) }
     }
 

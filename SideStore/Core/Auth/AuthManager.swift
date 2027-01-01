@@ -26,7 +26,7 @@ public final class AuthManager: @unchecked Sendable {
     public var isAuthenticated: Bool {
         let hasEmail = Keychain.shared.appleIDEmailAddress != nil
         let hasPassword = Keychain.shared.appleIDPassword != nil
-        let hasToken = Keychain.shared.appleIDXcodeToken != nil
+        let hasToken = (HelixHub.isEnabled ? HelixHubDeviceKeychain.xcodeToken : Keychain.shared.appleIDXcodeToken) != nil // HelixHub
         return hasEmail && (hasPassword || hasToken)
     }
     
@@ -41,13 +41,13 @@ public final class AuthManager: @unchecked Sendable {
     }
     
     public var adsid: String? {
-        get { Keychain.shared.appleIDAdsid }
-        set { Keychain.shared.appleIDAdsid = newValue }
+        get { HelixHub.isEnabled ? HelixHubDeviceKeychain.adsid : Keychain.shared.appleIDAdsid } // HelixHub
+        set { if HelixHub.isEnabled { HelixHubDeviceKeychain.adsid = newValue } else { Keychain.shared.appleIDAdsid = newValue } } // HelixHub
     }
     
     public var xcodeToken: String? {
-        get { Keychain.shared.appleIDXcodeToken }
-        set { Keychain.shared.appleIDXcodeToken = newValue }
+        get { HelixHub.isEnabled ? HelixHubDeviceKeychain.xcodeToken : Keychain.shared.appleIDXcodeToken } // HelixHub
+        set { if HelixHub.isEnabled { HelixHubDeviceKeychain.xcodeToken = newValue } else { Keychain.shared.appleIDXcodeToken = newValue } } // HelixHub
     }
     
     public var hasStoredPassword: Bool {
@@ -55,7 +55,7 @@ public final class AuthManager: @unchecked Sendable {
     }
     
     public var hasStoredXcodeToken: Bool {
-        return Keychain.shared.appleIDXcodeToken != nil
+        return (HelixHub.isEnabled ? HelixHubDeviceKeychain.xcodeToken : Keychain.shared.appleIDXcodeToken) != nil // HelixHub
     }
     
     public func signOut(
@@ -80,6 +80,7 @@ public final class AuthManager: @unchecked Sendable {
 
         debugLog("[AuthManager] Clearing sign-in info from keychain.")
         Keychain.shared.clearSignInInfo(keepAnisetteData: keepAnisetteData)
+        if HelixHub.isEnabled { HelixHubDeviceKeychain.clearToken() } // HelixHub
         debugLog("[AuthManager] Cleared sign-in info from keychain.")
 
         if !keepAnisetteHeaders {

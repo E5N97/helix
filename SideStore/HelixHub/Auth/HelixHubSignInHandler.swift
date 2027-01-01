@@ -31,6 +31,10 @@ final class HelixHubSignInHandler: SignInFlowHandler {
     @MainActor private lazy var form = HelixHubSignInForm()
     @MainActor private var pending: CheckedContinuation<(String, String), Error>?
     private var statusObserver: NSObjectProtocol?
+    /// Set before an automatic sign-in (Apple ended this device's session): the first time the flow asks for the
+    /// Apple ID and password, the saved ones are used without waiting for a tap. A wrong password or a code still
+    /// shows on the sheet as usual.
+    @MainActor static var useSavedPasswordOnce = false
 
     override init(presentingViewController: UIViewController?) {
         self.presenter = presentingViewController
@@ -71,6 +75,19 @@ final class HelixHubSignInHandler: SignInFlowHandler {
             }
         }
 
+        if Self.useSavedPasswordOnce {
+            Self.useSavedPasswordOnce = false
+            if let appleID = AuthManager.shared.currentAppleID, appleID.contains("@"),
+               let password = AuthManager.shared.password, !password.isEmpty {
+                form.appleID = appleID
+                form.password = password
+                form.isWorking = true
+                form.errorText = nil
+                form.status = String(localized: "Signing in again on this device…")
+                HelixHubLog.note("Signing in again with the saved Apple Account")
+                return (appleID, password)
+            }
+        }
         form.isWorking = false
         form.status = nil
         return try await withCheckedThrowingContinuation { pending = $0 }

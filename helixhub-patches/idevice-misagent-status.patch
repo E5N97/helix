@@ -1,0 +1,38 @@
+diff --git a/idevice/src/services/misagent.rs b/idevice/src/services/misagent.rs
+index 93264e2..274b2e7 100644
+--- a/idevice/src/services/misagent.rs
++++ b/idevice/src/services/misagent.rs
+@@ -91,10 +91,12 @@ impl MisagentClient {
+                         Err(IdeviceError::MisagentFailure)
+                     }
+                 } else {
+-                    warn!("Misagent return status wasn't unsigned");
+-                    Err(IdeviceError::UnexpectedResponse(
+-                        "install Status is not an unsigned integer".into(),
+-                    ))
++                    let code = status.as_signed().unwrap_or_default();
++                    warn!("Misagent return status wasn't unsigned: {code}");
++                    Err(IdeviceError::UnexpectedResponse(format!(
++                        "install Status is not an unsigned integer: {code} (0x{:08X})",
++                        code as u32
++                    )))
+                 }
+             }
+             _ => {
+@@ -144,10 +146,12 @@ impl MisagentClient {
+                         Err(IdeviceError::MisagentFailure)
+                     }
+                 } else {
+-                    warn!("Misagent return status wasn't unsigned");
+-                    Err(IdeviceError::UnexpectedResponse(
+-                        "remove Status is not an unsigned integer".into(),
+-                    ))
++                    let code = status.as_signed().unwrap_or_default();
++                    warn!("Misagent return status wasn't unsigned: {code}");
++                    Err(IdeviceError::UnexpectedResponse(format!(
++                        "remove Status is not an unsigned integer: {code} (0x{:08X})",
++                        code as u32
++                    )))
+                 }
+             }
+             _ => {

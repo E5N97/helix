@@ -25,6 +25,10 @@ enum HelixHubFailure: Equatable {
     case anisetteServer
     /// No internet, or Apple didn't answer in time.
     case network
+    /// Apple's developer services said "Your session has expired" (result code 1100): the sign-in token doesn't work
+    /// with this device's identity any more, typically because another device on the iCloud account signed in and
+    /// its token replaced this one (before HelixHub kept tokens on each device). Signing in again fixes it.
+    case sessionExpired
     /// Wrong Apple ID or password, an app-specific password is needed, or the account needs fixing at Apple.
     case account
     /// The user cancelled, or a two-factor code was wrong.
@@ -35,9 +39,12 @@ enum HelixHubFailure: Equatable {
     /// Apple's GrandSlam error codes that mean the provisioning data was refused.
     static let provisioningCodes: Set<Int> = [-22410, -22441, -45061, -45063, -29003]
     static let identityRefusedCode = -29004
+    /// Apple developer services' "Your session has expired. Please log in."
+    static let sessionExpiredCode = 1100
 
     static func classify(_ error: Error) -> HelixHubFailure {
         if isAppleBusy(error) { return .appleBusy }
+        if isSessionExpired(error) { return .sessionExpired }
         for candidate in chain(of: error) {
             if let kind = classifyOne(candidate) { return kind }
         }
@@ -69,6 +76,7 @@ enum HelixHubFailure: Equatable {
                 return nil
             case .underlyingError(let code, _):
                 if code == identityRefusedCode { return .identityRefused }
+                if code == sessionExpiredCode { return .sessionExpired }
                 return provisioningCodes.contains(code) ? .provisioning : nil
             case .missingKey:
                 return nil
@@ -122,6 +130,32 @@ enum HelixHubFailure: Equatable {
         return text.range(of: #"Apple (lookup|SPIM|PTM/TK) endpoint returned HTTP 5[0-9]{2}"#, options: .regularExpression) != nil
     }
 
+    /// SideStore re-wraps Apple's error (losing the code), but its text stays: "Your session has expired".
+    private static func isSessionExpired(_ error: Error) -> Bool {
+        let errors = chain(of: error)
+        for candidate in errors {
+            if case .underlyingError(let code, _)? = candidate as? ServerError, code == sessionExpiredCode { return true }
+        }
+        let text = fullText(error)
+        return text.localizedCaseInsensitiveContains("session has expired")
+            || text.localizedCaseInsensitiveContains("session expired")
+    }
+
+    /// iOS refused a provisioning profile HelixHub asked it to install (misagent). iOS 27.2 answers with a negative
+    /// status that idevice used to report only as "not an unsigned integer"; HelixHub's idevice build keeps it, as
+    /// "…: -402620380 (0xE8008024)".
+    static func isProfileRefused(_ error: Error) -> Bool {
+        let text = fullText(error)
+        return text.contains("Failed to install profile") || text.contains("Status is not an unsigned integer")
+    }
+
+    /// iOS's code for a refused profile (0xE80080xx), when the error carries it.
+    static func profileRefusalCode(_ error: Error) -> UInt32? {
+        let text = fullText(error)
+        guard let range = text.range(of: #"\(0x[0-9A-Fa-f]{8}\)"#, options: .regularExpression) else { return nil }
+        return UInt32(text[range].dropFirst(3).dropLast(), radix: 16)
+    }
+
     private static func looksLike503(_ text: String) -> Bool {
         text.contains("503") || text.localizedCaseInsensitiveContains("Service Temporarily Unavailable")
             || text.localizedCaseInsensitiveContains("Service Unavailable")
@@ -143,6 +177,12 @@ enum HelixHubFailure: Equatable {
             }
         }
         return result
+    }
+
+    /// Every error in the chain with its description. SideStore re-wraps errors as plain NSErrors, which print as
+    /// "Code=39 (null)"; their localized description still has the words.
+    static func fullText(_ error: Error) -> String {
+        chain(of: error).map { "\($0) \($0.localizedDescription)" }.joined(separator: " | ")
     }
 
     static func describe(_ error: Error) -> String {

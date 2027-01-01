@@ -113,6 +113,9 @@ final class HelixHubDoctor: ObservableObject {
 
     /// The checks worth running after `error`, so a failed sign-in or refresh can be fixed and retried.
     static func checks(after error: Error) -> [Check]? {
+        // iOS refused a profile, or Apple wants a new sign-in: nothing to check (HelixHubModel signs in again itself).
+        if HelixHubFailure.isProfileRefused(error) { return nil }
+        if HelixHubFailure.classify(error) == .sessionExpired { return nil }
         if HelixHubLoopback.isConnectionError(error) { return [.pairingFile, .vpn, .device] }
         switch HelixHubFailure.classify(error) {
         case .signInBlocked, .provisioning, .anisetteServer, .identityRefused, .appleBusy: return [.internet, .appleSignIn, .signInHelper]
@@ -225,26 +228,37 @@ final class HelixHubDoctor: ObservableObject {
         guard let pairing = PairingFileManager.shared.fetchPairingFile() else {
             return .needsYou(.chooseFile, String(localized: "Choose the pairing file for this iPhone."))
         }
-        do {
-            try await AppBootManager.shared.startMinimuxer(pairingFile: pairing)
-        } catch let error as MinimuxerError {
-            if case .invalidPairing = error {
-                return .needsYou(.chooseFile, String(localized: "This pairing file is for a different iPhone, or it's out of date. Make a new one with iloader or idevicepair."))
+        // Minimuxer reports any error while it starts as "invalid pairing", so the pairing file is only blamed when
+        // it is refused again after a clean restart of the connection.
+        for attempt in 0..<2 {
+            if attempt > 0 {
+                try? await minimuxerStop()
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
             }
-        } catch {}
-        switch await isMinimuxerReady() {
-        case .success:
-            return .fixed(String(localized: "Connected again"))
-        case .failure(let error):
-            switch error {
-            case .invalidPairing:
-                return .needsYou(.chooseFile, String(localized: "This pairing file is for a different iPhone, or it's out of date. Make a new one with iloader or idevicepair."))
-            case .noVPN, .invalidVPN, .noDevice, .notReachable, .noConnection:
-                return .needsYou(.connectVPN, String(localized: "This iPhone isn't answering through the VPN. Switch it off and on again."))
-            default:
-                return .failed(error.localizedDescription)
+            var refusal: String?
+            do {
+                try await AppBootManager.shared.startMinimuxer(pairingFile: pairing)
+            } catch let error as MinimuxerError {
+                if case .invalidPairing(_, let reason) = error { refusal = reason }
+            } catch {}
+            switch await isMinimuxerReady() {
+            case .success:
+                return .fixed(attempt == 0 ? String(localized: "Connected again") : String(localized: "Connected again after a fresh start"))
+            case .failure(let error):
+                switch error {
+                case .invalidPairing(_, let reason):
+                    refusal = refusal ?? reason
+                case .noVPN, .invalidVPN, .noDevice, .notReachable, .noConnection:
+                    return .needsYou(.connectVPN, String(localized: "This iPhone isn't answering through the VPN. Switch it off and on again."))
+                default:
+                    if attempt > 0 { return .failed(error.localizedDescription) }
+                    HelixHubLog.note("Helper: connecting failed (\(error.localizedDescription)), starting the connection afresh")
+                    continue
+                }
             }
+            HelixHubLog.note("Helper: pairing file not accepted (\(refusal ?? "no reason given"))\(attempt == 0 ? ", starting the connection afresh to be sure" : "")")
         }
+        return .needsYou(.chooseFile, String(localized: "This iPhone didn't accept the pairing file, even after a fresh start. Close Helix fully (swipe it away), open it again with the VPN on and try once more. If it still says this, make a new pairing file with iloader or idevicepair."))
 #endif
     }
 }

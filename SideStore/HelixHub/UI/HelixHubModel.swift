@@ -266,6 +266,16 @@ final class HelixHubModel: ObservableObject {
             guard await prepare(HelixHubDoctor.beforeRefresh, then: { [weak self] in self?.refresh(ids) }) else { return }
 
             var results = await performRefresh(ids)
+            // Apple ended this device's sign-in (another device signed in, or the token ran out): sign in again
+            // with the saved password, then refresh, before the user sees an error.
+            if let failure = firstFailure(results), HelixHubFailure.classify(failure) == .sessionExpired {
+                HelixHubLog.note("Apple says this device's sign-in has expired (\(HelixHubAnisette.short(failure))): signing in again")
+                HelixHubSignInHandler.useSavedPasswordOnce = true
+                let signedIn = await performSignIn()
+                HelixHubSignInHandler.useSavedPasswordOnce = false   // never carried over to a sign-in the user starts
+                guard signedIn else { return }
+                results = await performRefresh(ids)
+            }
             // Something went wrong that the helper knows how to look into: let it fix what it can, then try again
             // once, before the user sees an error.
             if let failure = firstFailure(results), let checks = HelixHubDoctor.checks(after: failure) {

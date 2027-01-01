@@ -9,8 +9,13 @@
 //  identity was replaced by its iPad's within minutes). HelixHub keeps the identity in keychain items that never
 //  leave the device instead, so each device is its own Mac to Apple.
 //
-//  AnisetteConfigManager.anisetteIdentifier and anisetteAdiBlob read and write here (hooks, see HELIXHUB.md).
-//  Apple ID, password and certificate stay in SideStore's synced items: they're the same on every device.
+//  Apple's sign-in token (adsid and Xcode token) belongs to the identity it was made with, so it stays on the device
+//  too: while it was synced, an iPhone signing in handed its token to the iPad, whose own identity Apple then told
+//  "Your session has expired" (1 January 2027).
+//
+//  AnisetteConfigManager.anisetteIdentifier and anisetteAdiBlob, and AuthManager.adsid and xcodeToken, read and
+//  write here (hooks, see HELIXHUB.md). Apple ID, password and certificate stay in SideStore's synced items: they're
+//  the same on every device.
 //
 
 import Foundation
@@ -21,6 +26,9 @@ enum HelixHubDeviceKeychain {
     private enum Item {
         static let identifier = "identifier"
         static let adiPb = "adiPb"
+        static let adsid = "adsid"
+        static let xcodeToken = "xcodeToken"
+        static let tokenTaken = "tokenTaken"
         static let check = "check"
     }
 
@@ -46,6 +54,37 @@ enum HelixHubDeviceKeychain {
             guard usable else { Keychain.shared.adiPb = newValue; return }
             write(newValue, Item.adiPb)
         }
+    }
+
+    static var adsid: String? {
+        get {
+            guard usable else { return Keychain.shared.appleIDAdsid }
+            takeOverSyncedTokenIfNeeded()
+            return read(Item.adsid)
+        }
+        set {
+            guard usable else { Keychain.shared.appleIDAdsid = newValue; return }
+            write(newValue, Item.adsid)
+        }
+    }
+
+    static var xcodeToken: String? {
+        get {
+            guard usable else { return Keychain.shared.appleIDXcodeToken }
+            takeOverSyncedTokenIfNeeded()
+            return read(Item.xcodeToken)
+        }
+        set {
+            guard usable else { Keychain.shared.appleIDXcodeToken = newValue; return }
+            write(newValue, Item.xcodeToken)
+        }
+    }
+
+    /// Sign-out: this device's token goes with SideStore's synced one.
+    static func clearToken() {
+        guard usable else { return }
+        write(nil, Item.adsid)
+        write(nil, Item.xcodeToken)
     }
 
     /// False if items can't be kept on this device (then SideStore's synced items are used, as before), so a keychain
@@ -75,6 +114,22 @@ enum HelixHubDeviceKeychain {
             write(own, Item.identifier)
             HelixHubLog.note("Another device on the iCloud account had replaced this device's sign-in identity: taking it back, on this device only")
         }
+    }
+
+    nonisolated(unsafe) private static var tokenChecked = false
+
+    /// Once per device (the first run of this version): starts from the synced token. It may be the other device's,
+    /// made with that device's identity; if so Apple says the session has expired and HelixHub signs in again on its
+    /// own (HelixHubFailure.sessionExpired), which leaves this device with a token of its own.
+    private static func takeOverSyncedTokenIfNeeded() {
+        guard !tokenChecked else { return }
+        tokenChecked = true
+        guard read(Item.tokenTaken) == nil else { return }
+        write("1", Item.tokenTaken)
+        guard read(Item.xcodeToken) == nil, let token = Keychain.shared.appleIDXcodeToken, !token.isEmpty else { return }
+        write(token, Item.xcodeToken)
+        write(Keychain.shared.appleIDAdsid, Item.adsid)
+        HelixHubLog.note("Keeping Apple's sign-in token on this device only, so signing in on another device doesn't end this one's")
     }
 
     // MARK: - Keychain items that stay on this device

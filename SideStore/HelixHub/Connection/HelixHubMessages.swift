@@ -25,6 +25,14 @@ struct HelixHubMessage: Equatable {
 
 enum HelixHubMessages {
     static func describe(_ error: Error) -> HelixHubMessage {
+        if let refused = profileRefusal(error) { return refused }
+        // Apple's -20970 "Your account information was entered incorrectly" is about the client's sign-in details,
+        // which Apple changes what it accepts of (25 December 2026, 1 January 2027), not the password.
+        if HelixHubFailure.fullText(error).contains("-20970") {
+            return HelixHubMessage(title: String(localized: "Apple refused how HelixHub signs in"),
+                                   message: String(localized: "Apple changed which sign-in details it accepts (-20970). It isn't your password. Install the latest HelixHub download, then sign in again."),
+                                   fix: .none)
+        }
         for candidate in HelixHubFailure.chain(of: error) {
             if let message = describeOne(candidate) { return message }
         }
@@ -67,6 +75,10 @@ enum HelixHubMessages {
             return HelixHubMessage(title: String(localized: "No internet"),
                                    message: String(localized: "Check your Wi-Fi or mobile data, then try again."),
                                    fix: .tryAgain)
+        case .sessionExpired:
+            return HelixHubMessage(title: String(localized: "Sign in again on this device"),
+                                   message: String(localized: "Apple says this device's sign-in has expired, usually because you signed in on another device. Sign in once more here; your password is already saved."),
+                                   fix: .signIn)
         case .account:
             return HelixHubMessage(title: String(localized: "Check your Apple Account"),
                                    message: String(localized: "Apple didn't accept the email or password. Sign in again."),
@@ -77,6 +89,40 @@ enum HelixHubMessages {
             return HelixHubMessage(title: String(localized: "Something went wrong"),
                                    message: HelixHubAnisette.short(error),
                                    fix: .tryAgain)
+        }
+    }
+
+    /// iOS refused an app's new provisioning profile, in iOS's own terms where HelixHub knows the code.
+    private static func profileRefusal(_ error: Error) -> HelixHubMessage? {
+        guard HelixHubFailure.isProfileRefused(error) else { return nil }
+        let code = HelixHubFailure.profileRefusalCode(error)
+        let hex = code.map { String(format: "0x%08X", $0) } ?? String(localized: "no code")
+        let title = String(localized: "iOS refused the app's new profile")
+        switch code {
+        case 0xE8008024:
+            return HelixHubMessage(title: String(localized: "Apple has stopped this Apple ID's profiles"),
+                                   message: String(localized: "iOS says the profile is banned (\(hex)). Other sideloading tools and Xcode report the same when Apple stops an Apple ID from signing apps. Nothing on this device causes it, and a different Apple ID can sign apps."),
+                                   fix: .none)
+        case 0xE8008018:
+            return HelixHubMessage(title: title,
+                                   message: String(localized: "iOS says the signing identity is no longer valid (\(hex)): the certificate was replaced or revoked, or Apple has stopped this Apple ID from signing apps. Tap Copy details and send them before changing anything."),
+                                   fix: .none)
+        case 0xE8008021:
+            return HelixHubMessage(title: String(localized: "Too many apps from a free Apple ID"),
+                                   message: String(localized: "iOS allows 3 apps from a free Apple ID at a time, Helix included (\(hex)). Offload or remove one, then refresh."),
+                                   fix: .none)
+        case 0xE8008012:
+            return HelixHubMessage(title: title,
+                                   message: String(localized: "iOS says the profile isn't for this device (\(hex)). Sign in again in HelixHub on this device so it's registered with Apple, then refresh."),
+                                   fix: .signIn)
+        case 0xE8008011:
+            return HelixHubMessage(title: title,
+                                   message: String(localized: "iOS says the profile has already expired (\(hex)). Check the date and time in Settings, then refresh."),
+                                   fix: .tryAgain)
+        default:
+            return HelixHubMessage(title: title,
+                                   message: String(localized: "iOS didn't say why in words (\(hex)). Tap Copy details and send them, so the fix is for the real cause."),
+                                   fix: .none)
         }
     }
 
@@ -162,6 +208,8 @@ enum HelixHubMessages {
         ]
         if let error {
             lines.append("Error: \(HelixHubFailure.describe(error))")
+            let words = HelixHubAnisette.short(error)
+            if !words.isEmpty, !HelixHubFailure.describe(error).contains(words) { lines.append("Says: \(words)") }
         }
         return lines.joined(separator: "\n")
     }

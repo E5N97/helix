@@ -41,7 +41,7 @@ public extension DeveloperPortal {
             "X-Mme-Device-Id": anisetteData.deviceID,
             "X-Apple-I-MD-LU": anisetteData.localUserID,
             "X-Apple-I-MD-RINFO": anisetteData.routingInfo,
-            "X-Apple-I-SRL-NO": anisetteData.serialNumber,
+            "X-Apple-I-SRL-NO": Self.grandSlamSerialNumber,
             "X-Apple-I-Client-Time": anisetteData.clientTime,
             "X-Apple-I-TimeZone": anisetteData.timeZone
         ]
@@ -323,13 +323,14 @@ public extension DeveloperPortal {
             "X-MMe-Client-Info": anisetteData.clientInfo,
             "Accept": "*/*",
             "User-Agent": anisetteData.userAgent.isEmpty ? h.grandSlam.userAgent : anisetteData.userAgent,
-            // Since 2026-12-25 Apple answers GrandSlam with -20970 unless the request names the calling app, and
-            // with -29004 unless it looks like a current Xcode (same headers as isideload 1.0.1+ / iloader 2.4.8).
-            "X-Apple-Client-App-Name": "Xcode",
-            "X-Apple-I-Client-Bundle-Id": "com.apple.dt.Xcode",
+            // Since 2026-12-25 Apple answers GrandSlam with -20970 unless the request names the calling app. Since
+            // 2027-01-01 it also answers -20970 to "Xcode" with the all-zeros serial number: the same headers as
+            // isideload 1.0.4 / iloader 2.4.9, the set known to be accepted since.
+            "X-Apple-Client-App-Name": "isideload",
+            "X-Apple-I-Client-Bundle-Id": "me.nabdev.isideload",
             "X-Xcode-Version": "27.0 (27A5218g)",
             "X-Apple-App-Info": h.grandSlam.authApp,
-            "X-Apple-I-SRL-NO": "C02000000000",
+            "X-Apple-I-SRL-NO": Self.grandSlamSerialNumber,
             "Connection": "close"
         ]
         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
@@ -901,6 +902,11 @@ public extension DeveloperPortal {
         return .success
     }
 
+    /// The serial number GrandSlam sign-in and its verification-code requests send (header and client data). Apple
+    /// started refusing the all-zeros C02000000000 with -20970 on 2027-01-01; isideload 1.0.4 moved to this one.
+    /// Developer services keep the anisette identity's own serial number.
+    static let grandSlamSerialNumber = "C02000010000"
+
     private func makeTwoFactorAuthRequest(url: URL, context: TwoFactorAuthContext) -> URLRequest {
         let identityToken = "\(context.dsid):\(context.idmsToken)"
         let encodedIdentityToken = Data(identityToken.utf8).base64EncodedString()
@@ -922,7 +928,7 @@ public extension DeveloperPortal {
             "X-MMe-Client-Info": a.clientInfo,
             "X-Apple-I-MD-LU": a.localUserID,
             "X-Apple-I-MD-RINFO": a.routingInfo,
-            "X-Apple-I-SRL-NO": a.serialNumber,
+            "X-Apple-I-SRL-NO": Self.grandSlamSerialNumber,
             "X-Apple-I-Client-Time": a.clientTime,
             "X-Apple-Locale": a.locale,
             "X-Apple-I-TimeZone": a.timeZone,

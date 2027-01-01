@@ -15,8 +15,19 @@ hooks below, each marked `// HelixHub`, so updates from SideStore can be merged 
 | `SideStore/Core/Anisette/AnisetteConfigManager.swift` | anisette identifier and adi.pb read and written through `HelixHubDeviceKeychain` (4 lines) | SideStore's keychain items sync through iCloud, so two devices on one account shared one identity and kept replacing each other's |
 | `SideStore/DeepLinks/URLHandler.swift` | `HelixHub.handle(url)` first | `helix://hub/refresh` from Helix's widget, Lock Screen control and links |
 | `SideStore/Core/Auth/AuthManager.swift` | sign-in request wrapped in `HelixHubSignInRecovery.run`; HelixHub's sign-in handler | Retries 503, -29004 and provisioning errors with fixes; HelixHub's sign-in screen; device registration errors go to the VPN fix instead of SideStore's alert |
+| `SideStore/Core/Auth/AuthManager.swift` | adsid and Xcode token read and written through `HelixHubDeviceKeychain`; sign-out clears them (7 lines) | Apple's sign-in token belongs to the identity it was made with; synced through iCloud, one device signing in ended the other's session ("Your session has expired") |
+| `Dependencies/minimuxer/DeviceGateway/Package.swift` | `IDevice` binary target is a local build (idevice v0.1.68-ss-3e55c84 plus `helixhub-patches/idevice-misagent-status.patch`) | iOS 27.2 refuses some profiles with a negative misagent status; idevice reported only "install Status is not an unsigned integer", so nobody could see why |
 
-Find them all with `git grep -n "// HelixHub"`.
+Find them all with `git grep -n "// HelixHub"` (and `git -C Dependencies/minimuxer grep -n HelixHub`).
+
+### The patched idevice
+
+Build it on a Mac with Rust's `aarch64-apple-ios` target: fetch SideStore/idevice at `3e55c84` into
+`../.helix-build/idevice-src`, apply `helixhub-patches/idevice-misagent-status.patch`, run
+`cargo build --release --target aarch64-apple-ios --features obfuscate` in `ffi` (with the iPhone SDK in
+`BINDGEN_EXTRA_CLANG_ARGS`, as idevice's justfile does), then `xcodebuild -create-xcframework` with that library
+for `ios-arm64` and the release's own libraries for the other slices, into
+`../.helix-build/idevice-xcframework/IDevice.xcframework`. The header is unchanged.
 
 ## Merging SideStore updates
 
@@ -39,6 +50,11 @@ If a hooked line changed upstream, keep SideStore's new line and put the hook ba
 - **On-device anisette**: used as a fallback when servers fail, and the other way round.
 - **-29004 "possible environment mismatch"** (since December 2026 Apple refuses some generated identities
   before checking the password): HelixHub retries with a fresh identity, up to 6 times.
+- **Each device its own Mac**: the anisette identity and Apple's sign-in token stay on the device
+  (`HelixHubDeviceKeychain`), so an iPhone and iPad on one iCloud account don't undo each other. When Apple says
+  "Your session has expired", HelixHub signs in again with the saved password and refreshes.
+- **Refused profiles**: iOS's misagent code (0xE80080xx) is kept and explained (banned Apple ID, 3-app limit,
+  device not registered, expired); a refused profile never sends the helper off restarting the connection.
 - **Pairing file**: shared with Helix's built-in JIT in both directions; a new one dropped into Helix's
   Documents folder is picked up by itself.
 - **VPN**: HelixHub sets SideStore up for the loopback (`useLocalVPN`, peer 10.7.0.1) and runs em_proxy itself
